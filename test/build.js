@@ -100,13 +100,21 @@ const data = {
 
 let html = fs.readFileSync(SRC, 'utf8');
 
-/* Modernist became the default style on 25 Oct 2026 (#200), and most of test/smoke.js was written for Classic and checks it, so the built page opens as a
-   device that has chosen Classic does, unless the page says otherwise: the first thing in <head>, before the app's own boot script reads the choice, it stores
-   'classic' when nothing is stored, and does nothing when the test sets window.__DEFAULT_STYLE__ first (the checks on the default itself).
-   It is a page script and not a Playwright init script on purpose: an init script that touches localStorage makes a page that then reloads lose what it
-   wrote about one time in ten (found 26 Oct 2026: 8 to 11 lost in 60, with plain setItem and no app code), which put the "remembered after a reload"
-   checks at risk of failing the required CI run. A script in the page reads storage as the app's own boot script does, and loses nothing. */
-html = html.replace('<head>', `<head>\n<script>try { if (!window.__DEFAULT_STYLE__ && localStorage.getItem('kitchen.style') === null) localStorage.setItem('kitchen.style', 'classic'); } catch (e) {}</script>`);
+/* One style since 10 Dec 2026 (docs/PLAN-MODERNIST-ONLY.md): until then most of smoke.js ran as a device that had chosen Classic,
+   and a script here stored that choice before the app's own boot script read it. The app now clears any stored choice, so
+   the copy opens as every device does.
+
+   The fonts are addressed from index.html's folder (fonts/…), and this copy lives in test/, so the two @font-face addresses are
+   pointed one folder up: a font that cannot be found is a failed load, and smoke.js fails the run on any console error. The
+   preload goes: it is a CORS fetch (crossorigin, as a font preload must be to be used), which a file:// page may not make, so
+   here it is only an error in the console; on Pages, one origin, it is what has Archivo there for the first paint. Each must be
+   in index.html as it is described here, or this would quietly stop meaning anything. */
+const FONT_PRELOAD = /<link rel="preload" href="fonts\/[^"]+\.woff2" as="font" type="font\/woff2" crossorigin>\n?/g;
+if((html.match(FONT_PRELOAD) || []).length !== 1) throw new Error('index.html no longer has the one font preload test/build.js takes out');
+html = html.replace(FONT_PRELOAD, '');
+const FONT_REFS = /url\(fonts\//g;
+if((html.match(FONT_REFS) || []).length !== 2) throw new Error('index.html no longer names fonts/ in exactly two @font-face rules');
+html = html.replace(FONT_REFS, 'url(../fonts/');
 
 // Drop both CDN tags; neither host is reachable from this sandbox.
 html = html.replace(/<script src="https:\/\/cdnjs[^"]*"><\/script>\s*/g, '');

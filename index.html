@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- Kept in step with the theme by applyTheme, so the browser chrome on a
      tablet does not sit as a light bar above a dark app. -->
-<meta name="theme-color" content="#EAE4D5">
+<meta name="theme-color" content="#f3f2f2">
 <!-- INSTALLABLE (asked for 21 Nov 2026: use it on the tablet as an app, not in a browser tab). The manifest is what lets Chrome on Android offer "Install app", so the tablet opens it full-screen
      with its own icon instead of as a browser tab. The address is relative on purpose: Pages serves this app under /RecipeFlowKeeper/, and the
      manifest's start_url and scope are relative to the manifest, so they follow it wherever it is served. There is no service worker: Chrome has not
@@ -15,8 +15,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Recipe Wrangler</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<!-- The one typeface, Archivo, served from fonts/ (docs/PLAN-MODERNIST-ONLY.md, 10 Dec 2026): until then it came from Google Fonts, and
+     Classic's IBM Plex was fetched on every device whichever look it showed. The Latin file is wanted on every screen, so it is
+     asked for at once; the @font-face rules are in the style-base stylesheet below. Its licence is fonts/OFL.txt. -->
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <!-- Pinned to an exact version, not @2: an unpinned tag took the newest 2.x on
      every page load, so the auth behaviour docs/ARCHITECTURE.md §3 depends on
@@ -52,32 +54,13 @@
 })();
 </script>
 <script>
-/* Resolve the style before the first paint, for the same reason as the theme above (docs/PLAN-MODERNIST.md).
- *
- * Classic or Modernist is a choice this device makes, so unlike the theme it is not in the database: localStorage is
- * the setting here, not a mirror of one. Modernist is the default since 25 Oct 2026 (issue #200): absent, blocked or
- * anything else means Modernist, and a device that chose Classic stores 'classic'. Until then only 'modernist' was
- * stored and Classic was the absence of a choice, so a device that had picked Classic before this change cannot be told
- * from one that never picked, and opens in Modernist once (Settings → APP brings Classic back, and it is then remembered).
- * The attribute is set before the stylesheet below is parsed, so the other style never paints first.
- *
- * Archivo is requested only when the style is Modernist: a Classic device never asks for it. loadArchivoFont is global
- * so applyStyle can call it when the choice is made in Settings.
- */
-function loadArchivoFont(){
-  if(document.getElementById('archivoFont')) return;
-  var l = document.createElement('link');
-  l.id = 'archivoFont';
-  l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap';
-  document.head.appendChild(l);
-}
+/* One look, Modernist (docs/PLAN-MODERNIST-ONLY.md, 10 Dec 2026). Until then a device could choose Classic in Settings → APP →
+ * STYLE, kept in localStorage as kitchen.style; the choice has gone, so a stored one is cleared and every device opens the same.
+ * The attribute stays while the stylesheets are still written against it. */
 (function(){
-  var style = 'modernist';
-  try { if(localStorage.getItem('kitchen.style') === 'classic') style = 'classic'; }
-  catch(e){ /* private browsing or blocked storage: the default is a fine answer */ }
-  document.documentElement.setAttribute('data-style', style);
-  if(style === 'modernist') loadArchivoFont();
+  document.documentElement.setAttribute('data-style', 'modernist');
+  try { localStorage.removeItem('kitchen.style'); }
+  catch(e){ /* private browsing or blocked storage: nothing was stored */ }
 })();
 /* The menu (the sidebar) as this device was last left (issue #200, 26 Oct 2026): 'hidden' or 'open' on every screen, or neither, which is the
    automatic folding the app has always done (the Planner, cooking, narrow windows). Set here, before the first paint, so a hidden menu is
@@ -2005,6 +1988,12 @@ function loadArchivoFont(){
      Its ?v= is APP_VERSION: GitHub Pages caches each file separately, as it does core.js. test/core.test.js checks they match. -->
 <style id="style-base">
   .mod-only{ display:none; }
+  /* Archivo, the one typeface, from fonts/: the two files of the house style, cut to Latin and Latin Extended, each a variable
+     font from 400 to 800. */
+  @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin.woff2) format("woff2");
+    unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
+    unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
 <link rel="stylesheet" href="styles/modernist.css?v=2026-11-25.2">
 </head>
@@ -2477,13 +2466,6 @@ function loadArchivoFont(){
             which on most tablets means it goes dark in the evening. Light and dark
             override that. The choice is shared with the household.</p>
           <select class="sort" id="setDarkMode" aria-label="Appearance"></select>
-        </div>
-
-        <div class="settings-block" data-settings-tab="app" id="styleBlock">
-          <div class="side-label">STYLE</div>
-          <p class="subtle">How the app looks. Modernist (the default) is flat and square, set in one typeface, with red kept for the
-            main action and what is on; Classic is the paper and plum look. Either one works with light and dark. This device only.</p>
-          <select class="sort" id="setStyle" aria-label="Style"></select>
         </div>
 
         <div class="settings-block" data-settings-tab="app" id="menuBlock">
@@ -3015,37 +2997,8 @@ function rerenderForTheme(){
 
    Per device and not in the database, unlike Appearance: the boot script in <head> reads it before the first paint. Modernist
    is the default (#200, 25 Oct 2026). */
-const STYLES = ['modernist', 'classic'];   // the default first
-const STYLE_LABELS = { classic:'CLASSIC', modernist:'MODERNIST' };
-
 function currentStyle(){
   return document.documentElement.getAttribute('data-style') === 'classic' ? 'classic' : 'modernist';
-}
-
-function applyStyle(style){
-  if(STYLES.indexOf(style) === -1) style = 'modernist';
-  document.documentElement.setAttribute('data-style', style);
-  try {
-    localStorage.setItem('kitchen.style', style);   // both are stored: Classic is a choice now, not the absence of one (#200)
-  } catch(e){ /* blocked storage is not fatal: the choice holds until the page is closed */ }
-  if(style === 'modernist') loadArchivoFont();
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.setAttribute('content', chromeColour(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'));
-  rerenderForStyle();
-}
-
-/* A screen that draws differently per style has to be redrawn when the style changes; CSS alone repaints the rest.
-   Guarded like rerenderForTheme: `state` is a const declared further down. */
-function rerenderForStyle(){
-  if(!themeBooted) return;
-  closeFilterSheet({ now: true, noFocus: true });
-  const v = state.view;
-  if(v === 'viewer') renderViewer();
-  else if(v === 'group-viewer') renderGroupViewer();
-  else if(v === 'recipes') renderHome();
-  else if(v === 'planner') renderPlanner();
-  else if(v === 'shopping') renderShopping();
-  else if(v === 'history') renderHistory();
 }
 
 /* Quotes are escaped as well as angle brackets, because the result is
@@ -11845,9 +11798,6 @@ function renderSettings(){
   document.getElementById('setDarkMode').innerHTML = THEME_MODES.map(m=>
     `<option value="${m}"${m === current ? ' selected' : ''}>${THEME_LABELS[m]}</option>`
   ).join('');
-  document.getElementById('setStyle').innerHTML = STYLES.map(s=>
-    `<option value="${s}"${s === currentStyle() ? ' selected' : ''}>${STYLE_LABELS[s]}</option>`
-  ).join('');
   document.getElementById('setPrepSteps').value = prepStepsOn() ? 'steps' : 'before';
   document.getElementById('setOvens').value = String(ovenCount());
   document.getElementById('setAvoidClashes').value = avoidClashesDefault() ? 'on' : 'off';
@@ -12500,12 +12450,6 @@ document.getElementById('setLowEffort').addEventListener('change', e=>{
 document.getElementById('setMenu').addEventListener('change', e=>{
   setSidebarPref(e.target.value);
   showToast({ auto: 'The menu folds by itself where there is no room, on this device', open: 'The menu is always shown, on this device', hidden: 'The menu is always hidden, on this device' }[sidebarPref()]);
-});
-/* STYLE: this device only, so like PREPARATION it never reaches setSetting or the queue. */
-document.getElementById('setStyle').addEventListener('change', e=>{
-  applyStyle(e.target.value);
-  e.target.value = currentStyle();
-  showToast(currentStyle() === 'modernist' ? 'Modernist style, on this device' : 'Classic style, on this device');
 });
 document.getElementById('setDarkMode').addEventListener('change', e=>{
   const mode = e.target.value;

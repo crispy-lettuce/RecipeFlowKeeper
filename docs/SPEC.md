@@ -103,18 +103,15 @@ MERGE cooked, finish -> dish: stir in the lemon and serve [instant]
 Sidebar: **RECIPES · PLANNER · SHORTLIST · SHOPPING · HISTORY · SETTINGS**; four **saved views** (Weeknight under 30 min,
 Not cooked in 3 months, Sunday roasts, Favourites); **NEW RECIPE**; EXPORT DATA, IMPORT DATA, SIGN OUT. **The menu** (issue #200, 26 Oct 2026) is per device,
 `kitchen.sidebar`, shown to the stylesheets as `html[data-sb]` before the first paint: **AUTOMATIC** (nothing stored; the folding below) or **ALWAYS HIDDEN**
-(`hidden`) or **ALWAYS SHOWN** (`open`), chosen in Settings → APP → MENU or by the **‹** in the brand row on every screen (Modernist's, and Classic's 44px square
-with a 24px square drawn in it), which always means hidden, and **›** on the rail or Classic's **☰** tab, which means shown where it was hidden on purpose and a peek
-for the screen where the automatic setting folded it. Hidden is the rail in Modernist and the ☰ tab in Classic; shown cancels every automatic fold. From 861px
+(`hidden`) or **ALWAYS SHOWN** (`open`), chosen in Settings → APP → MENU or by the **‹** in the brand row on every screen, which always means hidden, and **›** on the rail, which means shown
+where it was hidden on purpose and a peek for the screen where the automatic setting folded it. Hidden is the rail; shown cancels every automatic fold. From 861px
 up only: the phone's bar across the top stays.
 
-Two **looks**, chosen per device in Settings → APP → STYLE: **Modernist** (flat, square, one typeface, red for the main action),
-which a device opens in until it chooses, and **Classic** (paper and plum, rounded); both choices are stored, `kitchen.style` being `modernist` or `classic`
-(issue #200, 25 Oct 2026; before it only Modernist was stored, so a device that had chosen Classic opens in Modernist once). In Modernist the Recipes
-grid has as many columns as fit, at least 240px each. The app is called Recipe Wrangler on screen (issue #199); the backup file's `app: 'Kitchen'` is a format
-marker the import and the Drive backup check, and is not a label. Light, dark or follow-the-system is separate. Everything works the same in all
-four; Modernist also folds the sidebar to a rail on the Planner, in cooking mode and on narrow screens, and puts the Recipes
-filters in a panel.
+**One look, Modernist**: flat, square, one typeface (Archivo, served from the repository's `fonts/`), red for the main action. Until 10 Dec 2026
+a device could choose a second look, **Classic** (paper and plum, rounded), in Settings → APP → STYLE; that setting is gone, every device opens in
+Modernist, and a stored `kitchen.style` is cleared at start-up (`docs/PLAN-MODERNIST-ONLY.md`). The Recipes grid has as many columns as fit, at least 240px each. The app is called Recipe Wrangler on screen (issue #199); the backup file's `app: 'Kitchen'` is a format
+marker the import and the Drive backup check, and is not a label. Light, dark or follow-the-system is separate. The sidebar folds to a rail on the Planner, in cooking mode and on narrow screens, and the
+Recipes filters are in a panel.
 
 ---
 
@@ -222,7 +219,7 @@ recipe, **COOKED ✓** (the same log as today's, for that day), and **ADD TO TOD
 the past day as it was. No ×, CHOOSE A RECIPE, + OTHER, SERVES, calendar or grouping controls, and a selected shortlist item cannot be put on it. The shopping list, the calendar and the
 sidebar's counts read the 14 days from today (`dayList()`) and never the band. Past days' plans are kept in the database (`planner_days` is never pruned). Per day:
 - **CHOOSE A RECIPE** on an empty day. On a planned day Modernist has one **+ ADD**, which opens where it stands into **A RECIPE** and **OTHER**
-  with a × to close it (`state.addOpenDate`, one day at a time, this tab only); Classic shows **ADD ANOTHER** and **+ OTHER** side by side. **MARK DAY AWAY**; **SERVES** (people for that dish on that day: the shopping list and the
+  with a × to close it (`state.addOpenDate`, one day at a time, this tab only). **MARK DAY AWAY**; **SERVES** (people for that dish on that day: the shopping list and the
   recipe opened from the Planner follow it); **×** takes a dish off, with a 10-second **UNDO**.
 - **TO COOK / COOK AHEAD / PRE-MADE** (issue #221): a dish defaults to TO COOK. Tapping its pill opens a chooser of the three.
   PRE-MADE (with a meal) means "already cooked, from the freezer": it leaves the shopping list and goes into the diary by itself on
@@ -364,7 +361,7 @@ turns PRE-MADE off on the Planner). **CSV** exports the diary; **STATS** gives t
     a link the person opens and submits on GitHub; the facts added to one hold no recipe, household or account data.
 11. **Look and feel rules that stand.** Everything pressed with a thumb is at least 44 px tall; text meets 4.5:1 contrast on the surface
     it sits on; there is one type scale and one corner radius per style; step text is flush left; keyboard focus is always visible.
-    Colours come from tokens, per theme, so light, dark, Classic and Modernist all work.
+    Colours come from tokens, per theme, so light and dark both work.
 12. **Eaten is not cooked, and cooked is not eaten.** A meal from the freezer is logged in the diary on its day but does not change "last cooked",
     times cooked or the streak, and a PRE-MADE dish is not on the shopping list. A dish cooked ahead is the reverse: it changes them when logged, is
     on the shopping list, and is not in the diary (the History calendar, its day detail and the diary CSV leave it out; EXPORT DATA keeps it).

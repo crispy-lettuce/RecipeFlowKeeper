@@ -335,17 +335,26 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
         !/data-style|modernist/i.test(classic) && /\.mod-only\{\s*display:none;\s*\}/.test((pageSrc.match(/<style id="style-base">([\s\S]*?)<\/style>/) || [])[1] || ''),
         /data-style|modernist/i.test(classic) ? 'Classic\'s <style> mentions it' : 'no .mod-only base rule in <style id="style-base">');
 
-  /* The attribute is set by a script in <head> before any stylesheet; Archivo's address appears once, inside the function
-     that only Modernist reaches, and nowhere as a <link> a Classic device would load. */
+  /* One look since 10 Dec 2026 (docs/PLAN-MODERNIST-ONLY.md): a script in <head>, before any stylesheet, sets Modernist on
+     every device and clears the old choice, and nothing reads one. The typeface is served from fonts/, the files of the house
+     style, with their licence beside them; no font is fetched from anywhere else, IBM Plex included. */
   const head = pageSrc.slice(0, pageSrc.indexOf('</head>'));
-  const bootAt = head.indexOf("setAttribute('data-style', style)");
+  const bootAt = head.indexOf("setAttribute('data-style', 'modernist')");
   const firstStyle = head.indexOf('<style>');
-  const archivoUses = (pageSrc.match(/family=Archivo/g) || []).length;
-  check('the style is set in <head> before any stylesheet, and Archivo is loaded only by loadArchivoFont, only for Modernist',
-        bootAt > 0 && bootAt < firstStyle && /localStorage\.getItem\('kitchen\.style'\)/.test(head) &&
-        archivoUses === 1 && /function loadArchivoFont\(\)\{[\s\S]*?family=Archivo[\s\S]*?\n\}/.test(head) &&
-        /if\(style === 'modernist'\) loadArchivoFont\(\);/.test(head) && !/<link[^>]*Archivo/.test(pageSrc),
-        `boot at ${bootAt}, first <style> at ${firstStyle}, Archivo mentioned ${archivoUses}×`);
+  check('every device opens in Modernist: set in <head> before any stylesheet, the old STYLE choice cleared and never read',
+        bootAt > 0 && bootAt < firstStyle && /localStorage\.removeItem\('kitchen\.style'\)/.test(head) &&
+        !/getItem\('kitchen\.style'\)/.test(pageSrc) && !/id="setStyle"/.test(pageSrc),
+        `boot at ${bootAt}, first <style> at ${firstStyle}`);
+  const base = (pageSrc.match(/<style id="style-base">([\s\S]*?)<\/style>/) || [])[1] || '';
+  const faces = [...base.matchAll(/@font-face\{([^}]*)\}/g)].map(m => m[1]);
+  const files = faces.map(f => (f.match(/url\(fonts\/([\w.-]+\.woff2)\)/) || [])[1]);
+  const woff2 = f => { try { return fs.readFileSync(path.join(ROOT, 'fonts', f)).slice(0, 4).toString() === 'wOF2'; } catch (e) { return false; } };
+  check('Archivo comes from fonts/: two @font-face rules for Archivo 400 to 800, each a woff2 file that is there, the licence beside them, and the Latin one preloaded',
+        faces.length === 2 && faces.every(f => /font-family:"Archivo"/.test(f) && /font-weight:400 800/.test(f)) && files.every(f => f && woff2(f)) &&
+        fs.existsSync(path.join(ROOT, 'fonts', 'OFL.txt')) && /<link rel="preload" href="fonts\/archivo-latin\.woff2" as="font" type="font\/woff2" crossorigin>/.test(head),
+        JSON.stringify(files));
+  check('no font is fetched from another site: no Google Fonts and no IBM Plex in the page',
+        !/fonts\.googleapis|fonts\.gstatic|IBM\+Plex/.test(pageSrc), (pageSrc.match(/fonts\.googleapis[^"]*|IBM\+Plex[^"&]*/) || [''])[0]);
 }
 
 /* ---- The converter's instructions (issue #127, 12 Oct 2026) ----
