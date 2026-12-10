@@ -67,8 +67,11 @@ in it talks to Google; the household's first connection is that (`docs/TEST-PLAN
 section of its source marked "pure": which file it accepts, what it names it, which old backups it removes, and the upload
 it builds. Nothing in it talks to Google either; the household's first SAVE TO DRIVE NOW is that (`docs/TEST-PLAN.md` 44a).
 
-`node test/shots.js` writes a PNG of each main screen, for eyeballing a layout
-change without a browser to hand.
+`node test/shots.js [folder]` (after `test/build.js`) writes a gallery to `test/gallery/<folder>/`: every main screen, the four
+Settings tabs, a recipe, NEW RECIPE, + ENTRY and the filter sheet, light and dark, at phone, tablet and desktop width.
+`node test/shots-compare.js <before> <current>` compares two galleries pixel by pixel, lists the screens that differ, draws
+each difference in red, and exits 1 if any screen differs. Two runs of the same build match exactly, so a change that should
+not alter a screen (deleting what is no longer drawn) is proved by an empty list. `test/gallery/` is not committed.
 
 Both scripts use whichever Chromium Playwright installs. Set
 `PLAYWRIGHT_CHROMIUM` to an executable path if yours lives somewhere else.
