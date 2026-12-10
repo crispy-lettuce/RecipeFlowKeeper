@@ -960,6 +960,8 @@ const check = (name, pass, detail) => {
         (await page.locator('.day-row').count()) + ' days');
 
   // Shopping list: g and kg are one shelf, and the head controls work.
+  /* Modernist draws its own square over the row's checkbox, which is there but unseen (opacity 0), so a tick here is { force: true }:
+     the tap lands where the square is and the row's label ticks it, as a finger does. */
   await page.click('.navlink[data-view="shopping"]');
   await page.waitForTimeout(400);
   const tomato = await page.evaluate(() => {
@@ -978,7 +980,7 @@ const check = (name, pass, detail) => {
     .map(el => el.textContent.replace(/\s+/g, ' ').trim()));
   check('and under 1000 g stays in grams', /^600 g/.test(pasta[0] || ''), pasta[0] || '');
 
-  await page.locator('.shop-item', { hasText: /tomato/i }).first().locator('input').check();
+  await page.locator('.shop-item', { hasText: /tomato/i }).first().locator('input').check({ force: true });
   await page.waitForTimeout(300);
   check('ticking sticks', (await page.locator('.shop-item.checked').count()) === 1);
 
@@ -1028,13 +1030,13 @@ const check = (name, pass, detail) => {
     const cat = document.querySelector('.shop-item.checked').closest('.shop-category');
     return [...cat.querySelectorAll('.shop-item:not(.checked)')].map(el => el.dataset.key);
   });
-  for (const k of shopAisleTicked) { await page.locator(`.shop-item[data-key="${k}"] input`).check(); await page.waitForTimeout(150); }
+  for (const k of shopAisleTicked) { await page.locator(`.shop-item[data-key="${k}"] input`).check({ force: true }); await page.waitForTimeout(150); }
   await page.emulateMedia({ media: 'print' });
   const shopAislePrint = await shopShown();
   await page.emulateMedia({ media: null });
   const shopAislePng = await shopPng();
   const shopAisleScreen = await shopShown();
-  for (const k of shopAisleTicked) { await page.locator(`.shop-item[data-key="${k}"] input`).uncheck(); await page.waitForTimeout(150); }
+  for (const k of shopAisleTicked) { await page.locator(`.shop-item[data-key="${k}"] input`).uncheck({ force: true }); await page.waitForTimeout(150); }
   const shopAisleAfter = await page.locator('.shop-item.checked').count();
   check('    an aisle with everything ticked is left off both, heading and all, though the screen still shows it',
         shopAislePrint.fullAisles === 1 && shopAislePrint.fullShown === 0 && shopAislePng.seen && shopAislePng.seen.fullShown === 0
@@ -1054,7 +1056,7 @@ const check = (name, pass, detail) => {
   check('both weeks is selectable', /THIS WEEK \+ NEXT WEEK/.test(await page.locator('#shopMeta').textContent()),
         (await page.locator('#shopMeta').textContent()).trim());
   check('combined list starts unticked', (await page.locator('.shop-item.checked').count()) === 0);
-  await page.locator('.shop-item').first().locator('input').check();
+  await page.locator('.shop-item').first().locator('input').check({ force: true });
   await page.waitForTimeout(300);
   const combinedTicks = await page.locator('.shop-item.checked').count();
   await page.selectOption('#shopWeekSelect', '0');
@@ -1107,7 +1109,7 @@ const check = (name, pass, detail) => {
         && !oneList.rows.some(r => /onion/i.test(r)) && oneList.recipeNames.length === 0,
         JSON.stringify(oneList.rows));
   /* click, not check(): check() throws when the box does not stay ticked, which would crash the run instead of naming this check. */
-  await page.locator('.shop-item').first().locator('input').click();
+  await page.locator('.shop-item').first().locator('input').click({ force: true });
   await page.waitForTimeout(300);
   check('ticking a row on a one-recipe list sticks',
         (await page.locator('.shop-item.checked').count()) === 1 && (await page.locator('.shop-row').count()) === 4);
@@ -1198,51 +1200,8 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   check('reset is not undone by a re-render', (await page.locator('#flowMount .done').count()) === 0);
 
-  // R2: the sidebar collapses over a recipe and peeks back.
-  await page.setViewportSize({ width: 1000, height: 800 });
-  await page.waitForTimeout(400);
-  const sidebarW = () => page.locator('.sidebar').evaluate(el => el.getBoundingClientRect().width);
-  check('sidebar collapses over the viewer', (await sidebarW()) < 10, (await sidebarW()) + 'px');
-  check('and the peek tab is offered', await page.isVisible('#sidebarPeekBtn'));
-  await page.click('#sidebarPeekBtn');
-  await page.waitForTimeout(400);
-  check('peeking brings it back', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  await page.click('#sidebarPeekBtn');
-  await page.waitForTimeout(400);
-  check('and tucks it away again', (await sidebarW()) < 10, (await sidebarW()) + 'px');
-  await page.click('#backToRecipes');
-  await page.waitForTimeout(400);
-  check('leaving the viewer restores the sidebar', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  check('and the peek tab goes away', !(await page.isVisible('#sidebarPeekBtn')));
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.waitForTimeout(300);
-
-  /* Keep Awake collapses the sidebar at ANY width (21 Sep), where the rule
-     exercised above only fires between 861 and 1180px. 1280px is therefore
-     the whole point of this block: the width rule is not in play.
-
-     It sets the state directly instead of clicking the toggle, because
-     enableKeepAwake() needs a real wake lock or a playable video and gets
-     neither headless — see test/README.md. What is ours to test is that the
-     sidebar answers the state, and that the peek tab is still there, since
-     without it Keep Awake would strand you on a screen with no menu. */
-  await page.locator('.rcard', { hasText: 'Test Pasta' }).first().click();
-  await page.waitForTimeout(400);
-  check('sidebar is open in a recipe at 1280px', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  await page.evaluate(() => { state.keepAwake = true; updateKeepAwakeStatus(); });
-  await page.waitForTimeout(400);
-  check('keep awake collapses it even at 1280px', (await sidebarW()) < 10, (await sidebarW()) + 'px');
-  check('and still offers the peek tab', await page.isVisible('#sidebarPeekBtn'));
-  await page.click('#sidebarPeekBtn');
-  await page.waitForTimeout(400);
-  check('which still brings it back', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  await page.click('#sidebarPeekBtn');
-  await page.waitForTimeout(400);
-  await page.evaluate(() => { state.keepAwake = false; updateKeepAwakeStatus(); });
-  await page.waitForTimeout(400);
-  check('switching keep awake off restores it', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  await page.click('#backToRecipes');
-  await page.waitForTimeout(300);
+  /* R2, the sidebar folding over a recipe and Keep Awake folding it at any width, was Classic's; Modernist's rail does both and
+     is checked with the sidebar further down ("Modernist, step 2"). */
 
   // R6: servings are mandatory on save.
   await page.click('#openAddBtn');
@@ -3428,7 +3387,7 @@ const check = (name, pass, detail) => {
 
   /* A tick is keyed by the name alone, so changing how a recipe measures
      it (200 g -> 1 bunch here; tbsp -> g in the review) keeps the tick. */
-  await page.locator('#shopBody .shop-item[data-name="Kale"] input').check({ timeout: 5000 });
+  await page.locator('#shopBody .shop-item[data-name="Kale"] input').check({ timeout: 5000, force: true });
   await page.waitForTimeout(200);
   await page.evaluate(() => { const r = loadRecipes().find(x => x.title === 'Kale One'); r.syntax = r.syntax.replace('200 g curly kale', '1 bunch curly kale'); renderShopping(); });
   await page.waitForTimeout(200);
@@ -3437,7 +3396,7 @@ const check = (name, pass, detail) => {
     return el && { checked: el.classList.contains('checked'), text: el.querySelector('.shop-item-name').textContent.trim() };
   });
   check('a tick survives the recipe changing its unit', kaleTick && kaleTick.checked && /1 bunch/.test(kaleTick.text), JSON.stringify(kaleTick));
-  await page.locator('#shopBody .shop-item[data-name="Kale"] input').uncheck({ timeout: 5000 });
+  await page.locator('#shopBody .shop-item[data-name="Kale"] input').uncheck({ timeout: 5000, force: true });
   await page.evaluate(() => { const r = loadRecipes().find(x => x.title === 'Kale One'); r.syntax = r.syntax.replace('1 bunch curly kale', '200 g curly kale'); });
 
   /* buildShoppingList runs on every planner change: with a suggestion
@@ -7365,7 +7324,7 @@ const check = (name, pass, detail) => {
         JSON.stringify(iaTicks));
   const iaOpts = await ia.evaluate(() => ({ select: [...document.querySelectorAll('#f-course option')].map(o => o.value) }));
   await ia.evaluate(() => { const o = document.getElementById('addModalOverlay'); o.classList.remove('open'); document.body.style.overflow = ''; showView('recipes'); renderHome(); });
-  const iaChips = await ia.evaluate(() => !!document.querySelector('#filterRows .chip[data-cat="course"][data-val="Drink"]'));
+  const iaChips = await ia.evaluate(() => { openFilterSheet(); const on = !!document.querySelector('#filterSheetBody [data-cat="course"][data-val="Drink"]'); closeFilterSheet({ now: true, noFocus: true }); return on; });
   const iaLabels = await ia.evaluate(() => [...document.querySelectorAll('.keep-awake-toggle')].map(t => (t.closest('label') || t.parentElement).textContent.trim()));
   check('    Drink is a course: in the edit form\'s list after Dessert, and among the COURSE filters',
         iaOpts.select.indexOf('Drink') === iaOpts.select.indexOf('Dessert') + 1 && iaChips, JSON.stringify({ iaOpts, iaChips }));
@@ -8134,7 +8093,7 @@ const check = (name, pass, detail) => {
     const label = s.closest('.shop-row').querySelector('.shop-item');
     return { key: s.dataset.aisleKey, tickKey: label.dataset.key, from: s.value };
   });
-  await au.locator(`.shop-item[data-key="${auRow.tickKey}"] input`).check();
+  await au.locator(`.shop-item[data-key="${auRow.tickKey}"] input`).check({ force: true });
   await au.waitForTimeout(200);
   await hhDrain(au);
   const auM1 = await au.evaluate(() => window.__WRITES__.length);
@@ -8176,7 +8135,7 @@ const check = (name, pass, detail) => {
   check('    UNDO where the household had its own aisle puts that aisle back',
         JSON.stringify(auPrior) === '["aisle_overrides:upsert:Pantry"]', JSON.stringify(auPrior));
   await au.evaluate(k => { const o = loadAisleOverrides().find(x => x.name === k); if(o) removeAisleOverride(o.id); }, auRow.key);
-  await au.locator(`.shop-item[data-key="${auRow.tickKey}"] input`).uncheck();
+  await au.locator(`.shop-item[data-key="${auRow.tickKey}"] input`).uncheck({ force: true });
   await au.waitForTimeout(200);
   await hhDrain(au);
 
@@ -8187,7 +8146,7 @@ const check = (name, pass, detail) => {
     const labels = [...document.querySelectorAll('#shopBody .shop-item')];
     return { from: labels[0].dataset.key, to: labels[1].dataset.key, toName: labels[1].dataset.name };
   });
-  await au.locator(`.shop-item[data-key="${auPair.to}"] input`).check();
+  await au.locator(`.shop-item[data-key="${auPair.to}"] input`).check({ force: true });
   await au.waitForTimeout(200);
   await hhDrain(au);
   await au.click(`[data-merge-with="${auPair.from}"]`);
