@@ -234,7 +234,7 @@ sidebar's counts read the 14 days from today (`dayList()`) and never the band. P
 - **Calendar buttons** (§6.6): IN CALENDAR, REMIND ME per meal, ADD THE WEEK. In Modernist (12 Nov 2026) the first two are icons: the day's IN CALENDAR
   under its date (a calendar with a tick, or with a plus when off) and a bell in front of the dish it reminds for (a stroke through it when off). A day
   with one meal has its bell on the first dish; a group's bell, whether it is the day's one meal or one of several, is on its GROUPED bar. Every loose
-  dish of a day keeps the bell's place, empty or not, so the names line up. The buttons carry their Classic words, unseen, and the same `data-action`s.
+  dish of a day keeps the bell's place, empty or not, so the names line up. Each icon carries its words (IN CALENDAR, REMIND ME), unseen but read aloud, and its `data-action`.
 - **How a dish's line is drawn in Modernist** (12 Nov 2026): SERVES as the recipe is written and TO COOK are underlined words, and a box means a change
   (another number of people, COOK AHEAD, PRE-MADE). Where the day is at least 460px wide (a container query on the day, since the shortlist open or folded
   changes it) the course, time, SERVES and state stand in columns that line up from dish to dish; a narrower day and a phone keep one wrapping line.

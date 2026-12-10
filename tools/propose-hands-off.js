@@ -21,8 +21,6 @@ const path = require('path');
 const crypto = require('crypto');
 const REPO = path.resolve(__dirname, '..');
 
-globalThis.PALETTE = globalThis.PALETTE || ['#111'];
-globalThis.MERGE_COLOR = globalThis.MERGE_COLOR || '#999';
 const core = require(path.join(REPO, 'core.js'));
 
 /* Words, in the order the rule uses them. Deliberately short: a step none of them settles is `ask`, which is the honest answer. */

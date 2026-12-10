@@ -16,16 +16,16 @@
    - nothing in here is also defined in index.html, where a second copy would
      silently win and the two would drift.
 
-   The one thing read from outside is the flow table's colour set (PALETTE,
-   MERGE_COLOR), and only when computeColumns runs: they follow the theme, and
-   the theme belongs to the page.
+   Nothing is read from outside. Until 10 Dec 2026 computeColumns read the flow
+   table's colour set (PALETTE, MERGE_COLOR) from the page; those were Classic's,
+   and Modernist draws a box by its kind in CSS (docs/PLAN-MODERNIST-ONLY.md).
 
    VERSIONED WITH index.html. GitHub Pages caches both files for up to ten
    minutes, independently, so for a short while after a deploy a device can
    hold a new index.html and an old core.js or the other way round. The page
    compares KITCHEN_CORE_VERSION with the version it was built for and asks
    for a reload rather than run on a mismatched pair. Bump both together. */
-const KITCHEN_CORE_VERSION = '2026-11-12.1';
+const KITCHEN_CORE_VERSION = '2026-12-10.1';
 
 
 /* ======================= quantity split ======================= */
@@ -639,19 +639,15 @@ function computeColumns(groups, stages){
     seenHandles.add(g.handle);
   });
   let active = {};
-  /* A group split by withPrepSteps (#88) keeps its own colour through `paletteIndex`, and its parts share a `family`,
-     so a step that joins them again keeps that colour too. Every other recipe has neither, and lays out as before. */
-  groups.forEach((g,i)=>{
+  groups.forEach(g=>{
     if(!ranges[g.handle]) return;
-    const pi = g.paletteIndex === undefined ? i : g.paletteIndex;
-    active[g.handle] = { rowStart: ranges[g.handle].rowStart, rowSpan: ranges[g.handle].rowSpan, label:'', color: PALETTE[pi % PALETTE.length],
-      family: g.family || g.handle };
+    active[g.handle] = { rowStart: ranges[g.handle].rowStart, rowSpan: ranges[g.handle].rowSpan, label:'' };
   });
 
   const columns = [];
   /* Which handles still name a GROUP of raw ingredients rather than the output of a step. A box that brings together two or
      more step outputs is marked `merge`: the Modernist style draws those differently from a step that adds raw ingredients
-     to one thing being cooked (docs/PLAN-MODERNIST.md, 15 Oct 2026). Layout and colour do not read it.
+     to one thing being cooked (docs/PLAN-MODERNIST.md, 15 Oct 2026). Layout does not read it.
      A preparation step's output (withPrepSteps: "slice the leeks") is still raw ingredients, only cut, so it stays in the
      set: otherwise PREPARATION drawn as steps turned "Fry the veg" into a merge it is not as written (18 Oct 2026). The set
      changes only between stages, as `active` does, so the order of lines within a stage cannot change the mark. */
@@ -672,12 +668,9 @@ function computeColumns(groups, stages){
       }
       const rowStart = boxes[0].rowStart;
       const rowSpan = boxes.reduce((n,b)=>n+b.rowSpan,0);
-      const oneFamily = boxes.every(b=> b.family === boxes[0].family);
-      const color = boxes.length>1 && !oneFamily ? MERGE_COLOR : boxes[0].color;
-      const family = oneFamily ? boxes[0].family : op.output;
       op.inputs.forEach(h=>consumed.add(h));
       const stepInputs = op.inputs.filter(h=> !rawHandles.has(h)).length;
-      newBoxes.push({ outputHandle:op.output, rowStart, rowSpan, label:op.label, duration:op.duration||null, color, family, passthrough:false,
+      newBoxes.push({ outputHandle:op.output, rowStart, rowSpan, label:op.label, duration:op.duration||null, passthrough:false,
         ...(op.prep ? { prep:true } : {}), ...(stepInputs > 1 ? { merge:true } : {}) });
       stageOutputs.push(op);
     });
@@ -695,8 +688,8 @@ function computeColumns(groups, stages){
     });
 
     const nextActive = {};
-    newBoxes.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration, color:b.color, family:b.family}; });
-    carried.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration, color:b.color, family:b.family}; });
+    newBoxes.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration}; });
+    carried.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration}; });
     active = nextActive;
 
     columns.push([...newBoxes, ...carried].sort((a,b)=>a.rowStart-b.rowStart));
@@ -772,10 +765,10 @@ function withPrepSteps(parsed){
   const alongside = {}, ownColumn = {};
   const groups = [];
   let any = false;
-  parsed.groups.forEach((g, i)=>{
+  parsed.groups.forEach(g=>{
     const k = firstUse(g.handle);
     const steps = k < 0 ? [] : g.items.map(prepStepFor);
-    if(!steps.some(Boolean)){ groups.push({ ...g, paletteIndex: i, family: g.handle }); return; }
+    if(!steps.some(Boolean)){ groups.push({ ...g }); return; }
     any = true;
     const runs = [];
     g.items.forEach((item, j)=>{
@@ -786,7 +779,7 @@ function withPrepSteps(parsed){
     const handles = [];
     runs.forEach((run, n)=>{
       const handle = `${g.handle}~${n + 1}`;
-      groups.push({ handle, items: run.items, paletteIndex: i, family: g.handle });
+      groups.push({ handle, items: run.items });
       if(!run.key){ handles.push(handle); return; }
       const names = run.items.map(it=> prepNameOf(it));
       const op = { inputs: [handle], output: `${handle}~p`, label: run.step.build(names), duration: null, prep: true };

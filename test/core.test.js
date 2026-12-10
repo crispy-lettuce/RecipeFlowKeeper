@@ -16,10 +16,8 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-/* computeColumns reads the flow table's colours from the page at call time
-   (they follow the theme). Stand them in before anything is called. */
-globalThis.PALETTE = ['#111', '#222', '#333'];
-globalThis.MERGE_COLOR = '#999';
+/* core.js reads nothing from the page (until 10 Dec 2026 computeColumns read Classic's colours, PALETTE and MERGE_COLOR, and
+   this file stood them in). It is loaded with neither defined, so a read of either would throw here. */
 const core = require(path.join(ROOT, 'core.js'));
 
 const checks = [];
@@ -266,19 +264,19 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
 {
   const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim().replace(/\s+/g, ' ')), body: m[2] }));
-  /* Two corners are square on purpose because they sit against another edge, where a round one would leave a notch: the Equipment
-     warning is a full-width strip, and the peek tab is attached to the window's edge (its square side is the attached one). */
-  const FLUSH = { '#viewerEquipmentWarning': '0', '.sidebar-peek-btn': '0 var(--r) var(--r) 0' };
+  /* One corner is square on purpose because it sits against another edge, where a round one would leave a notch: the Equipment
+     warning is a full-width strip. (Classic's peek tab, square on its window side, went with Classic on 10 Dec 2026.) */
+  const FLUSH = { '#viewerEquipmentWarning': '0' };
   const found = [];
   for (const r of rules) for (const m of r.body.matchAll(/(?:^|[;\s])border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;]+)/g))
     found.push({ sel: r.sels.join(', '), value: m[1].trim().replace(/\s+/g, ' ') });
   const stray = found.filter(f => f.value !== 'var(--r)' && FLUSH[f.sel] !== f.value);
   const flushSeen = Object.keys(FLUSH).filter(k => found.some(f => f.sel === k && f.value === FLUSH[k]));
   const rootR = [...pageSrc.matchAll(/--r\s*:\s*([^;]+);/g)].map(m => m[1].trim());
-  check('every corner in the stylesheet is var(--r) (2px), except two rules that sit flush against an edge',
-        found.length > 60 && stray.length === 0 && flushSeen.length === 2 && rootR.length === 1 && rootR[0] === '2px',
+  check('every corner in the stylesheet is var(--r) (2px), except the one rule that sits flush against an edge',
+        found.length > 60 && stray.length === 0 && flushSeen.length === 1 && rootR.length === 1 && rootR[0] === '2px',
         `${found.length} declarations` + (stray.length ? '; not var(--r): ' + stray.slice(0, 4).map(f => f.sel + ' ' + f.value).join(' | ') : '') +
-        (flushSeen.length !== 2 ? '; the flush rules have changed: ' + Object.keys(FLUSH).filter(k => !flushSeen.includes(k)).join(', ') : '') + (rootR.length === 1 && rootR[0] === '2px' ? '' : `; --r is ${rootR.join(' and ') || 'missing'}`));
+        (flushSeen.length !== 1 ? '; the flush rules have changed: ' + Object.keys(FLUSH).filter(k => !flushSeen.includes(k)).join(', ') : '') + (rootR.length === 1 && rootR[0] === '2px' ? '' : `; --r is ${rootR.join(' and ') || 'missing'}`));
 }
 
 /* ---- The second style, Modernist (docs/PLAN-MODERNIST.md) ----
@@ -2018,17 +2016,17 @@ check('Frozen is the last aisle, and the last section of the shopping list',
     'STAGE:\nMERGE a2, b -> c: Simmer [12 min]');
   const plainCols = core.computeColumns(plain.groups, plain.stages);
   const plainD = core.withPrepSteps(plain);
-  const colours = plainCols.columns.map(col => col.map(b => b.outputHandle + ':' + b.color).join(',')).join(' | ');
-  check('    a recipe with nothing to read lays out exactly as before, its colours included',
+  const cols = plainCols.columns.map(col => col.map(b => b.outputHandle).join(',')).join(' | ');
+  check('    a recipe with nothing to read lays out exactly as before',
         plainD === plain && JSON.stringify(core.computeColumns(plainD.groups, plainD.stages)) === JSON.stringify(plainCols)
-        && colours === `a2:#111,b:#222 | c:${MERGE_COLOR}`, colours);
+        && cols === 'a2,b | c', cols);
   const lay = core.computeColumns(d1.groups, d1.stages);
   const rowsSame = JSON.stringify(core.buildRows(d1.groups).rows) === JSON.stringify(core.buildRows(p1.groups).rows);
-  const first = lay.columns[0].map(b => b.outputHandle + (b.prep ? ':prep:' + b.label : '') + ':' + b.color).join(',');
-  check('    rows never move; prep in the first stage gets a column of its own; same-step neighbours share one box in the group\'s colour',
+  const first = lay.columns[0].map(b => b.outputHandle + (b.prep ? ':prep:' + b.label : '')).join(',');
+  check('    rows never move; prep in the first stage gets a column of its own; same-step neighbours share one box',
         rowsSame && !lay.errors.length && lay.columns.length === 3
-        && first === `veg~1~p:prep:Dice the carrots and celery sticks:#111,veg~2:#111,liq:#222`
-        && lay.columns[1][0].outputHandle === 'soft' && lay.columns[1][0].color === '#111', JSON.stringify({ rowsSame, errors: lay.errors, first }));
+        && first === `veg~1~p:prep:Dice the carrots and celery sticks,veg~2,liq`
+        && lay.columns[1][0].outputHandle === 'soft', JSON.stringify({ rowsSame, errors: lay.errors, first }));
   const later = core.parseRecipe('TITLE: Z\nSERVINGS: 2\n\nGROUP base:\n1 onion\nGROUP top:\n2 leeks, thinly sliced\n\n' +
     'STAGE:\nMERGE base -> soft: Soften [10 min]\nSTAGE:\nMERGE soft, top -> done: Stir in [5 min]');
   const dl = core.withPrepSteps(later);
