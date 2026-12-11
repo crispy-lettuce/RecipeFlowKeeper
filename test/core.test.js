@@ -135,13 +135,29 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
   /* A rule's body has no braces, so this reads a rule inside an @media block as it reads one outside it. */
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
-  const SCALE = [13, 14, 15, 16, 19, 22, 26];
-  const sizes = [...css.matchAll(/font-size\s*:\s*([\d.]+)px/g)].map(m => +m[1]);
-  const shorthand = rules.filter(r => /(^|[;\s])font\s*:[^;]*\d+(\.\d+)?px/.test(r.body)).map(r => r.sel);
+  /* The house scale (docs/PLAN-MODERNIST-ONLY.md, Stage 4, 11 Dec 2026): ten sizes, read from the base layer and from
+     styles/modernist.css together, since a size in either reaches the screen. READABILITY S's scale (13 to 26px, with 19 and 22)
+     was Classic's; the house's runs from the 11px spaced-capital label to the 56px page title. */
+  const houseCss = fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const both = css + '\n' + houseCss;
+  const allRules = [...both.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
+  const SCALE = [11, 13, 14, 15, 16, 18, 28, 32, 44, 56];
+  const sizes = [...both.matchAll(/font-size\s*:\s*([\d.]+)px/g)].map(m => +m[1]);
+  const shorthand = allRules.filter(r => /(^|[;\s])font\s*:[^;]*\d+(\.\d+)?px/.test(r.body)).map(r => r.sel);
   const off = [...new Set(sizes.filter(v => !SCALE.includes(v)))];
-  check('every font size in the stylesheet is on the scale (13, 14, 15, 16, 19, 22, 26px), and none is set in a font shorthand',
+  check('every font size in both stylesheets is on the house scale (11, 13, 14, 15, 16, 18, 28, 32, 44, 56px), and none is set in a font shorthand',
         sizes.length > 150 && off.length === 0 && shorthand.length === 0, `${sizes.length} sizes read` + (off.length ? '; off the scale: ' + off.join(', ') + 'px' : '') + (shorthand.length ? '; shorthand: ' + shorthand.join(' | ') : ''));
 
+  /* Archivo is loaded at 400, 600 and 800 only; any other weight is drawn synthetically, or rounded to one of them by the browser. */
+  const weights = [...both.matchAll(/font-weight\s*:\s*(\w+)/g)].map(m => m[1]);
+  const offW = [...new Set(weights.filter(w => !['400', '600', '800', 'inherit'].includes(w)))];
+  check('every font weight in both stylesheets is 400, 600 or 800 (the weights the page loads)',
+        weights.length > 100 && offW.length === 0, `${weights.length} weights read` + (offW.length ? '; others: ' + offW.join(', ') : ''));
+
+  /* 800 is for the spaced-capital label (11px) and for headings and big numbers (28px and up); text between is 400 or 600. */
+  const heavy = allRules.filter(r => /font-weight\s*:\s*800/.test(r.body)).filter(r => { const m = r.body.match(/font-size\s*:\s*([\d.]+)px/); return m && +m[1] > 11 && +m[1] < 28; }).map(r => r.sel);
+  check('weight 800 is set only on 11px labels and on sizes of 28px and up, where a rule sets both',
+        heavy.length === 0, heavy.join(' | '));
   /* One typeface, Archivo (docs/PLAN-MODERNIST-ONLY.md, 10 Dec 2026). Until then Classic set IBM Plex Mono on the rules for figures,
      times and code, and a serif on two text boxes; Modernist overrode all of it. A family named anywhere now is the house face, its
      variable, or inherit, in the page's stylesheet and in styles/modernist.css alike. */
@@ -153,13 +169,11 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
 
   /* Weight 300 is thin on the tablet. Titles of 19px and up keep it; body text is 400. */
   const bodyRule = rules.find(r => r.sel === 'body');
-  const thin = rules.filter(r => /font-weight\s*:\s*300/.test(r.body)).filter(r => { const m = r.body.match(/font-size\s*:\s*([\d.]+)px/); return !m || +m[1] < 19; }).map(r => r.sel);
-  check('the body weight is 400, and weight 300 is left only on titles of 19px and up',
-        !!bodyRule && /font-weight\s*:\s*400/.test(bodyRule.body) && thin.length === 0, thin.join(' | '));
+  check('the body weight is 400', !!bodyRule && /font-weight\s*:\s*400/.test(bodyRule.body), bodyRule ? bodyRule.body.replace(/\s+/g, ' ').trim() : 'no body rule');
 
   /* PLAN-LAYOUT C (step words at the foot of the box) stands; READABILITY S set the words flush left in Plex Sans 15px. */
   const bc = rules.find(r => r.sel === '.box-cell');
-  check('a step box is Plex Sans 15px, flush left and at the foot of its box (not mono, not centred)',
+  check('a step box is 15px, flush left and at the foot of its box (not mono, not centred)',
         !!bc && !/Mono/.test(bc.body) && /text-align\s*:\s*left/.test(bc.body) && /vertical-align\s*:\s*bottom/.test(bc.body) && /font-size\s*:\s*15px/.test(bc.body) && /line-height\s*:\s*1\.45/.test(bc.body), bc ? bc.body.replace(/\s+/g, ' ').trim() : 'no .box-cell rule');
 
   /* The old done state faded the whole cell with opacity .35. */
