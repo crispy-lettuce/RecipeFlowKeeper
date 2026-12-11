@@ -158,6 +158,20 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   const heavy = allRules.filter(r => /font-weight\s*:\s*800/.test(r.body)).filter(r => { const m = r.body.match(/font-size\s*:\s*([\d.]+)px/); return m && +m[1] > 11 && +m[1] < 28; }).map(r => r.sel);
   check('weight 800 is set only on 11px labels and on sizes of 28px and up, where a rule sets both',
         heavy.length === 0, heavy.join(' | '));
+  /* The house's spaces are 4, 8, 12, 16, 24 and 32px, nothing larger (Stage 4). Two kinds of number are not spaces and stay:
+     a gap or a negative margin of 1 or 2px is a rule line or two borders laid over each other; and three rules clear or align
+     under something of a fixed width (the quantity column, the toggle a calendar note sits under, the photo viewer's close). */
+  const SPACE = [0, 4, 8, 12, 16, 24, 32], GEOMETRY = ['.tablewrap td.ing-cell', '.cal-auto .subtle', '.photo-overlay-head'];
+  const offSpace = [];
+  for (const r of allRules) for (const d of r.body.matchAll(/(?<![\w-])((?:padding|margin|gap|row-gap|column-gap)(?:-[a-z-]+)?)\s*:\s*([^;]+)/g))
+    for (const t of d[2].matchAll(/(-?[\d.]+)px/g)) {
+      const v = Math.abs(+t[1]);
+      if (SPACE.includes(v) || (v <= 2 && (/gap$/.test(d[1]) || t[1].startsWith('-'))) || (GEOMETRY.includes(r.sel) && v >= 40)) continue;
+      offSpace.push(`${r.sel} ${d[1]}:${t[1]}px`);
+    }
+  check('every padding, margin and gap in both stylesheets is 4, 8, 12, 16, 24 or 32px (rule lines and three clearances aside)',
+        offSpace.length === 0, offSpace.slice(0, 8).join(' | '));
+
   /* One typeface, Archivo (docs/PLAN-MODERNIST-ONLY.md, 10 Dec 2026). Until then Classic set IBM Plex Mono on the rules for figures,
      times and code, and a serif on two text boxes; Modernist overrode all of it. A family named anywhere now is the house face, its
      variable, or inherit, in the page's stylesheet and in styles/modernist.css alike. */

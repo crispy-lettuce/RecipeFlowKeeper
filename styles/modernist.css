@@ -150,7 +150,7 @@ html[data-theme="dark"]{
 
   .nav-rail{
     flex:1; flex-direction:column; align-items:center; gap:16px;
-    padding:22px 0; background:none; border:0; cursor:pointer; color:var(--color-text);
+    padding:24px 0; background:none; border:0; cursor:pointer; color:var(--color-text);
   }
   .nav-rail:hover{ background:var(--color-surface); }
   .nav-rail-name{
@@ -161,7 +161,7 @@ html[data-theme="dark"]{
 
   .brand{
     display:flex; align-items:baseline; justify-content:space-between; gap:12px;
-    padding:22px 20px 18px; border-bottom:2px solid var(--color-divider);
+    padding:24px 24px 16px; border-bottom:2px solid var(--color-divider);
     font-size:28px; font-weight:800; letter-spacing:-0.02em; line-height:1;
   }
   .brand-mod{ display:inline; }
@@ -176,7 +176,7 @@ html[data-theme="dark"]{
 
   .navlink{
     display:flex; align-items:baseline; gap:12px;
-    padding:13px 20px 13px 16px; border:0; border-left:4px solid transparent; border-bottom:1px solid var(--color-divider);
+    padding:12px 24px 12px 16px; border:0; border-left:4px solid transparent; border-bottom:1px solid var(--color-divider);
     font-size:14px; font-weight:600; letter-spacing:.04em; line-height:normal; color:var(--color-text);
     counter-increment:nav;
   }
@@ -196,8 +196,8 @@ html[data-theme="dark"]{
 
   /* SAVED VIEWS. Each keeps Classic's 44px row (decision 10), so the list is taller than the prototype's. */
   .side-rule{ display:none; }
-  .side-block{ padding:22px 20px 0; }
-  .side-block .side-label{ margin-bottom:2px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+  .side-block{ padding:24px 24px 0; }
+  .side-block .side-label{ margin-bottom:4px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
   .saved-view{ font-size:14px; font-weight:600; color:var(--color-text); }
   .saved-view:hover{ color:var(--color-accent); }
   .saved-view.active{ color:var(--color-accent-700); font-weight:800; }
@@ -205,14 +205,14 @@ html[data-theme="dark"]{
   /* The prototype has no "N RECIPES SAVED" line: Recipes says how many beside its title instead. */
   .side-count{ display:none; }
   .new-recipe{
-    margin:0 20px; height:48px; padding:0 14px; justify-content:flex-start; gap:10px;
+    margin:0 24px; height:48px; padding:0 16px; justify-content:flex-start; gap:12px;
     background:var(--km-fill); color:var(--km-on-accent); border:0;
     font-size:14px; font-weight:600; letter-spacing:.04em;
   }
   .new-recipe:hover{ background:var(--km-fill-hover); }
   .new-recipe svg{ width:16px; height:16px; stroke-width:2.5; stroke-linecap:square; }
   /* 12px, not the prototype's 14px: at 14 the first two links miss sharing a line by a pixel. */
-  .data-actions{ justify-content:flex-start; gap:0 12px; margin:6px 20px 12px; }
+  .data-actions{ justify-content:flex-start; gap:0 12px; margin:8px 24px 12px; }
   .data-link{ font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--color-text); opacity:.7; }
   .data-link:hover{ opacity:1; color:var(--color-accent); }
 }
@@ -238,8 +238,8 @@ html[data-theme="dark"]{
    2026 COURSE, KEYWORD, SOURCE and SORT were rows here, and on the household's tablet they left the cards half the page.
    The cards share 2px rules, three to a row. Photos stay in colour (a team decision that overrides the design system's
    grayscale rule). .filter-head is Settings' header too, so everything is under #view-recipes. */
-#view-recipes .filter-head{ padding:16px 28px 12px; gap:10px; border-bottom:2px solid var(--color-divider); }
-#librarySwitch{ margin:8px 28px 0; }
+#view-recipes .filter-head{ padding:16px 32px 12px; gap:12px; border-bottom:2px solid var(--color-divider); }
+#librarySwitch{ margin:8px 32px 0; }
 .recipes-head-row{ display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap; }
 .recipes-titleblock{ display:flex; align-items:flex-end; gap:16px; }
 .recipes-titleblock h1{ margin:0; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
@@ -248,7 +248,7 @@ html[data-theme="dark"]{
   font-size:13px; font-weight:600; letter-spacing:.08em; color:var(--color-accent-700);
 }
 #view-recipes .searchbar{
-  flex:1 1 320px; margin-left:auto; min-width:260px; height:48px; padding:0 14px; gap:12px;
+  flex:1 1 320px; margin-left:auto; min-width:260px; height:48px; padding:0 16px; gap:12px;
   background:var(--color-surface); border:2px solid var(--color-divider);
 }
 #view-recipes .searchbar:focus-within{ border-color:var(--color-accent); outline-color:var(--color-accent); }
@@ -265,7 +265,7 @@ html[data-theme="dark"]{
    auto row can shrink to nothing under a card that is overflow:hidden, so the browser shared the height out between the rows
    and a library of more than a few recipes was drawn as strips about 20px tall. It showed from four to seven recipes, by how tall the
    filters are, which the smoke fixture's three never reach. At 860px and below the page scrolls and the grid has no height to share. */
-#recipeGrid{ padding:16px 28px 32px; grid-auto-rows:max-content; gap:0; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); }
+#recipeGrid{ padding:16px 32px 32px; grid-auto-rows:max-content; gap:0; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); }
 .rcard{
   padding:0; gap:4px; border:2px solid var(--km-rule); margin:0 -2px -2px 0;
   background:var(--color-bg);
@@ -286,11 +286,11 @@ html[data-theme="dark"]{
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-70);
 }
 .rcard-photo.empty, .rcard-photo.broken{ border-style:solid; background:var(--color-surface); }
-.rcard-tags{ margin:10px 16px 0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+.rcard-tags{ margin:12px 16px 0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 .rcard-tags.bread, .rcard-tags.dessert{ color:var(--color-accent-700); }
 .rcard-title{ margin:0 16px; font-size:18px; font-weight:600; line-height:1.08; letter-spacing:-0.015em; }
 .rcard-rule{ margin:auto 16px 0; height:2px; background:var(--color-divider); }
-.rcard-foot{ margin:0 16px 14px; font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--color-text); }
+.rcard-foot{ margin:0 16px 16px; font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--color-text); }
 .rcard-foot span:last-child{ font-variant-numeric:tabular-nums; }
 
 /* The corner buttons: 36px squares on the photo. Classic's invisible ::before still makes each 44px to tap. */
@@ -324,23 +324,23 @@ html[data-theme="dark"]{
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .rcard-copied{
-  top:10px; left:10px; right:10px; padding:5px 8px; text-align:left;
+  top:10px; left:10px; right:10px; padding:4px 8px; text-align:left;
   border:0; background:var(--color-text); color:var(--color-bg);
   font-size:11px; font-weight:800; letter-spacing:.1em;
 }
-.grid-empty{ padding:40px 0; color:var(--color-text); }
+.grid-empty{ padding:32px 0; color:var(--color-text); }
 
 /* ============================== RECIPES FILTERS ==============================
    The FILTERS button beside the search, the row of chips for what is on, and the sheet that holds the controls
    (docs/PLAN-MODERNIST.md, "The filter sheet"). The sheet slides in from the right over the whole app, side menu included.
    Hover is only for a pointer that can hover: on the tablet a tapped pill would otherwise stay tinted until the next tap. */
 .filters-btn{
-  position:relative; display:flex; align-items:center; gap:10px; flex:none; height:48px; padding:0 16px;
+  position:relative; display:flex; align-items:center; gap:12px; flex:none; height:48px; padding:0 16px;
   border:2px solid var(--color-text); background:var(--color-text); color:var(--color-bg);
   font-size:13px; font-weight:600; letter-spacing:.08em; cursor:pointer;
 }
 .filters-btn:active{ background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
-.filters-badge{ padding:1px 6px; background:var(--km-fill); color:var(--km-on-accent); font-size:11px; font-weight:800; letter-spacing:.04em; }
+.filters-badge{ padding:0px 8px; background:var(--km-fill); color:var(--km-on-accent); font-size:11px; font-weight:800; letter-spacing:.04em; }
 .filters-badge[hidden]{ display:none; }
 @media (hover: hover){
   .filters-btn:hover{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
@@ -349,7 +349,7 @@ html[data-theme="dark"]{
 
 /* One line, never wrapped: fitActiveChips hides what does not fit and puts a +N chip in its place. Each is drawn about 24px
    tall and answers a tap 10px above and below (44px). The row clips sideways only, or the hit areas would be cut off. */
-.active-chips{ display:flex; align-items:center; flex-wrap:nowrap; gap:6px; min-width:0; overflow-x:clip; }
+.active-chips{ display:flex; align-items:center; flex-wrap:nowrap; gap:8px; min-width:0; overflow-x:clip; }
 .active-chips[hidden]{ display:none; }
 :is(.active-chip, .active-more){
   position:relative; flex:none; display:flex; align-items:center; gap:4px; max-width:260px; padding:4px 8px;
@@ -361,7 +361,7 @@ html[data-theme="dark"]{
 :is(.active-chip, .active-more, .active-clear)::before{ content:''; position:absolute; left:0; right:0; top:-10px; bottom:-10px; }
 :is(.active-chip, .active-more):active{ background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
 .active-clear{
-  position:relative; flex:none; padding:4px 6px; border:0; background:transparent; color:var(--color-accent-700);
+  position:relative; flex:none; padding:4px 8px; border:0; background:transparent; color:var(--color-accent-700);
   font-size:11px; font-weight:800; letter-spacing:.08em; cursor:pointer;
 }
 @media (hover: hover){
@@ -386,7 +386,7 @@ html[data-theme="dark"]{
 @media (prefers-reduced-motion: reduce){
   :is(.filter-sheet-backdrop, .filter-sheet-panel){ transition:none; }
 }
-.filter-sheet-head{ flex:none; display:flex; align-items:center; justify-content:space-between; padding:20px 24px; border-bottom:2px solid var(--color-divider); }
+.filter-sheet-head{ flex:none; display:flex; align-items:center; justify-content:space-between; padding:24px 24px; border-bottom:2px solid var(--color-divider); }
 .filter-sheet-head h2{ margin:0; font-size:28px; font-weight:800; line-height:1; letter-spacing:-0.02em; }
 .filter-sheet-close{
   position:relative; width:36px; height:36px; display:flex; align-items:center; justify-content:center;
@@ -398,9 +398,9 @@ html[data-theme="dark"]{
 .filter-sheet-body{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
 .fs-section{ padding:16px 24px; border-bottom:2px solid var(--color-divider); }
 .fs-section:last-child{ border-bottom:0; }
-.fs-label{ display:block; margin:0 0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.fs-label{ display:block; margin:0 0 12px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 .fs-label-row{ display:flex; align-items:baseline; justify-content:space-between; }
-.fs-count{ margin-bottom:10px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--km-ink-72); }
+.fs-count{ margin-bottom:12px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--km-ink-72); }
 .fs-two{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; }
 .fs-two select.sort{
   width:100%; min-width:0; height:44px; padding:0 8px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
@@ -419,12 +419,12 @@ html[data-theme="dark"]{
 }
 /* The find field narrows the keyword pills as you type. 16px, so a tablet browser does not zoom the page when it takes focus. */
 .fs-find{
-  display:block; width:100%; height:44px; margin:0 0 10px; padding:0 10px;
+  display:block; width:100%; height:44px; margin:0 0 12px; padding:0 12px;
   border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
   font-size:16px; font-weight:600;
 }
 .fs-find:focus{ border-color:var(--color-accent); }
-.fs-empty{ margin:0 0 10px; font-size:13px; font-weight:600; letter-spacing:.02em; color:var(--color-accent-700); }
+.fs-empty{ margin:0 0 12px; font-size:13px; font-weight:600; letter-spacing:.02em; color:var(--color-accent-700); }
 .fs-empty[hidden]{ display:none; }
 .filter-sheet-foot{ flex:none; display:flex; gap:8px; padding:16px 24px; border-top:2px solid var(--color-divider); }
 .filter-sheet-foot .btn{ height:48px; padding:0 16px; }
@@ -438,7 +438,7 @@ html[data-theme="dark"]{
    answering until 10 Dec 2026, and where two rows of buttons sat 8px apart the extensions overlapped and a tap near the gap
    went to the wrong one. */
 .btn{
-  position:relative; min-height:44px; padding:8px 14px; line-height:1.2;
+  position:relative; min-height:44px; padding:8px 16px; line-height:1.2;
   border:1px solid var(--color-divider); background:transparent; color:var(--color-text);
   font-size:13px; font-weight:600; letter-spacing:.04em; text-align:left;
 }
@@ -446,12 +446,12 @@ html[data-theme="dark"]{
 .btn.primary{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
 .btn.primary:hover{ background:var(--km-fill-hover); border-color:var(--km-fill-hover); color:var(--km-on-accent); }
 .btn.on{ border-color:var(--color-accent); background:transparent; color:var(--color-accent-700); }
-.btn.danger, .btn.small-danger{ border-color:transparent; color:var(--color-accent-700); padding-left:10px; padding-right:10px; }
+.btn.danger, .btn.small-danger{ border-color:transparent; color:var(--color-accent-700); padding-left:12px; padding-right:12px; }
 .btn.danger:hover, .btn.small-danger:hover{ border-color:transparent; background:var(--color-accent-100); color:var(--color-accent-700); }
 .btn:disabled, .btn:disabled:hover{ opacity:.45; background:transparent; border-color:var(--color-divider); color:var(--color-text); }
 
 /* The switch: 44 by 24, red when on. */
-.toggle-switch{ gap:10px; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--color-text); }
+.toggle-switch{ gap:12px; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--color-text); }
 .toggle-track{ width:44px; height:24px; background:transparent; border:2px solid var(--color-divider); }
 .toggle-thumb{ top:1px; left:1px; width:18px; height:18px; background:var(--color-text); box-shadow:none; }
 .toggle-switch input:checked + .toggle-track{ background:var(--km-fill); border-color:var(--km-fill); }
@@ -461,8 +461,8 @@ html[data-theme="dark"]{
 /* ============================== THE RECIPE VIEWER ==============================
    The header row; COOK FOR on a grey band; the cooking bar in red; the title at 76px with the servings and ticks beside it;
    the set-up notes in two numbered columns; the overview; then the flow table. .viewer-head is the Group Viewer's too. */
-.viewer-head{ padding:16px 28px; gap:10px; border-bottom:2px solid var(--color-divider); }
-.viewer-head .backlink{ padding:8px 6px 8px 0; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--color-accent-700); }
+.viewer-head{ padding:16px 32px; gap:12px; border-bottom:2px solid var(--color-divider); }
+.viewer-head .backlink{ padding:8px 8px 8px 0; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--color-accent-700); }
 .viewer-head .backlink:hover{ color:var(--color-accent); }
 .viewer-meta{ flex:1 1 200px; font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--km-ink-72); }
 .viewer-provenance .prov-chip{
@@ -473,7 +473,7 @@ html[data-theme="dark"]{
 .viewer-provenance .prov-chip.prov-stale{ background:var(--color-surface); }
 .viewer-serve-with{ font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--color-text); }
 .serve-with-link{ color:var(--color-accent-700); text-decoration:none; font-weight:800; }
-.viewer-theirs-note{ margin:10px 28px 0; color:var(--color-accent-700); }
+.viewer-theirs-note{ margin:12px 32px 0; color:var(--color-accent-700); }
 /* The arrow that says the flow table goes on to the right (tablet review F2, 20 Oct 2026). 54 of the household's 71 recipes scroll sideways on the
    tablet and nothing said so, with the last column, whose tick logs the dish as cooked, off screen. It sits at the table's top right edge, outside
    the scroller so it stays put as the table moves, and goes when the end is reached. Not tappable (a swipe does it), and left out of print and PNG. */
@@ -489,22 +489,22 @@ html[data-theme="dark"]{
    Recipe Viewer only (the Group Viewer has neither line), and 861px up, since a phone wraps them onto rows of their own. */
 @media (min-width: 861px){
   #view-viewer :is(.viewer-provenance, .viewer-serve-with){ flex-basis:auto; }
-  #view-viewer .viewer-head{ row-gap:11px; padding-top:14px; padding-bottom:12px; }
+  #view-viewer .viewer-head{ row-gap:12px; padding-top:16px; padding-bottom:12px; }
   #view-viewer .viewer-head .btn{ padding-left:12px; padding-right:12px; }
 }
 
 /* Cooking mode's status line is the prototype's red bar. Its words are the app's: they say how the screen is being kept on,
    and warn when it is not, which the prototype's fixed line could not. A warning is in ink. */
 .keep-awake-status{
-  padding:8px 28px; border-bottom:0; background:var(--km-fill); color:var(--km-on-accent);
+  padding:8px 32px; border-bottom:0; background:var(--km-fill); color:var(--km-on-accent);
   font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
 }
 .keep-awake-status.warn{ background:var(--color-text); color:var(--color-bg); }
 
-.viewer-scale-row{ padding:10px 28px; gap:6px; background:var(--color-surface); border-bottom:2px solid var(--color-divider); }
-.viewer-scale-row .scale-label{ margin-right:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.viewer-scale-row{ padding:12px 32px; gap:8px; background:var(--color-surface); border-bottom:2px solid var(--color-divider); }
+.viewer-scale-row .scale-label{ margin-right:8px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 .scale-btn{
-  position:relative; min-width:40px; min-height:0; height:34px; padding:0 10px;
+  position:relative; min-width:40px; min-height:0; height:34px; padding:0 12px;
   border:2px solid var(--color-divider); background:transparent; color:var(--color-text);
   font-size:14px; font-weight:600; letter-spacing:0; font-variant-numeric:tabular-nums;
 }
@@ -516,15 +516,15 @@ html[data-theme="dark"]{
 #viewerServesCustom{ border:2px solid var(--color-divider); background:var(--color-bg); color:var(--color-text); font-size:14px; font-weight:600; }
 .viewer-scale-row .scale-note{ flex-basis:auto; margin:0 0 0 12px; font-size:13px; font-style:normal; color:var(--km-ink-72); }
 .equipment-warning{ border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-accent-800); }
-.viewer-body{ padding:24px 28px 40px; }
+.viewer-body{ padding:24px 32px 32px; }
 /* The prototype's order: the title and the set-up notes, then the overview, then the table. Classic draws the overview
    first. Reordered here rather than in the markup, so Classic's page and the PNG of it are untouched. */
 #flowMount{ display:flex; flex-direction:column; }
 #flowMount > .recipe-title-row{ order:-2; }
 #flowMount > ol.setup{ order:-1; }
 
-.recipe-title-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:18px; }
-.recipe-title{ margin:0 0 14px; font-weight:800; letter-spacing:-0.02em; }
+.recipe-title-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:16px; }
+.recipe-title{ margin:0 0 16px; font-weight:800; letter-spacing:-0.02em; }
 .recipe-title-row .recipe-title{ margin:0; }
 #view-viewer .recipe-title{ font-size:56px; line-height:.88; letter-spacing:-0.045em; }
 .recipe-progress{
@@ -535,7 +535,7 @@ html[data-theme="dark"]{
 .recipe-serves:empty{ display:none; }
 
 ol.setup{
-  display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0; margin:0 0 22px;
+  display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0; margin:0 0 24px;
   border-top:2px solid var(--color-text); border-bottom:2px solid var(--color-divider);
 }
 ol.setup li{ gap:12px; padding:12px 16px; font-size:15px; line-height:1.45; }
@@ -546,7 +546,7 @@ ol.setup li::before{
   color:var(--color-accent); font-size:18px; font-weight:600; line-height:1;
 }
 
-.timeline-strip{ margin:0 0 22px; padding:12px 14px 14px; background:transparent; border:2px solid var(--color-divider); }
+.timeline-strip{ margin:0 0 24px; padding:12px 16px 16px; background:transparent; border:2px solid var(--color-divider); }
 .timeline-strip-head{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 .timeline-ruler{ font-size:11px; font-weight:800; color:var(--km-ink-72); font-variant-numeric:tabular-nums; }
 .timeline-tick{ border-left:1px solid currentColor; }
@@ -604,7 +604,7 @@ ol.setup li::before{
 .timeline-lane-row:last-child .timeline-marker.ticked i{ background:var(--km-ink-45); }
 
 #flowMount > p.hint, #groupFlowMount p.hint{
-  margin-bottom:10px; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--km-ink-72);
+  margin-bottom:12px; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--km-ink-72);
 }
 
 /* The flow table. It stays a <table> (rowspans, the sticky first column, PNG export and print all rely on it), drawn to the
@@ -620,13 +620,14 @@ ol.setup li::before{
 }
 .tablewrap td.col-last{ border-right:0; }
 .tablewrap td.row-last{ border-bottom:0; }
-/* The quantity hangs in a 58px column of its own, so a long name wraps under the name, not under the quantity. No absolute
-   positioning: PNG export takes the column off sticky while it draws, and a positioned quantity would jump. */
+/* The quantity hangs in a 58px column of its own, so a long name wraps under the name, not under the quantity: 82 is the 12px
+   inset, the column and the 12px gap after it. No absolute positioning: PNG export takes the column off sticky while it draws,
+   and a positioned quantity would jump. */
 .tablewrap td.ing-cell{
-  --cell-bg:var(--color-bg); width:270px; min-width:0; padding:8px 44px 8px 80px; text-indent:-68px; font-weight:400;
+  --cell-bg:var(--color-bg); width:270px; min-width:0; padding:8px 44px 8px 82px; text-indent:-70px; font-weight:400;
 }
 .tablewrap .qty{
-  display:inline-block; width:58px; margin:0 10px 0 0; padding:0; text-indent:0; background:none; vertical-align:top;
+  display:inline-block; width:58px; margin:0 12px 0 0; padding:0; text-indent:0; background:none; vertical-align:top;
   white-space:normal; font-size:13px; font-weight:600; line-height:1.5; color:var(--color-accent-700); font-variant-numeric:tabular-nums;
 }
 .tablewrap .ing-swap-icon{ text-indent:0; color:var(--color-accent-700); }
@@ -636,17 +637,17 @@ ol.setup li::before{
 .tablewrap td.ing-cell.group-top{ border-top:2px solid var(--color-text); }
 
 .tablewrap td.box-cell{
-  --cell-bg:var(--color-surface); min-width:0; padding:10px 12px; font-size:15px; line-height:1.4;
+  --cell-bg:var(--color-surface); min-width:0; padding:12px 12px; font-size:15px; line-height:1.4;
   border-left:4px solid var(--color-text);
 }
-.tablewrap td.box-cell.prep{ border-left-width:2px; padding-left:14px; }
+.tablewrap td.box-cell.prep{ border-left-width:2px; padding-left:16px; }
 .tablewrap td.box-merge{
   --cell-bg:var(--color-text); color:var(--color-bg); border-left:0;
-  padding:12px 14px; font-size:16px; font-weight:600; line-height:1.35;
+  padding:12px 16px; font-size:16px; font-weight:600; line-height:1.35;
 }
 .tablewrap td.box-final{
   --cell-bg:var(--km-fill); color:var(--km-on-accent); border-left:0;
-  padding:14px 16px; font-size:28px; font-weight:800; line-height:1.05; letter-spacing:-0.015em;
+  padding:16px 16px; font-size:28px; font-weight:800; line-height:1.05; letter-spacing:-0.015em;
 }
 /* Carried through unchanged: no fill, a dashed bar (drawn as a background, so nothing is positioned). */
 .tablewrap td.box-cell.passthrough{
@@ -677,30 +678,30 @@ ol.setup li::before{
 
 /* The recipe's own notes, and the household's cooking notes, as ruled lists under a label. */
 .note-heading{
-  max-width:760px; margin:28px 0 0; padding:0 0 8px; border-bottom:2px solid var(--color-divider);
+  max-width:760px; margin:32px 0 0; padding:0 0 8px; border-bottom:2px solid var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
 ul.notes{
-  max-width:760px; margin:28px 0 0; padding:0; list-style:none; border-top:2px solid var(--color-divider);
+  max-width:760px; margin:32px 0 0; padding:0; list-style:none; border-top:2px solid var(--color-divider);
   font-size:14px; line-height:1.45; color:var(--color-text);
 }
 .note-heading + ul.notes{ margin-top:0; border-top:0; }
-ul.notes li{ padding:10px 0; border-bottom:1px solid var(--color-divider); }
-.swap-suggestions{ max-width:760px; margin:28px 0 0; padding:12px 14px; background:transparent; border:2px solid var(--color-divider); }
+ul.notes li{ padding:12px 0; border-bottom:1px solid var(--color-divider); }
+.swap-suggestions{ max-width:760px; margin:32px 0 0; padding:12px 16px; background:transparent; border:2px solid var(--color-divider); }
 .swap-suggestions-title{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 ul.swap-list{ max-width:none; margin:4px 0 0; border-top:0; }
 ul.swap-list li:last-child{ border-bottom:0; }
 .swap-for{ color:var(--km-ink-72); }
 .swap-note{ color:var(--km-ink-72); font-style:normal; }
 
-.cooking-notes{ max-width:760px; margin:28px 0 0; padding-top:0; border-top:0; }
+.cooking-notes{ max-width:760px; margin:32px 0 0; padding-top:0; border-top:0; }
 .cooking-notes-title{
   margin:0; padding-bottom:8px; border-bottom:2px solid var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
-.cn-add{ margin:12px 0 10px; }
+.cn-add{ margin:12px 0 12px; }
 .cn-add textarea, .cn-edit{ border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text); font-size:15px; }
-.cn-item{ gap:4px 14px; padding:10px 0; border-bottom:1px solid var(--color-divider); font-size:14px; }
+.cn-item{ gap:4px 16px; padding:12px 0; border-bottom:1px solid var(--color-divider); font-size:14px; }
 .cn-date{ min-width:64px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-text); font-variant-numeric:tabular-nums; }
 .cn-body{ color:var(--color-text); }
 .cn-actions button, .cn-undo button{ text-decoration:none; color:var(--color-text); font-size:11px; font-weight:800; letter-spacing:.1em; }
@@ -721,13 +722,13 @@ ul.swap-list li:last-child{ border-bottom:0; }
    day a 92px column (its name over its date, today in red) and the meals beside it. A meal is its name at 20px/800 on a
    line of its own, then its course, its time and its pills. The pills are drawn about 28px and answer a tap over 44px
    (decision 10). Everything is under #view-planner: .day-recipe-title and .shortlist-panel are History's too. */
-#view-planner .planner-days{ padding:22px 28px 40px; }
-#view-planner .planner-head{ align-items:flex-end; flex-wrap:wrap; gap:8px 16px; margin:0; padding-bottom:18px; }
+#view-planner .planner-days{ padding:24px 32px 32px; }
+#view-planner .planner-head{ align-items:flex-end; flex-wrap:wrap; gap:8px 16px; margin:0; padding-bottom:16px; }
 #view-planner .planner-head h1{ margin:0; font-size:44px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
 #view-planner .planner-rolls{ padding-bottom:4px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 /* PREVIOUS 3 DAYS (#223), in the heading row beside it: drawn small like the Planner's other small buttons, its 44px tap area the ::before the base rule gives it. */
 /* A fixed line height and padding, so it is drawn 28px whatever font the machine falls back to (the tap area must not depend on font metrics: on the CI runner's fonts a natural line height left it at the edge of the 44px). */
-#view-planner .planner-past{ min-height:0; padding:6px 0; line-height:16px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-planner .planner-past{ min-height:0; padding:8px 0; line-height:16px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 #view-planner .planner-past:hover{ color:var(--color-accent-700); }
 #view-planner .planner-past::before{ content:''; position:absolute; left:-8px; right:-8px; top:-10px; bottom:-10px; }   /* 28px drawn, 48px to tap */
 
@@ -748,7 +749,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
    loaded from fonts/ (10 Dec 2026) a 'normal' line came to 12px, and 12 + 15 + 15 left a tap 21px below the middle on the edge. */
 #view-planner .week-cal{ position:relative; line-height:14px; }
 #view-planner .week-cal::before{ content:''; position:absolute; left:-8px; right:-8px; top:-15px; bottom:-15px; }
-#view-planner .week-label.has-cal{ padding-bottom:13px; }
+#view-planner .week-label.has-cal{ padding-bottom:12px; }
 
 /* A third column takes a left-blank day's UNDO; on any other day it is empty and takes no room. */
 #view-planner .day-row{
@@ -758,7 +759,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-row.today{ background:var(--color-accent-100); }
 #view-planner .day-row.assignable:hover{ background:var(--color-accent-100); }
 #view-planner .day-num{
-  display:flex; flex-direction:column; gap:2px; width:auto; padding:14px 0 14px 12px;
+  display:flex; flex-direction:column; gap:2px; width:auto; padding:16px 0 16px 12px;
   border-right:2px solid var(--color-divider); color:var(--color-text);
 }
 #view-planner .day-row.today .day-num{ border-right-color:var(--color-accent); color:var(--color-text); font-weight:400; }
@@ -770,7 +771,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 
 /* The day's contents wrap as a row, not a column, so ADD ANOTHER and GROUP SOME TOGETHER share a line; everything else
    takes a line of its own. */
-#view-planner .day-main{ flex-flow:row wrap; align-content:center; align-items:center; gap:8px 20px; padding:10px 0 10px 16px; }
+#view-planner .day-main{ flex-flow:row wrap; align-content:center; align-items:center; gap:8px 24px; padding:12px 0 12px 16px; }
 /* min-width:0, or a line is as wide as a long dish name before it is clipped, and pushes the page sideways. */
 #view-planner .day-main > :not(.day-choose):not(.day-away){ flex:1 1 100%; min-width:0; }
 
@@ -778,13 +779,13 @@ ul.swap-list li:last-child{ border-bottom:0; }
    sized to fill the line less the × (44px and a 12px gap) and, on a grouped dish, the 4px tie, so what follows wraps.
    The name is 24px tall to see and 44px to tap (its padding is taken back by a negative margin): an invisible ::before
    cannot do it, as the name clips to its ellipsis. */
-#view-planner .day-recipe-row{ flex-wrap:wrap; gap:18px 12px; }
+#view-planner .day-recipe-row{ flex-wrap:wrap; gap:16px 12px; }
 /* The spacing is what the 44px taps need, and no more. The name reaches 10px past its line each way and a pill 8px past its
    border, so a name and the pills under it need 18px between them, as do one dish's pills and the next dish's name; a
    pill and a SERVE WITH square need 16. Less, and one would answer a tap meant for the other (test/smoke.js points at
    each). The prototype's 8px would be tighter, at the cost of the household's 44px rule (docs/PLAN-READABILITY.md). */
-#view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-recipe-row{ margin-top:10px; }
-#view-planner .day-main > .group-badge + .day-recipe-row{ margin-top:2px; }
+#view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-recipe-row{ margin-top:12px; }
+#view-planner .day-main > .group-badge + .day-recipe-row{ margin-top:4px; }
 #view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-side-offer{ margin-top:8px; }
 /* The × is the last of the course, time and pills group (§12.5), so that a line too short for the × after them takes the group
    and the × to the line beneath, together, and the × is never alone on a line of its own. A phone has no group (display:contents), so
@@ -795,7 +796,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-recipe-row > .day-away{ flex:1 1 0; }
 #view-planner .day-away ~ .day-recipe-remove{ margin:0; padding:0 0 0 16px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); opacity:1; }
 #view-planner .day-recipe-title{
-  flex:1 1 calc(100% - 56px); min-width:0; min-height:0; margin:-10px 0; padding:10px 0;
+  flex:1 1 calc(100% - 56px); min-width:0; min-height:0; margin:-12px 0; padding:12px 0;
   font-size:18px; font-weight:600; line-height:24px; letter-spacing:-0.01em; color:var(--color-text);
 }
 #view-planner .group-tie + .day-recipe-title{ flex-basis:calc(100% - 72px); }
@@ -807,7 +808,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-recipe-course.bread{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 #view-planner .day-recipe-time{ width:auto; margin-right:auto; text-align:left; font-size:13px; font-weight:600; letter-spacing:0; color:var(--color-text); font-variant-numeric:tabular-nums; }
 #view-planner .day-recipe-remove{
-  margin:-10px -10px -10px 0; font-size:18px; font-weight:600; color:var(--color-text); opacity:.6;
+  margin:-12px -12px -12px 0; font-size:18px; font-weight:600; color:var(--color-text); opacity:.6;
 }
 #view-planner .day-recipe-remove:hover{ opacity:1; color:var(--color-accent); }
 
@@ -827,7 +828,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-cal-btn.on{ border-color:var(--color-text); color:var(--color-text); }
 
 /* CHOOSE A RECIPE: red words beside a square with a +. ADD ANOTHER and GROUP SOME TOGETHER are the same, smaller. */
-#view-planner .day-choose{ gap:10px; font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--color-accent-700); }
+#view-planner .day-choose{ gap:12px; font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--color-accent-700); }
 #view-planner .day-choose:hover{ color:var(--color-accent); }
 #view-planner .day-choose .circle{ width:26px; height:26px; border:2px solid currentColor; font-size:16px; font-weight:600; line-height:1; }
 #view-planner .day-choose.day-add-more{ margin:0; font-size:13px; color:var(--color-text); }
@@ -838,7 +839,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-clear{ align-self:stretch; padding:0 16px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
 
 /* SERVE WITH and OFTEN WITH: dashed squares for each side. */
-#view-planner .day-side-offer{ gap:16px 10px; margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-72); }
+#view-planner .day-side-offer{ gap:16px 12px; margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-72); }
 #view-planner .day-side-add{
   position:relative; min-height:0; padding:4px 8px; border:2px dashed var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.04em; line-height:16px; color:var(--color-text);
@@ -851,28 +852,28 @@ ul.swap-list li:last-child{ border-bottom:0; }
 /* Groups: a 4px ink bar ties a group's dishes; the GROUPED line is grey with the same bar. */
 #view-planner .group-tie{ width:4px; margin:0; background:var(--color-text); }
 #view-planner .group-badge{
-  gap:0 10px; padding:0 10px; border:0; border-left:4px solid var(--color-text); background:var(--color-surface);
+  gap:0 12px; padding:0 12px; border:0; border-left:4px solid var(--color-text); background:var(--color-surface);
   font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-text);
 }
 #view-planner .group-badge:hover{ background:var(--km-ink-10); }
 #view-planner .group-badge .group-tie{ display:none; }
 #view-planner .group-ungroup{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-#view-planner .group-pick-row{ padding:6px 0; }
+#view-planner .group-pick-row{ padding:8px 0; }
 #view-planner .group-pick-row:hover{ background:transparent; }
 #view-planner .group-pick-row:hover .day-recipe-title{ color:var(--color-accent); }
 #view-planner .group-pick-check{ width:22px; height:22px; border:2px solid var(--color-text); font-weight:800; color:var(--km-on-accent); }
 #view-planner .group-pick-check.checked{ background:var(--km-fill); border-color:var(--km-fill); }
-#view-planner .group-pick-controls{ gap:10px; margin-top:4px; }
+#view-planner .group-pick-controls{ gap:12px; margin-top:4px; }
 
 /* Assigning a shortlisted dish: a red bar down the side, the words in ink. */
 #view-planner .assign-banner{
-  margin:0 0 18px; padding:0 14px; min-height:44px; border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100);
+  margin:0 0 16px; padding:0 16px; min-height:44px; border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100);
   font-size:14px; font-weight:600; color:var(--color-text);
 }
 #view-planner .assign-banner button{ text-decoration:none; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 /* UNDO for the × (tablet review F10, 20 Oct 2026): a bar in the day, in the assign banner's own look, with a 44px UNDO. */
-#view-planner .day-undo{ padding:0 0 0 14px; border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); font-size:14px; font-weight:600; color:var(--color-text); }
-#view-planner .day-undo button{ padding:0 14px; text-decoration:none; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-planner .day-undo{ padding:0 0 0 16px; border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); font-size:14px; font-weight:600; color:var(--color-text); }
+#view-planner .day-undo button{ padding:0 16px; text-decoration:none; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 /* An empty day is one big button (tablet review F11, 20 Oct 2026): the whole row answers a tap, not only the 166px of its words. */
 #view-planner .day-main > .day-choose:not(.day-add-more){ flex:1 1 100%; justify-content:flex-start; min-height:64px; }
 
@@ -886,9 +887,9 @@ ul.swap-list li:last-child{ border-bottom:0; }
    - the date's block, the top of the page and the week bands lose some padding.
    From 861px up: a phone keeps its rows as they were. */
 @media (min-width: 861px){
-  #view-planner .planner-days{ padding-top:14px; }
-  #view-planner .planner-head{ padding-bottom:10px; }
-  #view-planner .week-label{ margin-top:14px; padding:5px 0; }
+  #view-planner .planner-days{ padding-top:16px; }
+  #view-planner .planner-head{ padding-bottom:12px; }
+  #view-planner .week-label{ margin-top:16px; padding:4px 0; }
   #view-planner .day-num{ gap:0; padding:8px 0 8px 12px; }
 
   #view-planner .day-recipe-row{ align-items:center; }
@@ -899,19 +900,19 @@ ul.swap-list li:last-child{ border-bottom:0; }
   #view-planner .day-recipe-time{ margin-right:0; }
   #view-planner .day-recipe-meta > .day-recipe-remove{ order:0; }
 
-  #view-planner .day-main > .day-choose.day-add-more{ position:relative; min-height:0; margin-top:10px; padding:4px 0; }
+  #view-planner .day-main > .day-choose.day-add-more{ position:relative; min-height:0; margin-top:12px; padding:4px 0; }
   #view-planner .day-main > .day-choose.day-add-more::before{ content:''; position:absolute; left:0; right:0; top:-8px; bottom:-8px; }
   /* With the calendar on, IN CALENDAR and REMIND ME share ADD ANOTHER's line, at the right (they had a line of their own, and ADD ANOTHER's
      lower reach overlapped IN CALENDAR's upper one by about 6px). Too long for the line, they wrap beneath it, still at the right. The four
      classes beat the rule above that gives every child of the day but a .day-choose a line to itself. */
-  #view-planner .day-main > .day-cal:not(.day-choose):not(.day-away){ flex:0 1 auto; margin:10px 0 0 auto; }
+  #view-planner .day-main > .day-cal:not(.day-choose):not(.day-away){ flex:0 1 auto; margin:12px 0 0 auto; }
 
   #view-planner .day-main.day-main-empty{ padding-top:0; padding-bottom:0; }
   #view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ min-height:56px; }
 }
 /* + OTHER at the right of an empty day's one line, phone and tablet alike (docs/PLAN-ADHOC-PLANNER.md): CHOOSE A RECIPE gives up the rest of the
    width it took, but keeps room for its words, so the pair wraps to two lines only where they truly cannot share one. */
-#view-planner .day-main.day-main-empty{ gap:8px 14px; }
+#view-planner .day-main.day-main-empty{ gap:8px 16px; }
 #view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ flex:1 1 11em; }
 #view-planner .day-main.day-main-empty > .day-choose.day-add-more{ flex:none; margin:0 0 0 auto; }
 /* The Planner, tidier (12 Nov 2026). Every planned day carried the same second line, most of it two long pills that said the usual thing
@@ -928,7 +929,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-cal-btn.day-ico:hover{ color:var(--color-accent-700); }
 #view-planner .day-cal-btn.day-ico::before{ left:-13px; right:-13px; top:-13px; bottom:-13px; }
 #view-planner .day-ico svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:square; stroke-linejoin:miter; pointer-events:none; }
-#view-planner .day-num > .day-cal{ margin-top:6px; }
+#view-planner .day-num > .day-cal{ margin-top:8px; }
 /* The bell's place in front of a dish's name, filled or empty: with the name, ahead of the pills, on a phone too. */
 #view-planner .day-bell{ flex:none; width:18px; height:18px; order:-2; }
 @media (max-width: 860px){
@@ -959,10 +960,10 @@ ul.swap-list li:last-child{ border-bottom:0; }
 }
 
 /* + ADD, and what it opens into. Under a day whose dishes have the bell's place, both start where the names do. */
-#view-planner .day-choose.day-add-more.after-bell{ margin-left:30px; }
-#view-planner .day-main > .day-add-open:not(.day-choose):not(.day-away){ display:flex; flex:0 1 auto; align-items:center; gap:8px; margin:10px 0 0; }
-#view-planner .day-main > .day-add-open.after-bell:not(.day-choose):not(.day-away){ margin-left:30px; }
-#view-planner .day-add-label{ margin-right:2px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-text); }
+#view-planner .day-choose.day-add-more.after-bell{ margin-left:32px; }
+#view-planner .day-main > .day-add-open:not(.day-choose):not(.day-away){ display:flex; flex:0 1 auto; align-items:center; gap:8px; margin:12px 0 0; }
+#view-planner .day-main > .day-add-open.after-bell:not(.day-choose):not(.day-away){ margin-left:32px; }
+#view-planner .day-add-label{ margin-right:4px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-text); }
 #view-planner .day-add-opt{
   position:relative; min-height:0; padding:4px 8px; border:2px solid var(--color-text); background:transparent; cursor:pointer;
   font-family:var(--font-body); font-size:11px; font-weight:800; letter-spacing:.04em; line-height:16px; color:var(--color-text);
@@ -975,8 +976,8 @@ ul.swap-list li:last-child{ border-bottom:0; }
 
 /* INSPIRE ME's button, in the shortlist's column (the column has no padding of its own here, so it takes the 22px its other parts do).
    The panel, above the days: flat and square like the rest of this look, its title in the heading's weight. Chips and buttons are the app's own. */
-#view-planner .inspire-open{ width:auto; margin:0 22px 16px; justify-content:center; }
-#view-planner .inspire-panel{ margin:0 0 14px; border:2px solid var(--color-text); border-radius:0; background:transparent; }
+#view-planner .inspire-open{ width:auto; margin:0 24px 16px; justify-content:center; }
+#view-planner .inspire-panel{ margin:0 0 16px; border:2px solid var(--color-text); border-radius:0; background:transparent; }
 #view-planner .inspire-title, #view-planner .inspire-label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 #view-planner .inspire-name{ font-weight:800; letter-spacing:-0.01em; }
 #view-planner .inspire-card, #view-planner .inspire-photo{ border-radius:0; }
@@ -989,23 +990,23 @@ ul.swap-list li:last-child{ border-bottom:0; }
    only; SHORTLIST in the sidebar opens it again); the jot box in red; numbered rows; the shopping block in red at the foot,
    all of it one link to the list. Only at 861px and up does it collapse: narrower, the panel sits under the days. */
 #view-planner .shortlist-panel{ width:330px; padding:0; border-left:2px solid var(--color-divider); }
-#view-planner .shortlist-head{ align-items:center; gap:10px; margin:0; padding:22px 22px 12px; }
+#view-planner .shortlist-head{ align-items:center; gap:12px; margin:0; padding:24px 24px 12px; }
 #view-planner .shortlist-head .side-label{ display:none; }
 #view-planner .sl-head-title{ display:inline; margin-right:auto; font-size:28px; font-weight:800; letter-spacing:-0.02em; line-height:1; }
 #view-planner .shortlist-count{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 #view-planner .shortlist-input{
-  width:auto; height:46px; margin:0 22px; padding:0 12px; border:2px solid var(--color-accent); background:transparent;
+  width:auto; height:46px; margin:0 24px; padding:0 12px; border:2px solid var(--color-accent); background:transparent;
   color:var(--color-text); font-size:15px;
 }
 #view-planner .shortlist-input::placeholder{ color:var(--km-ink-70); opacity:1; }
-#view-planner .shortlist-caption{ margin:8px 22px 16px; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
+#view-planner .shortlist-caption{ margin:8px 24px 16px; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
 
 /* Rows: the number, the name over its line, the ×. .sl-row1 steps aside (display:contents) so its parts sit on the row's grid.
    The ≡ was only ever a picture, and the number takes its place. */
 #view-planner .shortlist-list{ flex:1 0 auto; gap:0; border-top:2px solid var(--color-divider); counter-reset:sl; }
 #view-planner .sl-item{
-  display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:3px 12px; align-items:start;
-  padding:14px 22px; border:0; border-bottom:1px solid var(--color-divider); background:transparent;
+  display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:4px 12px; align-items:start;
+  padding:16px 24px; border:0; border-bottom:1px solid var(--color-divider); background:transparent;
   counter-increment:sl;
 }
 #view-planner .sl-item::before{
@@ -1017,7 +1018,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .sl-title{ grid-column:2; grid-row:1; font-size:16px; font-weight:600; line-height:1.3; }
 #view-planner .sl-title.quoted{ font-style:normal; }
 #view-planner .sl-sub{ grid-column:2; grid-row:2; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
-#view-planner .sl-remove{ grid-column:3; grid-row:1 / span 2; margin:-12px -14px -12px 0; font-size:18px; color:var(--color-text); opacity:.6; }
+#view-planner .sl-remove{ grid-column:3; grid-row:1 / span 2; margin:-12px -16px -12px 0; font-size:18px; color:var(--color-text); opacity:.6; }
 #view-planner .sl-remove:hover{ opacity:1; color:var(--color-accent); }
 #view-planner .sl-item:hover{ border-color:var(--color-divider); background:var(--color-surface); }
 #view-planner .sl-item.note:hover{ background:transparent; }
@@ -1026,19 +1027,19 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .sl-item.note[data-note]:hover{ background:var(--color-surface); }
 #view-planner .sl-item.note.selected,
 #view-planner .sl-item.note.selected:hover{ background:var(--color-accent-100); }
-#view-planner .sl-item.selected{ padding-left:18px; border-left:4px solid var(--color-accent); background:var(--color-accent-100); }
+#view-planner .sl-item.selected{ padding-left:16px; border-left:4px solid var(--color-accent); background:var(--color-accent-100); }
 #view-planner .sl-item.selected .sl-sub{ color:var(--color-accent-700); }
-#view-planner .sl-empty{ padding:14px 22px; font-size:14px; line-height:1.45; color:var(--km-ink-72); }
+#view-planner .sl-empty{ padding:16px 24px; font-size:14px; line-height:1.45; color:var(--km-ink-72); }
 
 /* The shopping block. VIEW LIST → is the one link; its ::after covers the block, so a tap anywhere on it opens the list. */
 #view-planner .shopping-preview{
-  position:relative; display:flex; flex-direction:column; gap:6px; margin:24px 22px 22px; padding:16px;
+  position:relative; display:flex; flex-direction:column; gap:8px; margin:24px 24px 24px; padding:16px;
   border:0; background:var(--km-fill); color:var(--km-on-accent);
 }
 #view-planner .shopping-preview:hover{ background:var(--km-fill-hover); }
 #view-planner .shopping-preview .side-label{ margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:inherit; }
 #view-planner .shopping-preview-text{ margin:0; font-size:28px; font-weight:800; line-height:1.05; letter-spacing:-0.02em; color:inherit; }
-#view-planner #viewShoppingLink{ align-self:flex-start; min-height:0; margin-top:6px; padding:0; font-size:13px; font-weight:600; letter-spacing:.06em; color:inherit; text-decoration:none; }
+#view-planner #viewShoppingLink{ align-self:flex-start; min-height:0; margin-top:8px; padding:0; font-size:13px; font-weight:600; letter-spacing:.06em; color:inherit; text-decoration:none; }
 #view-planner #viewShoppingLink::after{ content:''; position:absolute; inset:0; }
 
 #view-planner .sl-collapse-btn{
@@ -1049,7 +1050,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 /* 32px to see, 44px to tap: from the padding box, inside the 2px rule. */
 #view-planner .sl-collapse-btn::before{ content:''; position:absolute; inset:-8px; }
 #view-planner .sl-rail{
-  flex:1; flex-direction:column; align-items:center; gap:14px; padding:22px 0;
+  flex:1; flex-direction:column; align-items:center; gap:16px; padding:24px 0;
   background:none; border:0; cursor:pointer; color:var(--color-text);
 }
 #view-planner .sl-rail:hover{ background:var(--color-surface); }
@@ -1077,27 +1078,27 @@ ul.swap-list li:last-child{ border-bottom:0; }
    renderShopping adds the square beside it, because EXPORT PNG draws any checkbox in its own grey, rounded look. A ticked
    row is faded and struck through. Ticked rows are left out of the PNG and the printout, as in Classic. */
 .shop-wrap{ padding:0; }
-.shop-head{ align-items:flex-end; gap:16px 20px; margin:0; padding:22px 28px 18px; border-bottom:2px solid var(--color-divider); }
+.shop-head{ align-items:flex-end; gap:16px 24px; margin:0; padding:24px 32px 16px; border-bottom:2px solid var(--color-divider); }
 .shop-head h1{ margin:0 0 8px; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
 .shop-meta{ font-size:13px; font-weight:600; letter-spacing:.08em; color:var(--color-accent-700); }
-.shop-head-right{ flex:0 1 auto; max-width:100%; flex-wrap:wrap; gap:6px; }   /* it was flex:none, so its wrap never had anything to wrap (tablet review F4) */
+.shop-head-right{ flex:0 1 auto; max-width:100%; flex-wrap:wrap; gap:8px; }   /* it was flex:none, so its wrap never had anything to wrap (tablet review F4) */
 /* The week select keeps 44px (decision 10: a select cannot carry an invisible tap area). */
 #shopWeekSelect{
-  padding:0 10px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
+  padding:0 12px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
   font-size:13px; font-weight:600; letter-spacing:.04em;
 }
 
-.shop-body{ display:block; columns:2; column-gap:36px; padding:24px 28px 40px; }
+.shop-body{ display:block; columns:2; column-gap:32px; padding:24px 32px 32px; }
 /* ADD AN ITEM (#241): a band of its own under the heading, on the heading's margins. A ticked extra greys with its ×. */
-.shop-add{ margin:0; padding:14px 28px; border-bottom:1px solid var(--color-divider); }
+.shop-add{ margin:0; padding:16px 32px; border-bottom:1px solid var(--color-divider); }
 .shop-add input[type="text"]{ border:1px solid var(--color-divider); color:var(--color-text); }
 .shop-extra-remove{ color:var(--km-ink-72); }
-.shop-regulars{ margin:0; padding:12px 28px; border-bottom:1px solid var(--color-divider); color:var(--km-ink-72); }
+.shop-regulars{ margin:0; padding:12px 32px; border-bottom:1px solid var(--color-divider); color:var(--km-ink-72); }
 .shop-extra-regular{ border-color:var(--color-divider); color:var(--km-ink-72); font-weight:800; }
 .shop-extra-regular.on{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
 .shop-add-suggest button, .shop-regulars button:not(.btn), .shop-regular .shop-regular-on{ border-color:var(--color-divider); color:var(--color-text); }
 .shop-body > .grid-empty, .shop-body > .shop-swap-panel{ column-span:all; }
-.shop-category{ break-inside:avoid; margin-bottom:28px; }
+.shop-category{ break-inside:avoid; margin-bottom:32px; }
 .shop-category-title{
   display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0; padding:8px 0;
   border-top:2px solid var(--color-text); border-bottom:2px solid var(--color-divider);
@@ -1108,11 +1109,11 @@ ul.swap-list li:last-child{ border-bottom:0; }
 .shop-row{ border-bottom:1px solid var(--color-divider); }
 .shop-item{
   position:relative; display:grid; grid-template-columns:22px minmax(0, 1fr); gap:12px; align-items:start;
-  padding:11px 0; border-bottom:0;
+  padding:12px 0; border-bottom:0;
 }
 .shop-item:hover{ background:var(--color-surface); }
 .shop-item input[type="checkbox"]{ position:absolute; left:0; top:12px; width:22px; height:22px; margin:0; opacity:0; }
-.shop-box{ display:block; width:22px; height:22px; margin-top:1px; border:2px solid var(--color-text); }
+.shop-box{ display:block; width:22px; height:22px; margin-top:0px; border:2px solid var(--color-text); }
 .shop-item input:focus-visible + .shop-box{ outline:2px solid var(--color-accent); outline-offset:2px; }
 /* Ticked: the red square with the Lucide check, in the colour words take on red. */
 .shop-item.checked .shop-box{ display:flex; align-items:center; justify-content:center; background:var(--km-fill); border-color:var(--km-fill); }
@@ -1125,14 +1126,14 @@ ul.swap-list li:last-child{ border-bottom:0; }
 .shop-item-name .qty{
   margin:0 8px 0 0; padding:0; background:none; font-size:16px; font-weight:600; color:var(--color-accent-700); font-variant-numeric:tabular-nums;
 }
-.shop-item-alt{ margin-left:6px; font-size:13px; color:var(--km-ink-72); }
+.shop-item-alt{ margin-left:8px; font-size:13px; color:var(--km-ink-72); }
 .shop-item-recipes{ font-size:13px; font-weight:600; letter-spacing:.02em; color:var(--km-ink-72); }
 .shop-item.checked .shop-item-main{ opacity:.45; }
 .shop-item.checked .shop-item-name{ text-decoration:line-through; color:var(--color-text); }
 .shop-item.checked .shop-item-recipes{ opacity:1; }
 
 /* AUDIT's tools under a row: small capitals in red, no underline. */
-.shop-tools{ gap:8px 14px; padding:0 0 10px 34px; font-size:13px; color:var(--km-ink-72); }
+.shop-tools{ gap:8px 16px; padding:0 0 12px 32px; font-size:13px; color:var(--km-ink-72); }
 .shop-tools button{ text-decoration:none; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
 .shop-tools .shop-merge-with{ color:var(--color-text); }
 .shop-tools button:hover{ color:var(--color-accent); }
@@ -1161,16 +1162,16 @@ ul.swap-list li:last-child{ border-bottom:0; }
    COOKED, AD HOC). Today is ringed in red, the picked day is ink, days of other months are faint. The side panel is 330px:
    the day, then STATS, then the days of the week, then the two meal-base mixes as bars (renderMixBar). Its class is the
    Planner's shortlist panel's, so everything is under #view-history. */
-.history-calendar{ padding:22px 28px 32px; }
+.history-calendar{ padding:24px 32px 32px; }
 /* ‹ month › on the first line, TODAY, + ENTRY and CSV together on the second, whatever the month's name: at 1280px they do not
    fit on one line beside the side panel, and a long month and a short one would otherwise break them in different places. */
-.history-head{ align-items:flex-end; flex-wrap:wrap; gap:0 10px; margin-bottom:16px; }
+.history-head{ align-items:flex-end; flex-wrap:wrap; gap:0 12px; margin-bottom:16px; }
 .history-head::after{ content:''; order:1; flex:0 0 100%; height:0; }
 .history-head .btn{ order:2; margin-top:12px; }
 /* The title wraps its own words rather than push › onto a line of its own (it did upright, where the calendar is 482px wide and a 56px
    "September 2026" is wider than the room beside the two squares: they stacked). A wrapping row breaks lines before it shrinks anything,
    so the cap is what is left beside the squares: 40 + 40 of them, 2 x 10 of gap and 2 x 6 of the title's own margin. */
-.history-head h1{ flex:0 1 auto; min-width:0; max-width:calc(100% - 112px); margin:0 6px; text-align:left; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+.history-head h1{ flex:0 1 auto; min-width:0; max-width:calc(100% - 112px); margin:0 8px; text-align:left; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
 .history-head .backlink{
   position:relative; display:flex; align-items:center; justify-content:center; width:40px; height:40px; min-height:0; padding:0;
   border:2px solid var(--color-divider); background:none; color:var(--color-text); font-size:0;
@@ -1188,18 +1189,18 @@ ul.swap-list li:last-child{ border-bottom:0; }
 /* Held upright (tablet review F4) the rail leaves the calendar 482px: a month at 40px, in the width left once the side padding is 20px, is on one
    line beside both squares for every month in the tablet's own font (measured, Archivo 800). A wider fallback font wraps it instead. */
 @media (min-width: 861px) and (max-width: 1100px){
-  .history-calendar{ padding-left:20px; padding-right:20px; }
+  .history-calendar{ padding-left:24px; padding-right:24px; }
   .history-head h1{ font-size:44px; }
 }
 
-.history-weekday-labels{ gap:2px; margin-bottom:6px; text-align:left; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-.history-weekday-labels span{ padding:0 10px; }
+.history-weekday-labels{ gap:2px; margin-bottom:8px; text-align:left; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.history-weekday-labels span{ padding:0 12px; }
 .history-grid{ gap:2px; padding:0; background:var(--color-divider); border:2px solid var(--color-text); grid-auto-rows:minmax(92px, auto); }
 .history-day,
 .history-day.has-entries,
 .history-day.has-adhoc,
 .history-day.other-month{
-  min-height:0; gap:6px; padding:8px 10px; border:0; background:var(--color-bg); color:var(--color-text); align-items:flex-start;
+  min-height:0; gap:8px; padding:8px 12px; border:0; background:var(--color-bg); color:var(--color-text); align-items:flex-start;
 }
 /* Before :hover and .selected, which then still show on a weekend day. */
 .history-day.weekend{ background:var(--km-weekend); }
@@ -1218,13 +1219,13 @@ ul.swap-list li:last-child{ border-bottom:0; }
 .history-day.selected .history-day-num,
 .history-day.selected .history-day-tag{ color:var(--color-bg); }
 
-#view-history .shortlist-panel{ width:330px; gap:24px; padding:22px 22px 32px; border-left:2px solid var(--color-divider); }
+#view-history .shortlist-panel{ width:330px; gap:24px; padding:24px 24px 32px; border-left:2px solid var(--color-divider); }
 .history-day-detail{ margin:0; padding:0; border:0; }
 .history-day-detail-title{
   margin:0; padding-bottom:12px; border-bottom:2px solid var(--color-text);
   font-size:28px; font-weight:800; line-height:1.05; letter-spacing:-0.02em;
 }
-.history-day-recipe{ gap:10px; padding:10px 0; border-bottom:1px solid var(--color-divider); }
+.history-day-recipe{ gap:12px; padding:12px 0; border-bottom:1px solid var(--color-divider); }
 .history-day-recipe.diary-adhoc{ padding-left:0; border-left:0; }
 /* The name on a line of its own, then the meal and the kind beneath in small red capitals ("DINNER · AD HOC"). */
 .history-day-recipe > span:first-child{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 0; flex:1; min-width:0; }
@@ -1245,19 +1246,19 @@ ul.swap-list li:last-child{ border-bottom:0; }
   margin-bottom:0; padding-bottom:8px; border-bottom:2px solid var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
-.hstat-row{ gap:12px; padding:9px 0; border-bottom:1px solid var(--color-divider); }
+.hstat-row{ gap:12px; padding:8px 0; border-bottom:1px solid var(--color-divider); }
 .hstat-label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 .hstat-value{ font-size:14px; font-weight:600; color:var(--color-text); }
 /* min-width:0: Classic's rule for every table (the flow table's 560px) reached this one too, and the panel scrolled sideways. */
 .hstat-weekday-table{ min-width:0; margin-top:0; }
 .hstat-weekday-table td{ padding:8px 0; border-bottom:1px solid var(--color-divider); font-size:14px; color:var(--color-text); }
-.hstat-weekday-table td:first-child{ width:48px; padding-top:10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.hstat-weekday-table td:first-child{ width:48px; padding-top:12px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 .hstat-weekday-empty{ font-style:normal; color:var(--km-ink-72); }
-.hstat-pie-note{ margin:10px 0 0; font-size:13px; line-height:1.4; color:var(--km-ink-72); }
-.hstat-bar{ display:flex; gap:2px; height:28px; margin-top:10px; }
+.hstat-pie-note{ margin:12px 0 0; font-size:13px; line-height:1.4; color:var(--km-ink-72); }
+.hstat-bar{ display:flex; gap:2px; height:28px; margin-top:12px; }
 .hstat-bar > span{ min-width:2px; }
-.hstat-bar + .hstat-legend{ margin-top:10px; gap:0; }
-.hstat-legend-row{ gap:10px; padding:5px 0; font-size:13px; }
+.hstat-bar + .hstat-legend{ margin-top:12px; gap:0; }
+.hstat-legend-row{ gap:12px; padding:4px 0; font-size:13px; }
 .hstat-legend-swatch{ width:12px; height:12px; }
 .hstat-legend-label{ font-weight:800; letter-spacing:.04em; color:var(--color-text); }
 .hstat-legend-value{ font-size:13px; font-weight:600; color:var(--color-text); font-variant-numeric:tabular-nums; }
@@ -1270,14 +1271,14 @@ ul.swap-list li:last-child{ border-bottom:0; }
   .history-day,
   .history-day.has-entries,
   .history-day.has-adhoc,
-  .history-day.other-month{ gap:4px; padding:6px; }
+  .history-day.other-month{ gap:4px; padding:8px; }
   .history-day-num{ font-size:16px; }
   .history-day-tag{ letter-spacing:0; }   /* 11px, the house style's smallest, without the spacing, so TODAY fits a phone's cell */
   /* COOKED does not fit 38px at 11px (it showed "COOKE"), so on a phone it is the brand's square, red, its word still read aloud as part of the
      day's button. TODAY has its frame as well, and AD HOC takes two lines. */
   .history-day-tag.tag-cooked{ width:8px; height:8px; background:var(--color-accent); overflow:hidden; white-space:nowrap; text-indent:12px; }
   .history-day.selected .history-day-tag.tag-cooked{ background:var(--color-bg); }
-  .history-weekday-labels span{ padding:0 6px; }
+  .history-weekday-labels span{ padding:0 8px; }
   #view-history .shortlist-panel{ width:100%; border-left:0; border-top:2px solid var(--color-divider); }
 }
 
@@ -1288,28 +1289,28 @@ ul.swap-list li:last-child{ border-bottom:0; }
    selects are 44px with a 2px rule on grey (the prototype's 40px, made 44 for the tap rule: D27); the lookup is 48px in
    red. Lists are lines with 1px rules, their buttons as small capitals. CALENDAR, RECIPE SHARING and BACKUP TO GOOGLE
    DRIVE stay blocks like the rest rather than the prototype's one-line rows (D26). No markup changes: CSS only. */
-#view-settings .filter-head{ padding:22px 28px 14px; gap:0; border-bottom:0; }
+#view-settings .filter-head{ padding:24px 32px 16px; gap:0; border-bottom:0; }
 #view-settings .filter-head h1{ margin:0; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
 #view-settings .filter-head .subtle{ margin:8px 0 0 !important; }
-#view-settings .settings-body{ max-width:none; gap:0; padding:0 28px 40px; }
+#view-settings .settings-body{ max-width:none; gap:0; padding:0 32px 32px; }
 #view-settings .settings-tabs{ gap:0; padding:0; background:var(--color-bg); border-bottom:2px solid var(--color-divider); }
 #view-settings .settings-tabs .btn{
-  margin-bottom:-2px; padding:12px 18px; border:0; border-bottom:4px solid transparent; background:none;
+  margin-bottom:-2px; padding:12px 16px; border:0; border-bottom:4px solid transparent; background:none;
   font-size:13px; font-weight:600; letter-spacing:.08em; color:var(--km-ink-70);
 }
 #view-settings .settings-tabs .btn:hover{ background:none; color:var(--color-accent-700); }
 #view-settings .settings-tabs .btn.active{ border-bottom-color:var(--color-accent); background:none; color:var(--color-text); }
 
-#view-settings .settings-block{ max-width:860px; padding:22px 0; border-bottom:2px solid var(--color-divider); }
-#view-settings .settings-block.ingr-folded{ margin-bottom:0; padding:10px 0; }
-#view-settings .side-label{ margin-bottom:10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-#view-settings .ingr-head{ gap:10px; margin-bottom:6px; }
+#view-settings .settings-block{ max-width:860px; padding:24px 0; border-bottom:2px solid var(--color-divider); }
+#view-settings .settings-block.ingr-folded{ margin-bottom:0; padding:12px 0; }
+#view-settings .side-label{ margin-bottom:12px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-settings .ingr-head{ gap:12px; margin-bottom:8px; }
 #view-settings .ingr-head .side-label{ margin-bottom:0; }
 #view-settings .ingr-count{ font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700); }
 #view-settings .ingr-chevron{ color:var(--color-text); }
 #view-settings .subtle{ max-width:640px; margin-bottom:12px; font-size:14px; line-height:1.45; color:var(--km-ink-72); }
 #view-settings .subtle b{ color:var(--color-text); }
-#view-settings label.subtle{ display:block; margin-bottom:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-settings label.subtle{ display:block; margin-bottom:8px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 #view-settings label.subtle span{ font-weight:600; letter-spacing:.04em; color:var(--km-ink-72); }
 #view-settings label.lc-only{ display:inline-flex; margin-bottom:0; font-size:14px; font-weight:600; letter-spacing:0; }
 #view-settings .empty{ font-size:14px; color:var(--km-ink-72); }
@@ -1319,12 +1320,12 @@ ul.swap-list li:last-child{ border-bottom:0; }
   min-height:44px; padding:0 12px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text); font-size:15px;
 }
 #view-settings select.sort{
-  padding:0 10px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
+  padding:0 12px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
   font-size:13px; font-weight:600; letter-spacing:.04em;
 }
 #view-settings :is(input, select, textarea):focus{ border-color:var(--color-accent); outline-color:var(--color-accent); }
 /* REPORT A BUG OR AN IDEA (#198): the box is a text area, which the rule above does not reach; its labels read as the other forms'. */
-#view-settings textarea.report-body{ padding:10px 12px; border:2px solid var(--color-divider); border-radius:0; background:var(--color-surface); color:var(--color-text); font-size:15px; }
+#view-settings textarea.report-body{ padding:12px 12px; border:2px solid var(--color-divider); border-radius:0; background:var(--color-surface); color:var(--color-text); font-size:15px; }
 #view-settings #reportBlock .field-label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 #view-settings .report-kind .btn[aria-pressed="true"]{ background:var(--color-text); border-color:var(--color-text); color:var(--color-bg); }
 #view-settings #ingredientLookup{ max-width:520px; min-height:48px; margin:0 0 8px; border-color:var(--color-accent); font-size:16px; }
@@ -1343,17 +1344,17 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-settings :is(.sources-list, .swaps-list):empty{ border-top:0; }
 #view-settings .source-row{ gap:12px; padding:8px 0; border:0; border-bottom:1px solid var(--color-divider); background:transparent; }
 #view-settings .source-row-name, #view-settings .alias-pair{ font-size:15px; font-weight:600; color:var(--color-text); }
-#view-settings .alias-pair .alias-arrow{ margin:0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-70); }
+#view-settings .alias-pair .alias-arrow{ margin:0 12px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-70); }
 #view-settings .source-row-count{ font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700); }
 #view-settings :is(.swap-row-detail, .swap-row-ratio){ font-size:13px; color:var(--km-ink-72); }
-#view-settings .alias-group-label{ margin:16px 0 0; padding-bottom:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-#view-settings .alias-group-label:first-child{ margin-top:10px; }
+#view-settings .alias-group-label{ margin:16px 0 0; padding-bottom:8px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-settings .alias-group-label:first-child{ margin-top:12px; }
 #view-settings .source-row :is(.btn, .btn.small-danger){
-  padding:8px 6px; border-color:transparent; background:none; font-size:11px; letter-spacing:.1em; color:var(--color-text);
+  padding:8px 8px; border-color:transparent; background:none; font-size:11px; letter-spacing:.1em; color:var(--color-text);
 }
 #view-settings .source-row :is(.btn, .btn.small-danger):hover{ border-color:transparent; background:none; color:var(--color-accent); }
 #view-settings .source-row select{ min-height:44px; }
-#view-settings .lc-row.lc-attention{ padding-left:10px; border-left:4px solid var(--color-accent); }
+#view-settings .lc-row.lc-attention{ padding-left:12px; border-left:4px solid var(--color-accent); }
 #view-settings .lc-status.lc-reconstructed{ font-weight:800; color:var(--color-accent-700); }
 
 /* HELP: the guide's button, what's new, and the quick answers as numbered lines that open the guide. */
@@ -1372,7 +1373,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-settings .help-answers a::after{ content:'OPEN ↗'; margin-left:auto; flex:none; font-size:11px; font-weight:800; letter-spacing:.1em; }
 #view-settings .help-answers a:hover{ color:var(--color-accent); }
 #view-settings .share-list{ padding:0; list-style:none; }
-#view-settings .share-list li{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:6px 0; border-bottom:1px solid var(--color-divider); font-size:15px; font-weight:600; }
+#view-settings .share-list li{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:8px 0; border-bottom:1px solid var(--color-divider); font-size:15px; font-weight:600; }
 
 @media (max-width: 860px){
   #view-settings .filter-head{ padding:16px 16px 12px; }
@@ -1387,13 +1388,13 @@ ul.swap-list li:last-child{ border-bottom:0; }
    11px capitals for labels, 2px rules, 44px boxes on grey, red for the main action, links as small red capitals. */
 
 /* The bars (UPDATE, CONVERTER, OFFLINE): a red rule beneath, the name in small red capitals, the words in ink. */
-.offline-bar{ gap:12px; padding:10px 28px; border-bottom:2px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-text); font-size:13px; font-weight:600; }
+.offline-bar{ gap:12px; padding:12px 32px; border-bottom:2px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-text); font-size:13px; font-weight:600; }
 .offline-bar b{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 
 /* Dialogs. */
 :is(.modal-panel, .mini-panel){ border:2px solid var(--color-text); background:var(--color-bg); }
 .modal-panel h1{ margin-bottom:8px; font-size:32px; font-weight:800; line-height:1; letter-spacing:-0.02em; }
-.mini-panel h2{ margin-bottom:6px; font-size:28px; font-weight:800; line-height:1.05; letter-spacing:-0.02em; }
+.mini-panel h2{ margin-bottom:8px; font-size:28px; font-weight:800; line-height:1.05; letter-spacing:-0.02em; }
 :is(.modal-panel, .mini-panel) .subtle{ font-size:14px; line-height:1.45; color:var(--km-ink-72); }
 .modal-close{ display:flex; align-items:center; justify-content:center; width:32px; height:32px; border:2px solid var(--color-divider); background:none; color:var(--color-text); font-size:18px; }
 .modal-close:hover{ border-color:var(--color-accent); color:var(--color-accent); }
@@ -1416,7 +1417,7 @@ textarea#importInput{ border:2px solid var(--color-divider); background:var(--co
    every recipe in the library, with the save error beside it. The bar sticks to the foot of the screen while the dialog scrolls and rests
    at the dialog's own foot at the end; its negative margins are the panel's 30px padding, so it runs edge to edge. */
 #addModalOverlay .save-bar{
-  position:sticky; bottom:0; z-index:3; margin:16px -30px -30px; padding:12px 30px;
+  position:sticky; bottom:0; z-index:3; margin:16px -32px -32px; padding:12px 32px;
   background:var(--color-bg); border-top:2px solid var(--color-divider);
 }
 /* The review's notes and warnings: a red bar down the side on the red wash, no box. */
@@ -1430,7 +1431,7 @@ textarea#importInput{ border:2px solid var(--color-divider); background:var(--co
 
 /* The Group Viewer: each dish's square and lane in its token colour (groupColour), the lane's words in the colour that reads on
    all four, the dish's name at 22px, its start time in red capitals, the chosen line-up in red. */
-.stacked-recipe-head{ gap:10px; }
+.stacked-recipe-head{ gap:12px; }
 .stacked-recipe-head h3{ font-size:18px; font-weight:600; letter-spacing:-0.01em; }
 .stacked-recipe .recipe-swatch{ width:12px; height:12px; }
 :is(.stacked-recipe-serves, .stacked-recipe-start){ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
@@ -1440,11 +1441,11 @@ textarea#importInput{ border:2px solid var(--color-divider); background:var(--co
 .group-lineup .btn[aria-pressed="true"]{ border-color:var(--color-accent); color:var(--color-accent-700); }
 
 /* The toast: ink, with bold words. */
-.toast{ padding:12px 18px; font-size:13px; font-weight:600; letter-spacing:.02em; }
+.toast{ padding:12px 16px; font-size:13px; font-weight:600; letter-spacing:.02em; }
 
 /* The sign-in card: a 2px ink frame, the app's name as a heading, 44px boxes, the red button. Its name stays "Kitchen" (D31). */
 .login-card{ padding:32px; border:2px solid var(--color-text); background:var(--color-bg); }
-.login-card h1{ margin-bottom:6px; font-size:32px; font-weight:800; letter-spacing:-0.02em; text-transform:none; }
+.login-card h1{ margin-bottom:8px; font-size:32px; font-weight:800; letter-spacing:-0.02em; text-transform:none; }
 .login-card p{ font-size:14px; color:var(--km-ink-72); }
 .login-card label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 .login-card input{ min-height:44px; border:2px solid var(--color-divider); background:var(--color-surface); font-size:16px; }
