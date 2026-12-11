@@ -4444,6 +4444,16 @@ function deleteDiaryEntry(id){
   return true;
 }
 
+/* UNDO after deleteDiaryEntry (Stage 7): the same row back under the same id, and the date back in the recipe's history, which
+   deleteDiaryEntry took out and the history is read from (the cooking stats, last cooked). */
+function restoreDiaryEntry(entry){
+  if(entry.recipeId && !entry.premade){
+    const r = loadRecipes().find(x=> x.id === entry.recipeId);
+    if(r && !(r.history || []).includes(entry.cookedOn)) r.history = (r.history || []).concat([entry.cookedOn]).sort();
+  }
+  return addDiaryEntry({ ...entry });
+}
+
 /* Names already used for ad-hoc entries, most recent first — the
    autocomplete the brief asks for, so "Fish and chips" stays one thing
    rather than becoming three spellings of it. */
@@ -8969,7 +8979,7 @@ function initPlannerListeners(){
       const name = diaryEntryTitle(entry);
       /* Done at once, with UNDO, which writes the same row back under the same id (Stage 7): nothing about it is lost. */
       deleteDiaryEntry(entry.id);
-      showToast(`Removed "${name}"`, { undo: ()=>{ addDiaryEntry({ ...entry }); renderPlanner(); updateSidebarCounts(); } });
+      showToast(`Removed "${name}"`, { undo: ()=>{ restoreDiaryEntry(entry); renderPlanner(); updateSidebarCounts(); } });
       renderPlanner();
     } else if(action === 'removeOne'){
       const idx = parseInt(actionEl.dataset.idx, 10);
@@ -9046,7 +9056,7 @@ function initPlannerListeners(){
         deleteDiaryEntry(ahead.id);
         renderPlanner();
         updateSidebarCounts();
-        showToast('Taken out of your cooking stats', { undo: ()=>{ addDiaryEntry({ ...ahead }); renderPlanner(); updateSidebarCounts(); } });
+        showToast('Taken out of your cooking stats', { undo: ()=>{ restoreDiaryEntry(ahead); renderPlanner(); updateSidebarCounts(); } });
       }
     } else if(action === 'cooked'){
       const ents = planEntries(loadPlan()[date]);
