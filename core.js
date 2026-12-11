@@ -25,7 +25,7 @@
    hold a new index.html and an old core.js or the other way round. The page
    compares KITCHEN_CORE_VERSION with the version it was built for and asks
    for a reload rather than run on a mismatched pair. Bump both together. */
-const KITCHEN_CORE_VERSION = '2026-12-10.1';
+const KITCHEN_CORE_VERSION = '2026-12-11.1';
 
 
 /* ======================= quantity split ======================= */
@@ -884,6 +884,26 @@ function lineUpTimelines(timelines, mode){
 /* ======================= the run sheet, planning half (docs/PLAN-RUN-SHEET.md §4, 23 Oct 2026) =======================
    A plan is a timeline put on a clock. Times here are minutes on one axis the caller chooses (the page uses minutes since local
    midnight), so nothing in this section reads the clock or the page; the page passes "now" and "eat at" in. */
+
+/* A date written for the UK, the house's way: "22 Sep", "22 Sep 2026" with { year: true }, "Tue 22 Sep" with { weekday: true }.
+   Written out here, not by toLocaleDateString: a browser in English (UK) writes "Sept", and one in another language its own
+   words, and the household reads the same date on every device (docs/PLAN-MODERNIST-ONLY.md, Stage 7). Takes a Date or an
+   ISO day ("2026-09-22", read as that day wherever the device is); anything else comes back as it was given. */
+const UK_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const UK_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function ukDate(d, opts){
+  const o = opts || {};
+  let day;
+  if(d instanceof Date) day = d;
+  else if(typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)){
+    const [y, m, dd] = d.slice(0, 10).split('-').map(Number);
+    day = new Date(y, m - 1, dd);
+    if(day.getMonth() !== m - 1 || day.getDate() !== dd) return d;   /* "2026-13-45" is no day, not 14 Feb */
+  }
+  else return d;
+  if(isNaN(day.getTime())) return d;
+  return (o.weekday ? UK_WEEKDAYS[day.getDay()] + ' ' : '') + day.getDate() + ' ' + UK_MONTHS[day.getMonth()] + (o.year ? ' ' + day.getFullYear() : '');
+}
 
 /* "17:50" for a time on that axis, rounded to the minute, wrapping at midnight. */
 function formatClock(min){
@@ -3185,7 +3205,7 @@ if(typeof module !== 'undefined' && module.exports){
     KITCHEN_CORE_VERSION, INGREDIENT_AISLES, INGREDIENT_DICTIONARY,
     splitQty, parseTags, extractStepDuration, parseRecipe,
     withUpdatedHeaderLine, withUpdatedHeaderLines, changedHeaderKeys, splitTimeText, tagsToLine, withUpdatedTitleLine, withUpdatedImageLine,
-    scaleRecipeSyntax, buildRows, computeColumns, prepStepFor, withPrepSteps, computeTimeline, lineUpTimelines, formatClock, defaultServeAt, planToServe, clashStartShift, needsHands, handsWindows, projectRun, runStatus, stepTimer, formatCountdown, preheatOf, ovenUse, servingCalls, matchSides, groupedWith, formatMinutesForDisplay, formatDuration,
+    scaleRecipeSyntax, buildRows, computeColumns, prepStepFor, withPrepSteps, computeTimeline, lineUpTimelines, ukDate, formatClock, defaultServeAt, planToServe, clashStartShift, needsHands, handsWindows, projectRun, runStatus, stepTimer, formatCountdown, preheatOf, ovenUse, servingCalls, matchSides, groupedWith, formatMinutesForDisplay, formatDuration,
     parseFraction, normalizeUnit, toBaseUnit, formatShoppingQty, parseIngredientAmount,
     formatAmount, stripPrepWords, stripPrepWordsForCategorizing, categorizeIngredient,
     SHOPPING_CATEGORIES, PREP_WORDS, AGGREGATION_PREP_WORDS,

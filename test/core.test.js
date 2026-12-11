@@ -143,7 +143,7 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   const allRules = [...both.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
   const SCALE = [11, 13, 14, 15, 16, 18, 28, 32, 44, 56];
   /* The brand row is the one exception, at the house's own brand size (20px/800, from its component sheet). */
-  const BRAND = r => r.sel === '.brand';
+  const BRAND = r => r.sel === '.brand' || r.sel === '.app .sidebar > .brand';   // the second is a phone's brand row
   const sizes = allRules.filter(r => !BRAND(r)).flatMap(r => [...r.body.matchAll(/font-size\s*:\s*([\d.]+)px/g)].map(m => +m[1]));
   const shorthand = allRules.filter(r => /(^|[;\s])font\s*:[^;]*\d+(\.\d+)?px/.test(r.body)).map(r => r.sel);
   const off = [...new Set(sizes.filter(v => !SCALE.includes(v)))];
@@ -1591,6 +1591,10 @@ check('an hour or more is rounded before it is split: never "1h 60m"; 59.97 minu
   const side = tlOf(['Boil [20 min, hands off]', 'Mash [6 min]']);                                               // 26 min
   const greens = tlOf(['Wash and chop [8 min]', 'Steam [4 min, hands off]']);                                     // 12 min
   const EAT = 18 * 60 + 30;
+  check('ukDate writes a day as the UK does: 22 Sep, 22 Sep 2026, Tue 22 Sep, from a Date or an ISO day; never "Sept"; anything else back as given',
+        [core.ukDate('2026-09-22'), core.ukDate('2026-09-22', { year: true }), core.ukDate(new Date(2026, 8, 22), { weekday: true }), core.ukDate('2026-12-09', { year: true, weekday: true }), core.ukDate('soon'), core.ukDate('2026-13-45')].join(' | ')
+          === '22 Sep | 22 Sep 2026 | Tue 22 Sep | Wed 9 Dec 2026 | soon | 2026-13-45',
+        [core.ukDate('2026-09-22'), core.ukDate('2026-12-09', { year: true, weekday: true }), core.ukDate('2026-13-45')].join(' | '));
   const clk = core.formatClock;
 
   check('formatClock reads a time on the axis as HH:MM, to the minute, wrapping at midnight either way',

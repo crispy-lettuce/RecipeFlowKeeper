@@ -91,8 +91,7 @@ const check = (name, pass, detail) => {
   for (const view of ['planner','shopping','history','settings','recipes']) {
     await page.click(`.navlink[data-view="${view}"]`);
     await page.waitForTimeout(350);
-    const target = view === 'shortlist' ? 'planner' : view;
-    check(`${view} view opens`, await page.isVisible(`#view-${target}`));
+    check(`${view} view opens`, await page.isVisible(`#view-${view}`));
   }
 
   /* PR 6b: a tick is keyed by the ingredient's name alone. Ticks in the old
@@ -270,7 +269,7 @@ const check = (name, pass, detail) => {
         c.style.transition = 'none'; c.classList.add('done'); const cs = getComputedStyle(c), as = getComputedStyle(c, '::after');
         out[sel] = { line: cs.textDecorationLine, opacity: cs.opacity, colour: cs.color, tick: as.width + ' x ' + as.height }; c.classList.remove('done'); c.style.transition = ''; }
       return out; });
-    for (const v of ['planner', 'shortlist', 'shopping', 'history', 'settings']) {
+    for (const v of ['planner', 'shopping', 'history', 'settings']) {
       await page.click(`.navlink[data-view="${v}"]`); await page.waitForTimeout(400); await take(v);
     }
     for (const tab of ['ingredients', 'library', 'app', 'help']) {
@@ -400,8 +399,9 @@ const check = (name, pass, detail) => {
   });
   await page.click('#view-viewer .toggle-switch');   // cooking mode off again
   await page.waitForTimeout(400);
-  check('cooking mode at tablet width: the header controls fit on one line, and each information row adds at most one more',
-        cookLines.controlsOnly === 1 && cookLines.withInfo <= cookLines.controlsOnly + cookLines.infoRows, JSON.stringify(cookLines));
+  /* Since Stage 6 the head is three rows by design: ← ALL RECIPES, the title, and the one row of controls. */
+  check('cooking mode at tablet width: the back link, the title and one row of controls, and each information row adds at most one more',
+        cookLines.controlsOnly === 3 && cookLines.withInfo <= cookLines.controlsOnly + cookLines.infoRows, JSON.stringify(cookLines));
 
   /* ---- Keyboard focus (READABILITY F, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
      core.test.js reads the rules; this presses Tab on Recipes, Planner and Settings and looks at what is drawn on each stop. A stop
@@ -514,7 +514,7 @@ const check = (name, pass, detail) => {
     await show('recipes'); await scan('recipes: ');
     await pg.click('.rcard'); await pg.waitForTimeout(600); await scan('viewer: ');
     await pg.click('#view-viewer .toggle-switch'); await pg.waitForTimeout(400); await scan('cooking mode: ');
-    for (const v of ['planner', 'shortlist', 'shopping', 'history']) { await show(v); await scan(v + ': '); }
+    for (const v of ['planner', 'shopping', 'history']) { await show(v); await scan(v + ': '); }
     await show('settings');
     for (const t of ['ingredients', 'library', 'app', 'help']) { await pg.evaluate(t2 => showSettingsTab(t2), t); await pg.waitForTimeout(300); await scan('settings/' + t + ': '); }
     await show('recipes'); await pg.click('#openAddBtn'); await pg.waitForTimeout(400); await scan('add dialog: ');
@@ -1090,7 +1090,7 @@ const check = (name, pass, detail) => {
   await page.click('.viewer-scale-row .scale-btn[data-viewer-serves="8"]');
   await page.waitForTimeout(300);
   const tickWritesBefore = await page.evaluate(() => (window.__WRITES__ || []).filter(w => w.table === 'shopping_checked').length);
-  await page.click('#viewerShoppingBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#viewerShoppingBtn');
   await page.waitForTimeout(400);
   const oneList = await page.evaluate(() => ({
     view: document.querySelector('.view.active').id,
@@ -1128,7 +1128,7 @@ const check = (name, pass, detail) => {
   await page.click('.navlink[data-view="recipes"]');
   await page.locator('.rcard', { hasText: 'Test Pasta' }).first().click();
   await page.waitForTimeout(300);
-  await page.click('#viewerShoppingBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#viewerShoppingBtn');
   await page.waitForTimeout(300);
   check('the one-recipe list starts at the recipe\'s own headcount when COOK FOR was not changed', /for 4/.test(await page.locator('#shopMeta').textContent()),
         (await page.locator('#shopMeta').textContent()).trim());
@@ -2982,8 +2982,8 @@ const check = (name, pass, detail) => {
   check('    LOW EFFORT counts hands-on minutes against Settings → APP → LOW EFFORT MEANS: 10 by default, and 5 or 20 change how many fit; the default is stored as nothing',
         imLow10 === '5' && imLow5.n === '0' && imLow5.disabled && imLow20 === '6' && JSON.stringify(imStored) === JSON.stringify(['20', null, 10, '5,10,15,20,30']), JSON.stringify([imLow10, imLow5, imLow20, imStored]));
 
-  /* Every button is a full thumb's height, here and at phone width, where nothing may run off the side; and on a phone, where the shortlist is below
-     the days, pressing INSPIRE ME brings the panel above them into view. */
+  /* Every button is a full thumb's height, here and at phone width, where nothing may run off the side; and on a phone, where the shortlist is above
+     the days, pressing INSPIRE ME brings the panel into view. */
   const imSizes = () => page.evaluate(() => { const panel = document.getElementById('inspirePanel'); const btns = [...panel.querySelectorAll('button'), document.getElementById('inspireBtn')];
     const short = btns.filter(b => Math.round(b.getBoundingClientRect().height) < 44).map(b => b.textContent.trim());
     const pr = panel.getBoundingClientRect(); const wide = [...panel.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > pr.right + 1).length;
@@ -3001,8 +3001,9 @@ const check = (name, pass, detail) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   check('    every button is at least 44px tall at 1280px and at 412px, and at 412px nothing runs past the panel\'s edge',
         imWide.buttons > 10 && imWide.short.length === 0 && imNarrow.short.length === 0 && imNarrow.wide === 0 && !imNarrow.overflow, JSON.stringify([imWide, imNarrow]));
-  check('    on a phone the button is below the days, and pressing it brings the panel, above them, to the top of the screen',
-        imBelow < 0 && imPhone.open && imPhone.top >= 0 && imPhone.top < imPhone.vh / 3, JSON.stringify([imBelow, imPhone]));
+  /* Since Stage 6 (Dec 2026) the shortlist, and so the button, comes first on a phone, above the days, as the mockups draw it. */
+  check('    on a phone the button is above the days, and pressing it brings the panel to the top of the screen',
+        imBelow > 0 && imPhone.open && imPhone.top >= 0 && imPhone.top < imPhone.vh / 3, JSON.stringify([imBelow, imPhone]));
   await imTap('[data-inspire="close"]');
 
   /* ---- A WEEK (slice 3): proposals on NEXT WEEK's empty days. Same six made-up Mains; nothing is planned until ADD ALL, or shortlisted until ALL TO SHORTLIST. ---- */
@@ -3818,7 +3819,7 @@ const check = (name, pass, detail) => {
   const r3 = page.locator('.rcard', { hasText: 'Test Traybake' }).first();
   await r3.click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   const externalUrl = await page.inputValue('#f-image');
   check('the fixture recipe really does have an external image',
@@ -3878,7 +3879,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Traybake' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.click('#saveBtn');
   await page.waitForTimeout(600);
@@ -3905,7 +3906,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Traybake' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-image', CHANGED);
   await page.click('#saveBtn');
@@ -3941,7 +3942,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Traybake' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-image', 'https://cdn.example.com/in-flight.jpg');
   await page.click('#saveBtn');
@@ -3957,7 +3958,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Soup' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.click('#saveBtn');
   await page.waitForTimeout(600);
@@ -3979,7 +3980,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Traybake' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-image', 'https://cdn.example.com/sidebar-source.jpg');
   await page.click('#saveBtn');
@@ -4147,7 +4148,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Soup' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-title', 'Test Soup Renamed');
   /* Nothing like an existing source, so the similar-source prompt stays
@@ -4196,7 +4197,7 @@ const check = (name, pass, detail) => {
         JSON.stringify(reparsed));
 
   // Clearing a field removes its line, the way a converter leaves one out.
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-equipment', '');
   await page.fill('#f-source-url', '');
@@ -4275,7 +4276,7 @@ const check = (name, pass, detail) => {
     return { doomed, other, date, groupId: group && group.id, itemId: item && item.id };
   });
   page.once('dialog', d => d.accept());
-  await page.click('#deleteBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#deleteBtn');
   await page.waitForTimeout(600);
   const del = await page.evaluate((s) => {
     const ws = window.__WRITES__ || [];
@@ -5127,7 +5128,7 @@ const check = (name, pass, detail) => {
   check('layout: a step\'s words sit at the foot of its box, level with the last ingredient into it, on screen and in print',
         lyScreen.n > 0 && lyScreen.valign.join() === 'bottom' && lyScreen.tall.length > 0 && lyScreen.tall.every(x => x.gapBottom < x.gapTop) && lyPrint.join() === 'bottom',
         JSON.stringify([lyScreen, lyPrint]));
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   const lyDialog = () => page.evaluate(() => { const p = document.querySelector('#addModalOverlay .modal-panel').getBoundingClientRect();
     return { w: Math.round(p.width), vw: innerWidth, vh: innerHeight, box: Math.round(document.getElementById('importInput').getBoundingClientRect().height) }; });
@@ -8764,17 +8765,17 @@ const check = (name, pass, detail) => {
   await nv.waitForTimeout(1200);
   const m0 = await navState(nv);
   const mLook = await nv.evaluate(() => {
-    const sb = document.querySelector('.sidebar').getBoundingClientRect(), sl = document.getElementById('navShortlist');
+    const sb = document.querySelector('.sidebar').getBoundingClientRect(), sl = document.getElementById('navPlanner');
     const count = sl.querySelector('.nav-count'), sep = sl.querySelector('.nav-sep');
     return { brand: document.querySelector('.brand').innerText.trim(), before: getComputedStyle(document.querySelector('.navlink'), '::before').content,
-      text: sl.textContent, count: count && count.textContent, sepShown: !!sep && getComputedStyle(sep).display !== 'none',
+      text: sl.textContent, says: sl.getAttribute('aria-label'), shortlistRow: !!document.querySelector('.navlink[data-view="shortlist"]'), count: count && count.textContent, sepShown: !!sep && getComputedStyle(sep).display !== 'none',
       countGap: count ? Math.round(sb.right - count.getBoundingClientRect().right) : null };
   });
-  check('Modernist\'s sidebar on Recipes: 228px, six numbered links, "Recipe Wrangler", ‹ to hide it (on every screen since #200), no rail',
-        m0.w === 228 && m0.links === 6 && !m0.rail && m0.hide && mLook.brand === 'Recipe Wrangler' && /counter\(nav, decimal-leading-zero\)/.test(mLook.before),
+  check('Modernist\'s sidebar on Recipes: 228px, five numbered links, "Recipe Wrangler", ‹ to hide it (on every screen since #200), no rail',
+        m0.w === 228 && m0.links === 5 && !m0.rail && m0.hide && mLook.brand === 'Recipe Wrangler' && /counter\(nav, decimal-leading-zero\)/.test(mLook.before),
         JSON.stringify([m0, mLook.brand, mLook.before]));
-  check('    the shortlist count sits at the right of its row without its " · ", and the row\'s words are unchanged',
-        mLook.text === 'SHORTLIST · 1' && mLook.count === '1' && !mLook.sepShown && mLook.countGap >= 24 && mLook.countGap <= 28, JSON.stringify(mLook));
+  check('    SHORTLIST has no row of its own: its count sits at the right of PLANNER\'s without its " · ", and says what it counts',
+        mLook.text === 'PLANNER · 1' && mLook.says === 'PLANNER, 1 idea on the shortlist' && !mLook.shortlistRow && mLook.count === '1' && !mLook.sepShown && mLook.countGap >= 24 && mLook.countGap <= 28, JSON.stringify(mLook));
 
   await nv.click('.navlink[data-view="planner"]'); await settle(nv);
   const m1 = await navState(nv);
@@ -8782,7 +8783,7 @@ const check = (name, pass, detail) => {
   await nv.click('#navRailBtn'); await settle(nv);
   const m2 = await navState(nv);
   check('    tapping the rail peeks the whole sidebar, with ‹ in place of the square, and focus on ‹',
-        m2.w === 228 && !m2.rail && m2.links === 6 && m2.hide && m2.focus === 'navHideBtn', JSON.stringify(m2));
+        m2.w === 228 && !m2.rail && m2.links === 5 && m2.hide && m2.focus === 'navHideBtn', JSON.stringify(m2));
   const hit = await nv.evaluate(() => {
     const b = document.getElementById('navHideBtn'), r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const on = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && e.closest('#navHideBtn') === b; };
@@ -8862,7 +8863,7 @@ const check = (name, pass, detail) => {
   await sm.click('#navRailBtn'); await settle(sm);
   const sm3 = await sbSnap(sm);
   check('    › brings it back for good: the full sidebar, "open" in storage, and focus on ‹',
-        sm3.w === 228 && sm3.links === 6 && sm3.sb === 'open' && sm3.stored === 'open' && sm3.focus === 'navHideBtn', JSON.stringify(sm3));
+        sm3.w === 228 && sm3.links === 5 && sm3.sb === 'open' && sm3.stored === 'open' && sm3.focus === 'navHideBtn', JSON.stringify(sm3));
   const smOpen = {};
   for (const v of ['planner', 'shopping']) { await goView(sm, v); smOpen[v] = await sbSnap(sm); }
   await sm.setViewportSize({ width: 900, height: 800 }); await settle(sm);
@@ -8871,11 +8872,11 @@ const check = (name, pass, detail) => {
   smOpen.cooking = await sbSnap(sm);
   await sm.evaluate(() => { document.querySelector('.app').classList.remove('keep-awake', 'viewer-open'); });
   check('    and kept open it stays open where the automatic menu folds: on the Planner, at 900px wide and in cooking mode',
-        Object.values(smOpen).every(x => x.w === 228 && x.links === 6 && !x.rail), JSON.stringify(smOpen));
+        Object.values(smOpen).every(x => x.w === 228 && x.links === 5 && !x.rail), JSON.stringify(smOpen));
   await sm.setViewportSize({ width: 700, height: 800 }); await settle(sm);
   const smPhone = await sm.evaluate(() => ({ w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), vw: innerWidth, rail: getComputedStyle(document.getElementById('navRailBtn')).display,
     links: [...document.querySelectorAll('.navlink')].filter(e => e.getClientRects().length).length, sb: document.documentElement.getAttribute('data-sb') }));
-  check('    below 861px the choice does not apply: it is the bar across the top, with its links, whatever was chosen', smPhone.w === smPhone.vw && smPhone.rail === 'none' && smPhone.links === 6 && smPhone.sb === 'open', JSON.stringify(smPhone));
+  check('    below 861px the choice does not apply: it is the bar across the top, with its links, whatever was chosen', smPhone.w === smPhone.vw && smPhone.rail === 'none' && smPhone.links === 5 && smPhone.sb === 'open', JSON.stringify(smPhone));
   await sm.setViewportSize({ width: 1389, height: 800 }); await settle(sm);
   await goView(sm, 'settings'); await sm.click('[data-settings-tab-btn="app"]');
   const sm4 = await sbSnap(sm);
@@ -8892,7 +8893,7 @@ const check = (name, pass, detail) => {
   const sm8 = await sm.evaluate(() => ({ w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), vw: innerWidth, rail: getComputedStyle(document.getElementById('navRailBtn')).display,
     links: [...document.querySelectorAll('.navlink')].filter(e => e.getClientRects().length).length, sb: document.documentElement.getAttribute('data-sb') }));
   check('    and hidden does not take the phone\'s bar across the top away: below 861px it still has its links, so there is always a way to another screen',
-        sm8.sb === 'hidden' && sm8.w === sm8.vw && sm8.rail === 'none' && sm8.links === 6, JSON.stringify(sm8));
+        sm8.sb === 'hidden' && sm8.w === sm8.vw && sm8.rail === 'none' && sm8.links === 5, JSON.stringify(sm8));
   await sm.close();
   const sp = await menuPage(1389, 'menu, modernist peek');
   await goView(sp, 'planner');
@@ -9311,18 +9312,29 @@ const check = (name, pass, detail) => {
   const tm = await tbPage({ width: 1389, height: 868 }, 'modernist');
 
   /* F1: the pinned header. The source chip, the SERVE WITH line and the meta line share a row, so the header and COOK FOR bar take
-     about a quarter of the screen, not a third. Measured by what is pinned (down to the foot of the COOK FOR bar). */
-  const pinned = (pg, id) => pg.evaluate(id => { openRecipe(id, 'recipes'); const head = document.querySelector('#view-viewer .viewer-head'), kids = sel => document.querySelector(sel);
+     about a quarter of the screen, not a third. Measured by what is pinned (down to the foot of the COOK FOR bar). Since Stage 6 (Dec 2026)
+     the head is pinned in cooking mode only, with the title at 28px there and 56px elsewhere, so it is measured in cooking mode. */
+  const pinned = (pg, id, cook) => pg.evaluate(async ([id, cook]) => { openRecipe(id, 'recipes');
+    const sw = document.querySelector('#view-viewer .keep-awake-toggle'); if (cook && sw && !sw.checked) { sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); }
+    for (let i = 0; i < 20 && !document.querySelector('.app').classList.contains('keep-awake'); i++) await new Promise(r => setTimeout(r, 50));
+    const head = document.querySelector('#view-viewer .viewer-head'), kids = sel => document.querySelector(sel);
     const top = sel => { const e = kids(sel); return e && !e.hidden && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : null; };
-    return { pinned: Math.round(document.querySelector('#view-viewer .viewer-scale-row').getBoundingClientRect().bottom), vh: innerHeight, head: Math.round(head.getBoundingClientRect().height),
-      meta: top('#viewerMeta'), chip: top('#viewerProvenance'), serve: top('#viewerServeWith') }; }, id);
-  const p0 = await pinned(tm, 'tb-plain'), p1 = await pinned(tm, 'tb-with');
-  check('F1: with the sidebar showing, the pinned header and COOK FOR bar are under 30% of the screen, with or without a SERVE WITH line',
-        p0.pinned / p0.vh < 0.30 && p1.pinned / p1.vh < 0.30 && p1.serve !== null, JSON.stringify([p0, p1]));
+    /* What is pinned: the head down to the foot of the COOK FOR row, or the head itself where cooking mode hides that row. */
+    const scale = document.querySelector('#view-viewer .viewer-scale-row');
+    return { pinned: Math.round((scale.getClientRects().length ? scale : head).getBoundingClientRect().bottom), vh: innerHeight, head: Math.round(head.getBoundingClientRect().height),
+      meta: top('#viewerMeta'), chip: top('#viewerProvenance'), serve: top('#viewerServeWith'), cooking: document.querySelector('.app').classList.contains('keep-awake'),
+      stuck: getComputedStyle(head).position }; }, [id, cook]);
+  const pinnedOff = pg => pg.evaluate(() => { const sw = document.querySelector('#view-viewer .keep-awake-toggle'); if (sw && sw.checked) { sw.checked = false; sw.dispatchEvent(new Event('change', { bubbles: true })); } });
+  const p0 = await pinned(tm, 'tb-plain', true), p1 = await pinned(tm, 'tb-with', true);
+  await pinnedOff(tm);
+  const n0 = await pinned(tm, 'tb-plain'), n1 = await pinned(tm, 'tb-with');
+  check('F1: in cooking mode, with the sidebar showing, the pinned header and COOK FOR bar are under 30% of the screen, with or without a SERVE WITH line',
+        p0.cooking && p0.stuck === 'sticky' && p0.pinned / p0.vh < 0.30 && p1.pinned / p1.vh < 0.30 && p1.serve !== null, JSON.stringify([p0, p1]));
   check('    the source chip sits on the same row as the meta line, and the SERVE WITH line does not need a row to itself',
-        Math.abs(p0.chip - p0.meta) < 30 && p1.head < 200, JSON.stringify([p0, p1]));
+        Math.abs(n0.chip - n0.meta) < 30 && Math.abs(n1.serve - n1.meta) < 30 && p1.head < 240, JSON.stringify([n0, n1, p1.head]));
   await tm.setViewportSize({ width: 820, height: 1000 }); await tm.waitForTimeout(250);
   const pNarrow = await pinned(tm, 'tb-with');
+  await pinnedOff(tm);
   check('    below 861px (the phone layout) the header is as it was: the chip and the SERVE WITH line keep rows of their own',
         pNarrow.chip > pNarrow.meta + 10 && pNarrow.serve > pNarrow.chip + 10, JSON.stringify(pNarrow));
   /* Points 21px above and below the middle of each header button must land on that button. Held upright (868px wide) the buttons wrap onto
@@ -9341,7 +9353,7 @@ const check = (name, pass, detail) => {
   await tm.setViewportSize({ width: 1389, height: 868 }); await tm.waitForTimeout(250);
   const hitsWide = await headHits(tm);
   check('    every header button still answers a tap 21px above and below its middle (44px), on the tablet held either way',
-        hitsUp.n >= 6 && hitsWide.n >= 6 && hitsUp.miss.length === 0 && hitsWide.miss.length === 0 && hitsUp.enough && hitsWide.enough, JSON.stringify([hitsUp, hitsWide]));
+        hitsUp.n >= 4 && hitsWide.n >= 4 && hitsUp.miss.length === 0 && hitsWide.miss.length === 0 && hitsUp.enough && hitsWide.enough, JSON.stringify([hitsUp, hitsWide]));
 
   /* F3: SAVE stays in reach in the add / edit dialog, with the save error beside it. A long recipe makes the dialog several screens tall. */
   await tm.evaluate(() => { const g = ['TITLE: Test Long Stew', 'SERVINGS: 4', '']; for (let i = 0; i < 40; i++) g.push('GROUP g' + i + ':', i + ' test onion', ''); g.push('STAGE:', 'MERGE g0 -> z: Cook it [10 min]');
@@ -9666,7 +9678,7 @@ const check = (name, pass, detail) => {
     const week = v.querySelector('.week-label'), today = v.querySelector('.day-row.today'), panel = v.querySelector('.shortlist-panel');
     const row = today.querySelector('.day-recipe-row'), t = row.querySelector('.day-recipe-title'), x = row.querySelector('.day-recipe-remove');
     const pills = [...row.querySelectorAll('.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked')];
-    return { h1: cs(v.querySelector('.planner-head h1')).fontSize, week: week.textContent.trim(), weekRule: cs(week).borderTopWidth + ' ' + cs(week).borderTopColor,
+    return { h1: v.querySelector('.planner-head h1').textContent + ' ' + cs(v.querySelector('.planner-head h1')).fontSize, sub: v.querySelector('#plannerSub').textContent, week: week.textContent.trim(), weekRule: cs(week).borderTopWidth + ' ' + cs(week).borderTopColor,
       summary: (s => s ? s.textContent : null)(week.querySelector('.week-summary')), num: today.querySelector('.day-num').textContent,
       numW: Math.round(R(today.querySelector('.day-num')).width), date: (d => d && { size: cs(d).fontSize, colour: cs(d).color })(today.querySelector('.day-date')),
       title: { size: cs(t).fontSize, weight: cs(t).fontWeight, top: Math.round(R(t).top), h: Math.round(R(t).height) }, xTop: Math.round(R(x).top),
@@ -9681,17 +9693,21 @@ const check = (name, pass, detail) => {
       daysW: Math.round(R(v.querySelector('.planner-days')).width), scroll: document.documentElement.scrollWidth, inner: innerWidth };
   });
   /* Points 21px above and below each visible button's middle (and either side, if it is drawn narrower than 44px), and asks
-     what a tap there lands on. Points off the screen are not asked. */
+     what a tap there lands on. Points off the screen are not asked. Since Stage 6 (Dec 2026) a phone's Planner keeps the shopping
+     bar fixed at the foot of the screen, so its top is the screen's foot for every button not in it: what is under the bar is
+     scrolled to, as what is below the screen is. */
   const hitScan = (pg, scope) => pg.evaluate(scope => {
     const out = { n: 0, miss: [] };
+    const bar = [...document.querySelectorAll('.shopping-preview')].find(e => getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().height > 0);
     for (const b of document.querySelectorAll(scope + ' button')) {
-      const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.top < 0 || r.bottom > innerHeight) continue;
+      const foot = bar && !bar.contains(b) ? bar.getBoundingClientRect().top : innerHeight;
+      const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.top < 0 || r.bottom > foot) continue;
       let hidden = false; for (let x = b; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden') { hidden = true; break; } }
       if (hidden) continue;
       out.n++;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       for (const [dx, dy] of [[0, -21], [0, 21]].concat(r.width < 44 ? [[-21, 0], [21, 0]] : [])) {
-        const px = cx + dx, py = cy + dy; if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue;
+        const px = cx + dx, py = cy + dy; if (px < 0 || py < 0 || px >= innerWidth || py >= foot) continue;
         const h = document.elementFromPoint(px, py);
         if (!h || h.closest('button') !== b) out.miss.push(`${b.className.split(' ')[0]} "${b.textContent.trim().slice(0, 12)}" ${dx},${dy}`);
       }
@@ -9709,8 +9725,8 @@ const check = (name, pass, detail) => {
   await plm.click('.navlink[data-view="planner"]'); await plm.waitForTimeout(400);
   const ideas = await plm.evaluate(() => loadShortlist().length);
   const q1 = await plannerLook(plm);
-  check('Modernist\'s Planner: a 44px title, "THIS WEEK · 22–24 SEP" and "3 PLANNED" under a 2px ink rule, each day a 92px column, today\'s date 28px in red',
-        q1.h1 === '44px' && /^THIS WEEK · 22–24 SEP/.test(q1.week) && q1.summary === '3 PLANNED' && q1.weekRule === '2px rgb(32, 30, 29)' &&
+  check('Modernist\'s Planner: "Planner" at 56px over "Today and the next 13 days, 22 Sep to 5 Oct", "THIS WEEK · 22–24 SEP" and "3 PLANNED" under a 2px ink rule, each day a 92px column, today\'s date 28px in red',
+        q1.h1 === 'Planner 56px' && /^Today and the next 13 days, 22 Sep to 5 Oct\. Rolls forward each morning\.$/.test(q1.sub) && /^THIS WEEK · 22–24 SEP/.test(q1.week) && q1.summary === '3 PLANNED' && q1.weekRule === '2px rgb(32, 30, 29)' &&
         q1.num === 'TUE22TODAY' && q1.numW === 92 && q1.date.size === '28px' && q1.date.colour === 'rgb(236, 48, 19)', JSON.stringify(q1));
   check('    a dish\'s name is 18px/600 (the house\'s block title) and 44px or more to tap, its pills are drawn 28px on one line; ✓ COOKED and SERVES 6 lit in ink',
         q1.title.size === '18px' && q1.title.weight === '600' && q1.title.h >= 44 && q1.pillTops.length === 3 &&
@@ -9737,10 +9753,9 @@ const check = (name, pass, detail) => {
   await plm.click('.navlink[data-view="recipes"]'); await plm.waitForTimeout(300);
   await plm.click('.navlink[data-view="planner"]'); await plm.waitForTimeout(300);
   const q4 = (await plannerLook(plm)).panelW;
-  await plm.click('#navRailBtn'); await plm.waitForTimeout(200);
-  await plm.click('.navlink[data-view="shortlist"]'); await plm.waitForTimeout(300);
+  await plm.click('#shortlistRailBtn'); await plm.waitForTimeout(300);
   const q5 = await plm.evaluate(() => ({ view: state.view, w: Math.round(document.querySelector('#view-planner .shortlist-panel').getBoundingClientRect().width) }));
-  check('    collapsed it stays collapsed between screens, and SHORTLIST in the sidebar opens the Planner with it open',
+  check('    collapsed it stays collapsed between screens, and its rail opens it again',
         q4 === 56 && q5.view === 'planner' && q5.w === 330, JSON.stringify([q4, q5]));
 
   /* The shopping block is one link: a tap on its corner, nowhere near the words, opens the list. */
@@ -9759,8 +9774,8 @@ const check = (name, pass, detail) => {
   await plp.click('.navlink[data-view="planner"]'); await plp.waitForTimeout(400);
   const q8 = await plannerLook(plp);
   const planHitsPhone = await hitScan(plp, '#view-planner');
-  check('Modernist\'s Planner on a phone: nothing runs off the side (a long name is clipped), the shortlist sits under the days with no collapse, buttons answer over 44px',
-        q8.scroll === q8.inner && q8.panelW === 412 && !q8.collapseBtn && !q8.rail && q8.headTitle && planHitsPhone.n >= 10 && planHitsPhone.miss.length === 0,
+  check('Modernist\'s Planner on a phone: nothing runs off the side (a long name is clipped), the shortlist sits above the days with no collapse, buttons answer over 44px',
+        q8.scroll === q8.inner && q8.panelW >= q8.inner - 32 && !q8.collapseBtn && !q8.rail && q8.headTitle && planHitsPhone.n >= 10 && planHitsPhone.miss.length === 0,
         JSON.stringify([q8.scroll, q8.inner, q8.panelW, q8.collapseBtn, q8.rail, planHitsPhone.n, planHitsPhone.miss.slice(0, 4)]));
   await plp.close();
 
@@ -9831,8 +9846,10 @@ const check = (name, pass, detail) => {
       firstTop: Math.round(rows[0].getBoundingClientRect().top - sc.getBoundingClientRect().top),
       bandGap: (ls => { if (ls.length < 2) return null; const t = ls[1].getBoundingClientRect().top, before = rows.filter(r => r.getBoundingClientRect().bottom <= t + 1).pop(); return Math.round(t - before.getBoundingClientRect().bottom); })(document.querySelectorAll('#view-planner .week-label')),
       oneDishH: h(rows[0]), adds: [...document.querySelectorAll('#view-planner .day-add-more')].map(a => Math.round(a.getBoundingClientRect().height)) }; });
-  check('    more days fit: six or more whole days of the fortnight on the screen (three before), a day with nothing planned about 57px (85px before) and all of it a button, the first day 93px from the top (115 before) and 14px between weeks (24 before)',
-        d3.whole >= 6 && d3.days === 14 && d3.emptyH <= 60 && d3.emptyBtnH >= 56 && d3.emptyBtnW >= d3.emptyRowW * 0.6 && d3.firstTop <= 100 && d3.bandGap !== null && d3.bandGap <= 16, JSON.stringify(d3));
+  /* Stage 6 (Dec 2026): an empty day is one line, its button a 44px tap, and the page has its title, "Planner" over the fortnight's dates,
+     above the first week, as the mockups draw it, so the first day starts lower than the 93px it did with no title. */
+  check('    more days fit: six or more whole days of the fortnight on the screen (three before), a day with nothing planned one line (85px before) and most of it a 44px button, the first day under the page title and 16px or less between weeks (24 before)',
+        d3.whole >= 6 && d3.days === 14 && d3.emptyH <= 48 && d3.emptyBtnH >= 44 && d3.emptyBtnW >= d3.emptyRowW * 0.6 && d3.firstTop <= 136 && d3.bandGap !== null && d3.bandGap <= 16, JSON.stringify(d3));
   const pdHits = await hitScan(pd, '#view-planner');
   check('    ADD ANOTHER and GROUP SOME TOGETHER are drawn about 28px, and every button on the Planner still answers a tap 21px above and below its middle (44px)',
         d3.adds.length >= 3 && d3.adds.every(h => h >= 26 && h <= 32) && pdHits.n >= 20 && pdHits.miss.length === 0, `${pdHits.n} buttons, ADD ANOTHER heights ${d3.adds}` + (pdHits.miss.length ? '; missed: ' + pdHits.miss.slice(0, 5).join(', ') : ''));
@@ -10144,7 +10161,7 @@ const check = (name, pass, detail) => {
       return { name: t.textContent, count: t.dataset.count || null, after: getComputedStyle(t, '::after').content, rule: cs(t).borderTopWidth + ' ' + cs(t).borderTopColor,
         top: Math.round(R(c).top), left: Math.round(R(c).left) }; });
     const item = document.querySelector('#shopBody .shop-item'), box = item.querySelector('.shop-box'), input = item.querySelector('input');
-    return { h1: cs(document.querySelector('#view-shopping .shop-head h1')).fontSize, meta: document.getElementById('shopMeta').textContent,
+    return { h1: document.querySelector('#view-shopping .shop-head h1').textContent + ' ' + cs(document.querySelector('#view-shopping .shop-head h1')).fontSize, meta: document.getElementById('shopMeta').textContent,
       metaColour: cs(document.getElementById('shopMeta')).color, options: [...document.querySelectorAll('#shopWeekSelect option')].map(o => o.textContent),
       cats, boxes: document.querySelectorAll('#shopBody .shop-box').length, box: box && { size: Math.round(R(box).width) + 'x' + Math.round(R(box).height), border: cs(box).borderTopWidth + ' ' + cs(box).borderTopColor },
       inputOpacity: cs(input).opacity, rows: document.querySelectorAll('#shopBody .shop-item').length,
@@ -10158,8 +10175,8 @@ const check = (name, pass, detail) => {
   await shm.waitForTimeout(1200);
   await shm.evaluate(() => showView('shopping')); await shm.waitForTimeout(300);
   const h1 = await shopLook(shm);
-  check('Modernist\'s Shopping List: a 56px title over "THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED" in ink-72, the weeks dated in the select',
-        h1.h1 === '56px' && h1.meta === 'THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED' && h1.metaColour === 'rgba(32, 30, 29, 0.72)' && h1.options[0] === 'THIS WEEK · 22–24 SEP',
+  check('Modernist\'s Shopping: "Shopping" at 56px over "THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED" in ink-72, the weeks dated in the select',
+        h1.h1 === 'Shopping 56px' && h1.meta === 'THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED' && h1.metaColour === 'rgba(32, 30, 29, 0.72)' && h1.options[0] === 'THIS WEEK · 22–24 SEP',
         JSON.stringify([h1.h1, h1.meta, h1.metaColour, h1.options]));
   check('    the aisles side by side in two columns, each under a 2px ink rule, its name alone in the title and "ticked / total" drawn beside it',
         h1.cats.length === 2 && h1.cats[0].top === h1.cats[1].top && h1.cats[1].left > h1.cats[0].left + 300 &&
@@ -10214,7 +10231,7 @@ const check = (name, pass, detail) => {
     const panel = document.querySelector('#view-history .shortlist-panel'), h1 = document.getElementById('historyMonthLabel');
     const prev = document.getElementById('historyPrevMonth'), next = document.getElementById('historyNextMonth'), today = document.getElementById('historyTodayBtn');
     const other = document.querySelector('.history-day.other-month'), grid = document.getElementById('historyGrid');
-    return { h1: cs(h1).fontSize, arrows: [prev, next].map(b => Math.round(R(b).width) + 'x' + Math.round(R(b).height) + ' ' + cs(b).fontSize),
+    return { h1: cs(h1).fontSize, title: (t => t && t.textContent + ' ' + cs(t).fontSize)(document.querySelector('#view-history h1')), arrows: [prev, next].map(b => Math.round(R(b).width) + 'x' + Math.round(R(b).height) + ' ' + cs(b).fontSize),
       oneLine: Math.abs(R(prev).top - R(next).top) < 2 && R(next).left > R(h1).right, buttonsBelow: R(today).top >= R(h1).bottom - 4,
       grid: cs(grid).borderTopWidth + ' ' + cs(grid).borderTopColor + ' gap ' + cs(grid).rowGap, cellH: Math.round(R(cell('2026-09-08')).height),
       tags: ['2026-09-15', '2026-09-19', '2026-09-20', '2026-09-22', '2026-09-08'].map(tag),
@@ -10239,8 +10256,8 @@ const check = (name, pass, detail) => {
   await hm.waitForTimeout(1200);
   await hm.evaluate(() => showView('history')); await hm.waitForTimeout(300);
   const y1 = await histLook(hm);
-  check('Modernist\'s History: the month at 56px between 40px ‹ and › squares, TODAY, + ENTRY and CSV on the line below, the grid in a 2px ink frame, cells 92px',
-        y1.h1 === '56px' && y1.arrows.every(a => /^40x40 0px$/.test(a)) && y1.oneLine && y1.buttonsBelow && y1.grid === '2px rgb(32, 30, 29) gap 2px' && y1.cellH >= 92,
+  check('Modernist\'s History: "History" at 56px, the month at 28px between 40px ‹ and › squares, TODAY, + ENTRY and CSV on the line below, the grid in a 2px ink frame, cells 92px',
+        y1.title === 'History 56px' && y1.h1 === '28px' && y1.arrows.every(a => /^40x40 0px$/.test(a)) && y1.oneLine && y1.buttonsBelow && y1.grid === '2px rgb(32, 30, 29) gap 2px' && y1.cellH >= 92,
         JSON.stringify([y1.h1, y1.arrows, y1.oneLine, y1.buttonsBelow, y1.grid, y1.cellH]));
   check('    each cell says COOKED, AD HOC or TODAY at its foot; today is ringed in red with a red date; other months\' days are faint on the same ground',
         JSON.stringify(y1.tags) === '["COOKED","COOKED","AD HOC","TODAY",null]' && y1.ring === 'rgb(236, 48, 19) 0px 0px 0px 3px inset' && y1.todayNum === 'rgb(236, 48, 19)' &&

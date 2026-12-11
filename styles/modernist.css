@@ -269,6 +269,49 @@ html[data-theme="dark"]{
   html:not([data-sb]) .app:not(.sidebar-peek) .nav-rail{ display:flex; }
 }
 
+/* The phone's header (Stage 6; the mockup's phone Planner): the brand row, 52px, with NEW RECIPE at its right, then the five screens
+   across the width, each a fifth of it and 48px tall, the current one marked by a 4px bar in the decorative red along its foot.
+   Until then the menu was a bar that scrolled sideways, SHOPPING and HISTORY half off the edge, and EXPORT DATA and IMPORT DATA,
+   stacked at its far end, made it 165px tall: the band of nothing above the menu. They are on Settings now, the one screen of a
+   phone that shows them, under the menu. The counts lose their " · ", as the mockup draws them. */
+@media (max-width: 860px){
+  .app .sidebar{
+    display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); align-items:stretch; gap:0; padding:0;
+    border-bottom:2px solid var(--color-divider);
+  }
+  .app.keep-awake.viewer-open:not(.sidebar-peek) .sidebar{ border-bottom-width:0; }
+  .app .sidebar > .brand{
+    display:flex; grid-row:1; grid-column:1 / 4; align-items:center; gap:12px; height:52px; padding:0 16px; border:0;
+    font-size:20px; font-weight:800; letter-spacing:-0.01em; line-height:1; white-space:nowrap;
+  }
+  .app .sidebar .brand-mod{ display:inline; }
+  .app .sidebar .nav-hide-btn{ display:none; }
+  .app .sidebar .brand-square{ display:inline-block; width:16px; height:16px; flex:none; background:var(--color-accent); }
+  /* NEW RECIPE is on Recipes alone, where it is the screen's one red fill: anywhere else a phone has no room for it beside the name. */
+  .app .sidebar > .new-recipe{
+    grid-row:1; grid-column:4 / 6; align-self:center; justify-self:end; height:44px; margin:0 16px 0 0; padding:0 12px; gap:8px;
+    border:0; background:var(--km-fill); color:var(--km-on-accent); font-size:13px; font-weight:600; letter-spacing:.06em; white-space:nowrap;
+  }
+  .app .sidebar > .new-recipe:hover{ background:var(--km-fill-hover); }
+  .app .sidebar > .new-recipe svg{ width:16px; height:16px; stroke-width:2.5; stroke-linecap:square; }
+  .app:not([data-view="recipes"]) .sidebar > .new-recipe{ display:none; }
+  .app .sidebar > .navlink{
+    grid-row:2; display:flex; align-items:center; justify-content:center; gap:0; height:48px; min-width:0; padding:0 4px; border:0;
+    background:none; font-size:11px; font-weight:800; letter-spacing:.03em; color:var(--color-text); white-space:nowrap;
+  }
+  .app .sidebar > .navlink:hover{ background:var(--km-ink-5); }
+  .app .sidebar > .navlink.active{ background:none; color:var(--color-text); box-shadow:inset 0 -4px 0 var(--color-accent); }
+  .app .sidebar .nav-sep{ display:none; }
+  .app .sidebar .nav-count{ margin-left:4px; color:var(--km-ink-72); }
+  .app .sidebar > :is(.side-rule, .side-block, .side-spacer, .side-count){ display:none; }
+  .app .sidebar > .data-actions{ display:none; }
+  .app[data-view="settings"] .sidebar > .data-actions{
+    display:flex; grid-row:3; grid-column:1 / -1; justify-content:flex-start; gap:0 16px; margin:0; padding:0 16px;
+    border-top:1px solid var(--km-ink-20);
+  }
+  .app[data-view="settings"] .sidebar .data-link{ min-height:44px; }
+}
+
 /* ============================== RECIPES ==============================
    The header is one row: the title and its count, the search taking the rest, and the FILTERS button. What is switched on
    shows as a row of chips under it, and the controls themselves are in the sheet (RECIPES FILTERS, below). Before 20 Oct
@@ -528,6 +571,59 @@ html[data-theme="dark"]{
   #view-viewer .viewer-head .btn{ padding-left:12px; padding-right:12px; }
 }
 
+/* The recipe viewer's head (Stage 6; the mockup's viewer): ← ALL RECIPES; the title at 56px with the ticks beside it; its details
+   (the meta line, the source chip, SERVE WITH and OFTEN WITH); then one row of what can be done, COOKING MODE first and COOK FOR at
+   its right end. The flow keeps its own title row for the printout and EXPORT PNG (.app.exporting), and on screen this one stands in
+   for it, so the title is the first thing on the page and not under two rows of buttons. */
+/* A wrapping row, not a column: the back link, the title and the actions take a whole row each, and the details between them share
+   one, as the tablet review's F1 asked, so cooking mode's pinned head stays short. */
+#view-viewer .viewer-head{ flex-direction:row; align-items:center; flex-wrap:wrap; gap:8px 16px; padding:16px 32px 16px; }
+#view-viewer .viewer-head > :is(.viewer-title, .viewer-actions){ flex:1 0 100%; }
+/* The link keeps its own width, so a tap beside it is not a tap on it; the margin is what gives it the row. */
+#view-viewer .viewer-head > .backlink{ flex:none; margin-right:100%; }
+#view-viewer .viewer-title{ display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
+#view-viewer .viewer-title h1{ margin:0; min-width:0; font-size:56px; font-weight:800; line-height:1.05; letter-spacing:-0.035em; overflow-wrap:anywhere; }
+#view-viewer .viewer-ticked{ flex:none; padding-bottom:8px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); font-variant-numeric:tabular-nums; }
+#view-viewer .viewer-meta{ flex:0 1 auto; min-width:0; font-size:13px; font-weight:400; letter-spacing:0; color:var(--km-ink-72); }
+#view-viewer .viewer-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; }
+#view-viewer .viewer-actions .toggle-switch{ margin-right:8px; }
+#view-viewer .viewer-actions .viewer-scale-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 0 auto; padding:0; border:0; background:none; }
+#view-viewer .viewer-actions .viewer-scale-row .scale-note{ display:none; }
+#view-viewer .viewer-actions .scale-btn{ height:44px; min-width:44px; }
+#view-viewer .viewer-actions .scale-btn::before{ content:none; }
+#view-viewer #viewerServesCustom{ width:88px; height:44px; padding:0 8px; }
+/* GO only while there is a number to go to (Enter does it too); RESET only while the recipe is scaled: the row then fits a tablet. */
+#view-viewer #viewerServesCustom:placeholder-shown + #viewerServesCustomBtn,
+#view-viewer #viewerServesResetBtn.active{ display:none; }
+@media screen{
+  .app:not(.exporting) #view-viewer #flowMount > .recipe-title-row{ display:none; }
+}
+/* Cooking mode pins the head: there the title is 28px, so the pinned rows are no taller than they were. */
+.app.keep-awake #view-viewer .viewer-title h1{ font-size:28px; }
+@media (max-width: 860px){
+  #view-viewer .viewer-head{ padding-left:16px; padding-right:16px; }
+  #view-viewer .viewer-title h1{ font-size:44px; }
+  #view-viewer .viewer-actions .viewer-scale-row{ margin-left:0; }
+}
+
+/* MORE: a menu under its button, ruled in ink with a shadow, one 44px row an item, DELETE in red under a rule. */
+.more-wrap{ position:relative; }
+.more-btn[aria-expanded="true"]{ border-color:var(--color-text); background:var(--color-text); color:var(--color-bg); }
+.more-menu{
+  position:absolute; left:0; top:calc(100% + 4px); z-index:20; display:flex; flex-direction:column; min-width:240px; padding:4px 0;
+  border:2px solid var(--color-text); background:var(--color-bg); box-shadow:0 2px 8px rgba(0, 0, 0, .25);
+}
+.more-menu[hidden]{ display:none; }
+.more-item{
+  min-height:44px; padding:0 16px; border:0; background:none; text-align:left; cursor:pointer;
+  font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--color-text);
+}
+.more-item:hover, .more-item:focus-visible{ background:var(--km-ink-5); }
+.more-item.danger{ border-top:1px solid var(--km-ink-20); color:var(--color-accent-700); }
+.more-item.danger:hover{ background:var(--color-accent-100); }
+/* Cooking mode hides what MORE holds, so it hides MORE. */
+.app.keep-awake #view-viewer .more-wrap{ display:none; }
+
 /* Cooking mode's status line says how the screen is being kept on, and warns when it is not. It is drawn as the house draws a
    bar across the top (ink, with the page's ground for words), and a warning as the house draws one: red words on the red wash.
    Until Stage 5 it was a red fill, with the warning in ink, which put a second red block on a screen whose red is START COOKING. */
@@ -770,8 +866,9 @@ ul.swap-list li:last-child{ border-bottom:0; }
    (decision 10). Everything is under #view-planner: .day-recipe-title and .shortlist-panel are History's too. */
 #view-planner .planner-days{ padding:24px 32px 32px; }
 #view-planner .planner-head{ align-items:flex-end; flex-wrap:wrap; gap:8px 16px; margin:0; padding-bottom:16px; }
-#view-planner .planner-head h1{ margin:0; font-size:44px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
-#view-planner .planner-rolls{ padding-bottom:4px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+/* The page title is the menu's word at the house's 56px (44px on a phone), with what the fortnight is as a meta line beneath. */
+#view-planner .planner-head h1{ margin:0; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+#view-planner .planner-sub{ margin:8px 0 0; font-size:13px; font-weight:400; color:var(--km-ink-72); }
 /* PREVIOUS 3 DAYS (#223), in the heading row beside it: drawn small like the Planner's other small buttons, its 44px tap area the ::before the base rule gives it. */
 /* A fixed line height and padding, so it is drawn 28px whatever font the machine falls back to (the tap area must not depend on font metrics: on the CI runner's fonts a natural line height left it at the edge of the 44px). */
 #view-planner .planner-past{ min-height:0; padding:8px 0; line-height:16px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
@@ -830,14 +927,13 @@ ul.swap-list li:last-child{ border-bottom:0; }
    border, so a name and the pills under it need 18px between them, as do one dish's pills and the next dish's name; a
    pill and a SERVE WITH square need 16. Less, and one would answer a tap meant for the other (test/smoke.js points at
    each). 18px is off the house's spacing scale, so it is 24 (Stage 4). The prototype's 8px would be tighter, at the cost of the household's 44px rule (docs/PLAN-READABILITY.md). */
-#view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-recipe-row{ margin-top:12px; }
-#view-planner .day-main > .group-badge + .day-recipe-row{ margin-top:4px; }
-#view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-side-offer{ margin-top:8px; }
+#view-planner :is(.day-main, .group-box) > :is(.day-recipe-row, .day-side-offer, .group-box) + :is(.day-recipe-row, .group-box){ margin-top:12px; }
+#view-planner :is(.day-main, .group-box) > :is(.day-recipe-row, .day-side-offer) + .day-side-offer{ margin-top:8px; }
 /* The × is the last of the course, time and pills group (§12.5), so that a line too short for the × after them takes the group
    and the × to the line beneath, together, and the × is never alone on a line of its own. A phone has no group (display:contents), so
    here the × is still the row's own item, put beside the name. */
 #view-planner .day-recipe-row .day-recipe-remove{ order:-1; }
-#view-planner .day-recipe-row > :is(.group-tie, .day-recipe-title, .day-away){ order:-2; }
+#view-planner .day-recipe-row > :is(.day-recipe-title, .day-away){ order:-2; }
 /* A dish no longer in the library: its line, then CLEAR in words. */
 #view-planner .day-recipe-row > .day-away{ flex:1 1 0; }
 #view-planner .day-away ~ .day-recipe-remove{ margin:0; padding:0 0 0 16px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); opacity:1; }
@@ -845,7 +941,6 @@ ul.swap-list li:last-child{ border-bottom:0; }
   flex:1 1 calc(100% - 56px); min-width:0; min-height:0; margin:-12px 0; padding:12px 0;
   font-size:18px; font-weight:600; line-height:24px; letter-spacing:-0.01em; color:var(--color-text);
 }
-#view-planner .group-tie + .day-recipe-title{ flex-basis:calc(100% - 72px); }
 /* Choosing dishes to group has no ×: the name takes the line. */
 #view-planner .group-pick-row .day-recipe-title{ flex-basis:calc(100% - 34px); }
 #view-planner .day-recipe-title:hover{ color:var(--color-accent); }
@@ -896,15 +991,22 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-side-hide{ font-size:16px; color:var(--km-ink-72); }
 #view-planner .day-side-hide:hover{ color:var(--color-text); }
 
-/* Groups: a 4px ink bar ties a group's dishes; the GROUPED line is grey with the same bar. */
-#view-planner .group-tie{ width:4px; margin:0; background:var(--color-text); }
+/* Groups: the dishes cooked together sit in one ruled box, under a bar on the surface that says COOKED TOGETHER and holds UNGROUP
+   (Stage 6; the mockup's Planner). A 4px bar beside each dish, and a grey GROUPED line above them, were how it was drawn before. */
+#view-planner .group-box{ flex:1 1 100%; min-width:0; padding:0 12px 12px; border:1px solid var(--km-ink-20); }
+#view-planner .group-box > .group-badge + .day-recipe-row{ margin-top:12px; }
+#view-planner .group-box > .day-recipe-row + .day-recipe-row{ margin-top:12px; padding-top:12px; border-top:1px solid var(--km-ink-20); }
 #view-planner .group-badge{
-  gap:0 12px; padding:0 12px; border:0; border-left:4px solid var(--color-text); background:var(--color-surface);
-  font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-text);
+  gap:0 12px; margin:0 -12px; padding:0 12px; width:auto; min-height:44px; border:0; border-bottom:1px solid var(--km-ink-20);
+  background:var(--color-surface); font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-72);
 }
+#view-planner .group-box:not(:has(.day-recipe-row)){ padding-bottom:0; }
+#view-planner .group-box:not(:has(.day-recipe-row)) > .group-badge{ border-bottom:0; }
 #view-planner .group-badge:hover{ background:var(--km-ink-10); }
-#view-planner .group-badge .group-tie{ display:none; }
-#view-planner .group-ungroup{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+/* The words take what UNGROUP leaves: at 160px, which the base rule asks, UNGROUP fell to a line of its own on a phone. */
+#view-planner .group-badge-view{ flex:1 1 0; }
+#view-planner .group-ungroup{ padding:0 12px; margin-right:-12px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-planner .group-ungroup:hover{ background:var(--km-ink-5); color:var(--color-text); }
 #view-planner .group-pick-row{ padding:8px 0; }
 #view-planner .group-pick-row:hover{ background:transparent; }
 #view-planner .group-pick-row:hover .day-recipe-title{ color:var(--color-accent); }
@@ -935,13 +1037,12 @@ ul.swap-list li:last-child{ border-bottom:0; }
    From 861px up: a phone keeps its rows as they were. */
 @media (min-width: 861px){
   #view-planner .planner-days{ padding-top:16px; }
-  #view-planner .planner-head{ padding-bottom:12px; }
+  #view-planner .planner-head{ padding-bottom:16px; }   /* 16, not 12: with the calendar on, ADD THE WEEK's tap area reached up into PREVIOUS 3 DAYS' */
   #view-planner .week-label{ margin-top:16px; padding:4px 0; }
   #view-planner .day-num{ gap:0; padding:8px 0 8px 12px; }
 
   #view-planner .day-recipe-row{ align-items:center; }
   #view-planner .day-recipe-row > .day-recipe-title,
-  #view-planner .group-tie + .day-recipe-title,
   #view-planner .group-pick-row .day-recipe-title{ flex:1 1 280px; white-space:normal; overflow:visible; text-overflow:clip; }
   #view-planner .day-recipe-meta{ display:flex; align-items:center; flex:none; gap:12px; }
   #view-planner .day-recipe-time{ margin-right:0; }
@@ -955,13 +1056,16 @@ ul.swap-list li:last-child{ border-bottom:0; }
   #view-planner .day-main > .day-cal:not(.day-choose):not(.day-away){ flex:0 1 auto; margin:12px 0 0 auto; }
 
   #view-planner .day-main.day-main-empty{ padding-top:0; padding-bottom:0; }
-  #view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ min-height:56px; }
 }
 /* + OTHER at the right of an empty day's one line, phone and tablet alike (docs/PLAN-ADHOC-PLANNER.md): CHOOSE A RECIPE gives up the rest of the
    width it took, but keeps room for its words, so the pair wraps to two lines only where they truly cannot share one. */
 #view-planner .day-main.day-main-empty{ gap:8px 16px; }
 #view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ flex:1 1 11em; }
 #view-planner .day-main.day-main-empty > .day-choose.day-add-more{ flex:none; margin:0 0 0 auto; }
+/* An empty day is one line (Stage 6; the mockup's Planner): its weekday and date side by side, then CHOOSE A RECIPE and OTHER, each
+   a 44px tap. It stood 64px tall, its date over two lines, so that a fortnight with little planned was mostly empty rows. */
+#view-planner .day-row:has(> .day-main-empty) > .day-num{ flex-direction:row; flex-wrap:wrap; align-items:baseline; align-content:center; gap:0 8px; padding-top:8px; padding-bottom:8px; }
+#view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ min-height:44px; }
 /* The Planner, tidier (12 Nov 2026). Every planned day carried the same second line, most of it two long pills that said the usual thing
    (IN CALENDAR, REMIND ME … THE EVENING BEFORE), and every dish two boxes that said the usual thing (SERVES as written, TO COOK). So:
    - the calendar's switches are icons (index.html draws them in this style only): the day's under its date, a bell in front of the dish it
@@ -1120,10 +1224,61 @@ ul.swap-list li:last-child{ border-bottom:0; }
 }
 @media (max-width: 860px){
   #view-planner .planner-days{ padding:16px; }
-  #view-planner .planner-head h1{ font-size:32px; }
+  #view-planner .planner-head h1{ font-size:44px; }
   #view-planner .day-row{ grid-template-columns:72px minmax(0, 1fr) auto; }
   #view-planner .day-main{ padding-left:12px; }
   #view-planner .shortlist-panel{ width:100%; border-left:0; border-top:2px solid var(--color-divider); }
+}
+/* The phone's Planner (Stage 6; the mockup's phone Planner): the title, then the shortlist, then the days, and the shopping list a bar
+   held at the foot of the screen. The shortlist sat under the fortnight, two screens down, though a dish goes from it onto a day; the
+   days' column steps aside (display:contents) so that its title can go above the shortlist and its days below. The shortlist is a row
+   of chips under a label: each idea's name and its ×, then the jot box and INSPIRE ME. */
+@media (max-width: 860px){
+  #view-planner .planner-wrap{ display:flex; flex-direction:column; padding:0 16px; }
+  /* Room under the last day for the shopping bar, which is 60px tall: 32px twice. */
+  #view-planner .planner-wrap::after{ content:''; flex:none; height:64px; }
+  #view-planner .planner-days{ display:contents; }
+  #view-planner .planner-head{ order:-3; padding-top:16px; }
+  #view-planner .shortlist-panel{
+    order:-2; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:8px; width:100%; margin:8px 0; padding:8px 0 0;
+    border:0; border-top:2px solid var(--color-text);
+  }
+  #view-planner .shortlist-head{ order:-2; flex:1 1 100%; padding:0; }
+  #view-planner .sl-head-title{ font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+  #view-planner .shortlist-caption{ display:none; }
+  #view-planner .shortlist-list{ order:-1; flex:1 1 100%; display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; border:0; }
+  #view-planner .shortlist-list:empty{ display:none; }
+  #view-planner .sl-item,
+  #view-planner .sl-item.selected{
+    display:flex; flex:none; flex-direction:row; align-items:center; gap:0; max-width:100%; min-height:44px; padding:0 0 0 12px;
+    border:1px solid var(--km-rule); border-style:solid;
+  }
+  #view-planner .sl-item::before,
+  #view-planner .sl-sub{ display:none; }
+  #view-planner .sl-title{ font-size:13px; font-weight:600; letter-spacing:.06em; line-height:1.2; }
+  #view-planner .sl-remove{ align-self:stretch; width:44px; margin:0; font-size:16px; }
+  #view-planner .sl-item.selected{ border-color:var(--color-text); box-shadow:inset 4px 0 0 var(--color-accent); }
+  #view-planner .sl-empty{ flex:1 1 100%; padding:0; font-size:13px; }
+  #view-planner .shortlist-input{ flex:1 1 160px; min-width:0; height:44px; margin:0; }
+  #view-planner .inspire-open{ flex:none; width:auto; min-height:44px; margin:0; }
+  #view-planner .shopping-preview{
+    position:fixed; left:0; right:0; bottom:0; z-index:5; flex-direction:row; align-items:center; gap:12px; margin:0;
+    padding:8px 8px 8px 16px; border:0; background:var(--color-text); color:var(--color-bg);
+  }
+  #view-planner .shopping-preview .side-label{ display:none; }
+  #view-planner .shopping-preview-text{ flex:1 1 auto; min-width:0; font-size:15px; font-weight:600; line-height:1.3; letter-spacing:0; }
+  #view-planner #viewShoppingLink{ flex:none; margin:0; }
+}
+
+/* SHOW N EMPTY DAYS: a phone's fold for a later week with nothing planned (renderPlannerDays). A wider screen shows the days. */
+#view-planner .week-unfold{ display:none; }
+@media (max-width: 860px){
+  #view-planner .day-row.in-folded-week{ display:none; }
+  #view-planner .week-unfold{
+    display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:0 12px; border:0; border-bottom:1px solid var(--color-divider);
+    background:none; color:var(--color-text); font-size:13px; font-weight:600; letter-spacing:.06em; text-align:left; cursor:pointer;
+  }
+  #view-planner .week-unfold:hover{ background:var(--km-ink-5); }
 }
 
 /* ============================== THE SHOPPING LIST ==============================
@@ -1227,7 +1382,9 @@ ul.swap-list li:last-child{ border-bottom:0; }
 /* The title wraps its own words rather than push › onto a line of its own (it did upright, where the calendar is 482px wide and a 56px
    "September 2026" is wider than the room beside the two squares: they stacked). A wrapping row breaks lines before it shrinks anything,
    so the cap is what is left beside the squares: 40 + 40 of them, 2 x 12 of gap and 2 x 8 of the title's own margin. */
-.history-head h1{ flex:0 1 auto; min-width:0; max-width:calc(100% - 120px); margin:0 8px; text-align:left; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+/* The page title is the menu's word; the month is the calendar's heading (h2, 28px) between ‹ and ›. */
+.history-title{ margin:0 0 16px; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+.history-head h2{ flex:0 1 auto; min-width:0; max-width:calc(100% - 120px); margin:0 8px; text-align:left; font-size:28px; font-weight:800; line-height:1.05; letter-spacing:-0.01em; }
 .history-head .backlink{
   position:relative; display:flex; align-items:center; justify-content:center; width:40px; height:40px; min-height:0; padding:0;
   border:2px solid var(--color-divider); background:none; color:var(--color-text); font-size:0;
@@ -1242,11 +1399,9 @@ ul.swap-list li:last-child{ border-bottom:0; }
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='square'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 #historyNextMonth::after{ transform:scaleX(-1); }
-/* Held upright (tablet review F4) the rail leaves the calendar 482px: a month at 40px, in the width left once the side padding is 20px, is on one
-   line beside both squares for every month in the tablet's own font (measured, Archivo 800). A wider fallback font wraps it instead. */
+/* Held upright (tablet review F4) the rail leaves the calendar 482px, so its side padding is 24px, not 32. */
 @media (min-width: 861px) and (max-width: 1100px){
   .history-calendar{ padding-left:24px; padding-right:24px; }
-  .history-head h1{ font-size:44px; }
 }
 
 .history-weekday-labels{ gap:2px; margin-bottom:8px; text-align:left; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
@@ -1322,8 +1477,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 
 @media (max-width: 860px){
   .history-calendar{ padding:16px; }
-  /* 30px keeps ‹ and › beside the longest month ("September 2026") at 412px. */
-  .history-head h1{ font-size:32px; }
+  .history-title{ font-size:44px; }
   .history-grid{ grid-auto-rows:minmax(64px, auto); }
   .history-day,
   .history-day.has-entries,

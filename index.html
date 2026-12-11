@@ -582,9 +582,6 @@
   .planner-days{ flex:1; min-width:0; display:flex; flex-direction:column; overflow-y:auto; padding:24px 32px 32px; }
   .planner-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:4px; }
   .planner-head h1{ font-size:28px; font-weight:800; }
-  .planner-rolls{
-    font-size:14px; letter-spacing:.04em; color:var(--km-ink-70); font-weight:600;
-  }
   .week-label{
     margin:24px 0 4px; font-size:14px;
     letter-spacing:.04em; color:var(--km-ink-70); text-transform:uppercase; font-weight:600;
@@ -810,10 +807,6 @@
   /* Meal groups — a visual tie between recipes on the same day meant to be
      cooked concurrently, distinct from just being assigned to the same
      day (see the 14 Aug scoping note: grouping only, no timeline view). */
-  .group-tie{
-    flex:none; width:3px; align-self:stretch; border-radius:0;
-    background:var(--color-text); margin-right:4px;
-  }
   /* The GROUPED bar is three separate controls since the reminder per meal (docs/PLAN-CALENDAR-PUSH.md §12.5): the view
      area, which takes the room, a meal's REMIND ME when the day has more than one meal, and UNGROUP. A button cannot hold
      another button. The view area and UNGROUP are as tall as the bar, so each is a tap of the bar's height. */
@@ -824,7 +817,6 @@
     width:100%; font-weight:600;
   }
   .group-badge:hover{ background:var(--km-ink-10); }
-  .group-badge .group-tie{ background:var(--color-text); width:3px; height:14px; margin:0; }
   .group-badge-view{
     flex:1 1 160px; min-width:0; align-self:stretch; display:flex; align-items:center; gap:8px;
     background:none; border:none; padding:0; font:inherit; letter-spacing:inherit; color:inherit; text-align:left; cursor:pointer;
@@ -1716,7 +1708,8 @@
     <button type="submit" id="loginSubmit">Sign in</button>
   </form>
 </div>
-<div class="app">
+<!-- data-view from the start: the house rules read it (NEW RECIPE is the red fill on Recipes alone), and showView sets it only on a change of screen. -->
+<div class="app" data-view="recipes">
   <nav class="sidebar">
     <!-- The rail the sidebar folds to on the Planner and while cooking, and the name, square and hide button in its brand
          row. The rail opens the menu as .sidebar-peek. -->
@@ -1727,8 +1720,8 @@
     </button>
     <div class="brand"><span class="brand-square" aria-hidden="true"></span><span class="brand-mod off-by-default">Recipe Wrangler</span><button class="nav-hide-btn off-by-default" id="navHideBtn" aria-label="Hide the menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></div>
     <button class="navlink active" data-view="recipes">RECIPES</button>
-    <button class="navlink" data-view="planner">PLANNER</button>
-    <button class="navlink" data-view="shortlist" id="navShortlist">SHORTLIST</button>
+    <!-- The shortlist is part of the Planner, so it has no row of its own: its count is PLANNER's (Stage 6). -->
+    <button class="navlink" data-view="planner" id="navPlanner">PLANNER</button>
     <button class="navlink" data-view="shopping" id="navShopping">SHOPPING</button>
     <button class="navlink" data-view="history">HISTORY</button>
     <button class="navlink" data-view="settings">SETTINGS</button>
@@ -1810,10 +1803,14 @@
     <section id="view-viewer" class="view">
       <div class="viewer-head">
         <button class="backlink" id="backToRecipes">← ALL RECIPES</button>
+        <!-- The title heads the page, its details beneath, then one row of what can be done with it (docs/PLAN-MODERNIST-ONLY.md, Stage 6).
+             The flow keeps a title of its own for the printout and EXPORT PNG; on screen this one stands in for it. -->
+        <div class="viewer-title"><h1 id="viewerTitle"></h1><span class="viewer-ticked" id="viewerTicked"></span></div>
         <div class="viewer-meta" id="viewerMeta"></div>
         <div class="viewer-provenance" id="viewerProvenance"></div>
         <div class="viewer-serve-with" id="viewerServeWith" hidden></div>
         <div class="viewer-serve-with" id="viewerOftenWith" hidden></div>
+        <div class="viewer-actions">
         <label class="toggle-switch" title="Cooking mode: keeps the screen on, hides what you don't need while cooking and pins the header">
           <input type="checkbox" class="keep-awake-toggle">
           <span class="toggle-track"><span class="toggle-thumb"></span></span>
@@ -1821,16 +1818,20 @@
         </label>
         <button class="btn" id="favouriteBtn" data-ours-only>☆ FAVOURITE</button>
         <button class="btn" id="shortlistBtn" data-ours-only>+ SHORTLIST</button>
-        <button class="btn" id="viewerShoppingBtn" data-ours-only>SHOPPING LIST</button>
-        <button class="btn" id="editRecipeBtn" data-ours-only>EDIT</button>
         <button class="btn primary" id="addToOursBtn" data-theirs-only>ADD TO OUR RECIPES</button>
+        <!-- RESET TICKS stays out of MORE: cooking mode keeps it, and hides what MORE holds. -->
         <button class="btn" id="resetTicksBtn">RESET TICKS</button>
         <button class="btn cook-timeline-btn" data-cook-timeline>SHOW TIMELINE</button>
-        <button class="btn" id="exportPngBtn">EXPORT PNG</button>
-        <button class="btn" id="printBtn">PRINT / A4 PDF</button>
-        <button class="btn danger" id="deleteBtn" data-ours-only>DELETE</button>
-      </div>
-      <p class="viewer-theirs-note" id="viewerTheirsNote" data-theirs-only></p>
+        <div class="more-wrap">
+          <button class="btn more-btn" id="viewerMoreBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="viewerMoreMenu">MORE <span aria-hidden="true">▾</span></button>
+          <div class="more-menu" id="viewerMoreMenu" role="menu" aria-label="More for this recipe" hidden>
+            <button class="more-item" role="menuitem" id="viewerShoppingBtn" data-ours-only>SHOPPING LIST</button>
+            <button class="more-item" role="menuitem" id="editRecipeBtn" data-ours-only>EDIT</button>
+            <button class="more-item" role="menuitem" id="exportPngBtn">EXPORT PNG</button>
+            <button class="more-item" role="menuitem" id="printBtn">PRINT / A4 PDF</button>
+            <button class="more-item danger" role="menuitem" id="deleteBtn" data-ours-only>DELETE</button>
+          </div>
+        </div>
       <div class="viewer-scale-row">
         <span class="scale-label">COOK FOR</span>
         <button class="scale-btn" data-viewer-serves="2">2</button>
@@ -1842,6 +1843,9 @@
         <button class="scale-btn" id="viewerServesResetBtn">RESET</button>
         <span class="scale-note">Adjusts this view only — nothing is saved. Resets next time you open this recipe.</span>
       </div>
+        </div>
+      </div>
+      <p class="viewer-theirs-note" id="viewerTheirsNote" data-theirs-only></p>
       <div id="viewerEquipmentWarning" class="equipment-warning" style="display:none;"></div>
       <div class="keep-awake-status" style="display:none;"></div>
       <div class="viewer-body"><div id="flowMount"></div><section class="cooking-notes" id="cookingNotes" aria-label="Cooking notes" data-ours-only></section></div>
@@ -1876,8 +1880,9 @@
       <div class="planner-wrap">
         <div class="planner-days">
           <div class="planner-head">
-            <h1>Next Fourteen Days</h1>
-            <div class="planner-tools"><button class="planner-past" id="plannerPastBtn" type="button" aria-expanded="false">PREVIOUS 3 DAYS</button><div class="planner-rolls">ROLLS FORWARD DAILY</div></div>
+            <!-- The page's title is the menu's word (docs/PLAN-MODERNIST-ONLY.md, Stage 6); what the fortnight is goes on the line beneath. -->
+            <div class="planner-title"><h1>Planner</h1><p class="planner-sub" id="plannerSub"></p></div>
+            <div class="planner-tools"><button class="planner-past" id="plannerPastBtn" type="button" aria-expanded="false">PREVIOUS 3 DAYS</button></div>
           </div>
           <!-- INSPIRE ME's panel (its button is in the shortlist's column): suggestions by protein, how lately cooked and effort. Closed until asked for. -->
           <div id="inspirePanel" class="inspire-panel" role="region" aria-label="Inspire me" hidden></div>
@@ -1917,7 +1922,7 @@
       <div class="shop-wrap">
         <div class="shop-head">
           <div>
-            <h1>Shopping List</h1>
+            <h1>Shopping</h1>
             <div class="shop-meta" id="shopMeta"></div>
           </div>
           <div class="shop-head-right">
@@ -1949,9 +1954,11 @@
     <section id="view-history" class="view">
       <div class="history-wrap">
         <div class="history-calendar">
+          <!-- The page's title is the menu's word; the month is the heading of the calendar beneath it (Stage 6). -->
+          <h1 class="history-title">History</h1>
           <div class="history-head">
             <button class="backlink" id="historyPrevMonth" aria-label="Previous month">←</button>
-            <h1 id="historyMonthLabel">Month</h1>
+            <h2 id="historyMonthLabel">Month</h2>
             <button class="backlink" id="historyNextMonth" aria-label="Next month">→</button>
             <button class="btn" id="historyTodayBtn">TODAY</button>
             <button class="btn" id="historyAddEntryBtn">+ ENTRY</button>
@@ -2535,7 +2542,7 @@
   <div id="sourcePhotoBody"></div>
 </div>
 
-<script src="core.js?v=2026-12-10.1"></script>
+<script src="core.js?v=2026-12-11.1"></script>
 <script>
 /* The core this page was built for (see the header of core.js). A device
    can briefly hold one file new and the other old after a deploy, because
@@ -2543,7 +2550,7 @@
    have loaded at all on a flaky connection. Either way the page says so and
    offers a reload, rather than run on a mismatched pair. Bump this and
    KITCHEN_CORE_VERSION together; test/core.test.js fails if they differ. */
-const EXPECTED_CORE_VERSION = '2026-12-10.1';
+const EXPECTED_CORE_VERSION = '2026-12-11.1';
 /* The app's own version (issue #91, 11 Oct 2026): the first entry of changelog.json, which says in plain words what
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
@@ -3423,6 +3430,8 @@ function showTickedCount(container){
   if(!el) return;
   const cells = container.querySelectorAll('.ing-cell, .box-cell');
   el.textContent = `${container.querySelectorAll('.ing-cell.done, .box-cell.done').length} / ${cells.length} TICKED`;
+  /* The viewer's head says it beside the title it shows in the flow's place (Stage 6). */
+  if(container.id === 'flowMount') document.getElementById('viewerTicked').textContent = el.textContent;
 }
 
 /* PREPARATION (#88, 13 Oct 2026, docs/PLAN-PREP-STEPS.md): whether this device draws "leeks, thinly sliced" as a step of
@@ -6010,6 +6019,7 @@ const state = {
   view: 'recipes',
   addOpenDate: null,           // Modernist only: the planned day whose + ADD is open as A RECIPE / OTHER. This tab only, never stored.
   plannerPast: 0,              // days of the Planner's EARLIER band shown (#223); 0 is closed. This tab only, never stored.
+  openWeeks: new Set(),        // a phone's empty weeks opened with SHOW N EMPTY DAYS, by their first day. This tab only, never stored.
   inspire: null,               // INSPIRE ME's choices and what it is showing (inspireState()). This tab only, never stored.
   text: '',
   course: [],
@@ -6169,13 +6179,9 @@ document.getElementById('navHideBtn').addEventListener('click', ()=>{
   document.getElementById('navRailBtn').focus();
 });
 document.querySelectorAll('.navlink[data-view]').forEach(btn=>{
-  /* Shortlist lives inside the Planner screen (per the mockup), not a screen of its own. */
-  const target = btn.dataset.view === 'shortlist' ? 'planner' : btn.dataset.view;
   btn.addEventListener('click', ()=>{
-    /* The shortlist panel can be collapsed; asking for SHORTLIST opens it again. */
-    if(btn.dataset.view === 'shortlist') setShortlistCollapsed(false);
     if(btn.dataset.view === 'shopping') state.shoppingRecipe = null; // SHOPPING in the sidebar is always the week
-    showView(target);
+    showView(btn.dataset.view);
   });
 });
 
@@ -6192,12 +6198,16 @@ document.getElementById('shortlistCollapseBtn').addEventListener('click', ()=>{ 
 document.getElementById('shortlistRailBtn').addEventListener('click', ()=>{ setShortlistCollapsed(false); document.getElementById('shortlistCollapseBtn').focus(); });
 
 /* The count is in spans of its own so the stylesheet can set it at the right of the row without its " · ". The text read
-   aloud is still "SHORTLIST · 3". */
-function setNavCount(id, label, n){
-  document.getElementById(id).innerHTML = n ? `${label}<span class="nav-sep"> · </span><span class="nav-count">${n}</span>` : label;
+   aloud is "SHOPPING · 5"; where the count is not of the screen's own things, the row says what it counts. */
+function setNavCount(id, label, n, says){
+  const el = document.getElementById(id);
+  el.innerHTML = n ? `${label}<span class="nav-sep"> · </span><span class="nav-count">${n}</span>` : label;
+  if(says && n) el.setAttribute('aria-label', says); else el.removeAttribute('aria-label');
 }
 function updateSidebarCounts(){
-  setNavCount('navShortlist', 'SHORTLIST', loadShortlist().length);
+  /* PLANNER carries the shortlist's count: the shortlist is the Planner's own column, and SHORTLIST left the menu (Stage 6). */
+  const ideas = loadShortlist().length;
+  setNavCount('navPlanner', 'PLANNER', ideas, `PLANNER, ${ideas} ${ideas === 1 ? 'idea' : 'ideas'} on the shortlist`);
 
   const thisWeek = groupDaysByWeek(dayList())[0] || [];
   /* With the extras (#241), which are on every week's list. Counted here, not in buildShoppingList, which is the recipes' list. */
@@ -7061,11 +7071,56 @@ function renderOftenWith(recipe){
   el.innerHTML = list.length ? 'OFTEN WITH: ' + list.map(r=> `<button type="button" class="serve-with-link" data-often-with="${escapeHtml(r.id)}">${escapeHtml(r.title)} →</button>`).join(' · ') : '';
   el.querySelectorAll('[data-often-with]').forEach(b=> b.addEventListener('click', ()=> openRecipe(b.dataset.oftenWith, state.viewerReturnTo)));
 }
+/* MORE (Stage 6; the mockup's viewer): the recipe's less-used actions in a menu under one button. It opens below the button; the
+   arrow keys move through it, Home and End go to its ends, Esc closes it and gives focus back to MORE, and so does choosing an item or
+   a tap anywhere else. What an item does is its own listener's: the menu only opens and closes. */
+function viewerMoreItems(){
+  return [...document.querySelectorAll('#viewerMoreMenu .more-item')].filter(b=> b.offsetParent !== null);
+}
+function openViewerMore(){
+  const menu = document.getElementById('viewerMoreMenu');
+  menu.hidden = false;
+  document.getElementById('viewerMoreBtn').setAttribute('aria-expanded', 'true');
+  const first = viewerMoreItems()[0];
+  if(first) first.focus();
+}
+function closeViewerMore(refocus){
+  const menu = document.getElementById('viewerMoreMenu');
+  if(!menu || menu.hidden) return;
+  menu.hidden = true;
+  const btn = document.getElementById('viewerMoreBtn');
+  btn.setAttribute('aria-expanded', 'false');
+  if(refocus) btn.focus();
+}
+document.getElementById('viewerMoreBtn').addEventListener('click', ()=>{
+  if(document.getElementById('viewerMoreMenu').hidden) openViewerMore(); else closeViewerMore(true);
+});
+document.getElementById('viewerMoreMenu').addEventListener('keydown', e=>{
+  const items = viewerMoreItems(), i = items.indexOf(document.activeElement);
+  const go = n=>{ e.preventDefault(); if(items.length) items[(n + items.length) % items.length].focus(); };
+  if(e.key === 'ArrowDown') go(i + 1);
+  else if(e.key === 'ArrowUp') go(i - 1);
+  else if(e.key === 'Home') go(0);
+  else if(e.key === 'End') go(items.length - 1);
+  else if(e.key === 'Escape'){ e.preventDefault(); closeViewerMore(true); }
+  else if(e.key === 'Tab') closeViewerMore(false);
+});
+/* An item's own listener runs first (it is on the button); then the menu closes. Focus goes back to MORE unless the item moved it on. */
+document.getElementById('viewerMoreMenu').addEventListener('click', e=>{
+  if(!e.target.closest('.more-item')) return;
+  setTimeout(()=>{ const at = document.activeElement; closeViewerMore(!at || at === document.body || !!at.closest('#viewerMoreMenu')); }, 0);
+});
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.more-wrap')) closeViewerMore(false);
+});
+
 function renderViewer(){
   const recipe = viewerRecipe();
   const mount = document.getElementById('flowMount');
   const meta = document.getElementById('viewerMeta');
   if(!recipe){ showView('recipes'); renderHome(); return; }
+  document.getElementById('viewerTitle').textContent = recipe.title || '';
+  closeViewerMore(false);
   /* One of another household's recipes is read and cooked from, never changed: what would write to our library
      (FAVOURITE, SHORTLIST, EDIT, DELETE, the cooking notes) is hidden by this class, and ADD TO OUR RECIPES shown. */
   const theirs = state.viewerShared;
@@ -7405,6 +7460,10 @@ document.getElementById('viewerShoppingBtn').addEventListener('click', ()=>{
   showView('shopping');
 });
 
+/* Enter in the box is GO, which the head shows only while the box has a number in it (Stage 6). */
+document.getElementById('viewerServesCustom').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('viewerServesCustomBtn').click(); }
+});
 document.getElementById('viewerServesResetBtn').addEventListener('click', ()=>{
   state.viewerServes = null;
   document.getElementById('viewerServesCustom').value = '';
@@ -8274,7 +8333,10 @@ function pastBandHtml(plan, recipes, adHocByDay){
 }
 document.getElementById('plannerPastBtn').addEventListener('click', ()=>{ state.plannerPast = PAST_STEP; renderPlanner(); });
 function renderPlannerDays(){
-  const buckets = groupDaysByWeek(dayList());
+  const days = dayList();
+  const buckets = groupDaysByWeek(days);
+  const sub = document.getElementById('plannerSub');
+  if(sub && days.length) sub.textContent = `Today and the next ${days.length - 1} days, ${ukDate(days[0])} to ${ukDate(days[days.length - 1])}. Rolls forward each morning.`;
   const plan = loadPlan();
   const recipes = loadRecipes();
   const todayIso = todayStr();
@@ -8295,6 +8357,14 @@ function renderPlannerDays(){
     const weekTodo = calOn ? bucketDays.map(isoLocal).filter(d=>{ const e = plan[d]; return e && !e.blank && planRecipeIds(e).length && !e.calendar; }) : [];
     html += `<div class="week-label${weekTodo.length ? ' has-cal' : ''}">${label}${weekTodo.length
       ? `<button class="week-cal" data-action="calWeek" data-dates="${weekTodo.join(',')}" title="Put every planned day of this week in the calendar">ADD THE WEEK</button>` : ''}</div>`;
+    /* A later week with nothing on any of its days folds to one row on a phone, SHOW N EMPTY DAYS (Stage 6; the mockup's phone Planner):
+       seven rows of CHOOSE A RECIPE were most of the screen. Not this week, which holds today; not while a shortlisted dish or INSPIRE ME's
+       week is waiting to be put on a day. The rows are drawn all the same, and only a phone's stylesheet hides them, so the tablet is as it was. */
+    const firstIso = bucketDays.length ? isoLocal(bucketDays[0]) : '';
+    const weekEmpty = i > 0 && bucketDays.length && !state.selectedShortlistId && !(inspireState().open && inspireState().weekOn)
+      && bucketDays.every(d=>{ const iso = isoLocal(d), e = plan[iso]; return !(e && (e.blank || planRecipeIds(e).length)) && !(adHocByDay.get(iso) || []).length; });
+    const folded = weekEmpty && !state.openWeeks.has(firstIso);
+    if(folded) html += `<button class="week-unfold" data-action="unfoldWeek" data-week="${firstIso}" aria-expanded="false">SHOW ${bucketDays.length} EMPTY DAY${bucketDays.length === 1 ? '' : 'S'} <span aria-hidden="true">▾</span></button>`;
     bucketDays.forEach(d=>{
       const iso = isoLocal(d);
       const isToday = iso === todayIso;
@@ -8349,7 +8419,7 @@ function renderPlannerDays(){
           return `<button class="day-cal-btn day-ico day-bell meal-remind${on ? ' on' : ''}" data-action="calMealRemind" ${attrs} aria-pressed="${on ? 'true' : 'false'}" title="${on ? `Reminds you about this meal at ${formatRemindAt(remindAtNow())} the evening before. Tap to stop` : `No reminder for this meal. Tap to be reminded at ${formatRemindAt(remindAtNow())} the evening before`}">${on ? ICON_BELL : ICON_BELL_OFF}<span class="ico-words">${on ? '✓ ' : ''}REMIND ME ${formatRemindAt(remindAtNow())}</span></button>`;
         };
 
-        const rows = items.map(({idx, serves, premade, cookAhead, recipe})=>{
+        const rowHtml = items.map(({idx, serves, premade, cookAhead, recipe})=>{
           if(!recipe){
             return `<div class="day-recipe-row">
               <span class="day-away">Recipe removed</span>
@@ -8370,7 +8440,6 @@ function renderPlannerDays(){
           }
 
           return `<div class="day-recipe-row">
-            ${group ? `<span class="group-tie" title="Cooking together as a group"></span>` : ''}
             ${!bells || group ? '' : perMeal ? mealPill({ indexes: [idx] }, `data-idx="${idx}"`) : (entry.calendar && idx === firstDish ? dayBell : bellSlot)}
             <button class="day-recipe-title" data-action="view" data-idx="${idx}">${escapeHtml(recipe.title||'Untitled')}</button>
             <span class="day-recipe-meta">
@@ -8382,20 +8451,32 @@ function renderPlannerDays(){
               <button class="day-recipe-remove" data-action="removeOne" data-idx="${idx}" aria-label="Remove from this day">×</button>
             </span>
           </div>${sideOfferHtml(iso, recipe, ids, idx)}${oftenOfferHtml(iso, recipe, ids, idx)}`;
-        }).join('');
+        });
 
-        const groupBadges = !isGroupingThisDay && dayGroups.length
-          ? dayGroups.map(g=>{
-              const names = g.recipeIds.map(id=>{ const r = recipes.find(x=>x.id===id); return r ? r.title : 'Recipe removed'; });
-              /* A bar of three separate controls (§12.5): a button cannot hold the REMIND ME that a group's one reminder needs. */
-              const meal = perMeal ? dayMeals.find(m=> m.groupId === g.id) : null;
-              return `<div class="group-badge">
-                <button class="group-badge-view" data-action="viewGroup" data-group-id="${escapeHtml(g.id)}" title="View these recipes together"><span class="group-tie"></span>GROUPED: ${escapeHtml(names.join(' + '))}</button>
+        /* Dishes cooked together sit in one ruled box headed COOKED TOGETHER, with UNGROUP on its bar (docs/PLAN-MODERNIST-ONLY.md,
+           Stage 6): until then a grey GROUPED bar named them, and a 4px bar beside each dish tied them to it. The box stands where
+           the group's first dish stood, so the day's order is kept. The bar's words name the dishes for a screen reader. */
+        const groupBar = g=>{
+          const names = g.recipeIds.map(id=>{ const r = recipes.find(x=>x.id===id); return r ? r.title : 'Recipe removed'; });
+          /* A bar of three separate controls (§12.5): a button cannot hold the REMIND ME that a group's one reminder needs. */
+          const meal = perMeal ? dayMeals.find(m=> m.groupId === g.id) : null;
+          return `<div class="group-badge">
+                <button class="group-badge-view" data-action="viewGroup" data-group-id="${escapeHtml(g.id)}" title="View these recipes together" aria-label="Cooked together: ${escapeHtml(names.join(' and '))}. View them together">COOKED TOGETHER</button>
                 ${meal ? mealPill(meal, `data-group-id="${escapeHtml(g.id)}"`) : (bells && entry.calendar && g.id === firstGroupId ? dayBell : '')}
                 <button class="group-ungroup" data-action="ungroup" data-group-id="${escapeHtml(g.id)}">UNGROUP</button>
               </div>`;
-            }).join('')
-          : '';
+        };
+        const rowGroup = items.map(it=> isGroupingThisDay || !it.recipe ? null : (dayGroups.find(g=> g.recipeIds.includes(it.recipe.id)) || null));
+        const placed = new Set();
+        const rows = rowHtml.map((h, i)=>{
+          const g = rowGroup[i];
+          if(!g) return h;
+          if(placed.has(g.id)) return '';
+          placed.add(g.id);
+          return `<div class="group-box" data-group-id="${escapeHtml(g.id)}">${groupBar(g)}${rowHtml.filter((_, j)=> rowGroup[j] === g).join('')}</div>`;
+        }).join('');
+        /* A group none of whose dishes is on the day any more still shows its bar, so it can be ungrouped. */
+        const groupBadges = isGroupingThisDay ? '' : dayGroups.filter(g=> !placed.has(g.id)).map(g=> `<div class="group-box" data-group-id="${escapeHtml(g.id)}">${groupBar(g)}</div>`).join('');
 
         const groupControls = isGroupingThisDay
           ? `<div class="group-pick-controls">
@@ -8436,7 +8517,7 @@ function renderPlannerDays(){
         inner = inner.replace(/<div class="day-main[^"]*">/, box => `${box}<div class="day-undo" role="status"><span>Removed ${escapeHtml(plannerUndo.label)}</span><button data-action="undoRemove">UNDO</button></div>`);
       }
 
-      html += `<div class="day-row${isToday?' today':''}${(state.selectedShortlistId && state.groupingDate!==iso)?' assignable':''}" data-date="${iso}">
+      html += `<div class="day-row${isToday?' today':''}${folded ? ' in-folded-week' : ''}${(state.selectedShortlistId && state.groupingDate!==iso)?' assignable':''}" data-date="${iso}">
         <div class="day-num"><span class="day-dow">${d.toLocaleDateString(undefined,{weekday:'short'}).toUpperCase()}</span><span class="day-date">${d.getDate()}</span>${isToday?'<span class="today-tag">TODAY</span>':''}${dayCal}</div>
         ${inner}
       </div>`;
@@ -8659,6 +8740,15 @@ function initPlannerListeners(){
       const n = addWeekToCalendar((weekBtn.dataset.dates || '').split(',').filter(Boolean));
       renderPlanner();
       showToast(n ? `Added ${n} day${n === 1 ? '' : 's'} to the calendar` : 'Every planned day this week is already in the calendar');
+      return;
+    }
+    const unfold = e.target.closest('[data-action="unfoldWeek"]');
+    if(unfold){
+      state.openWeeks.add(unfold.dataset.week);
+      renderPlanner();
+      /* The button has gone: focus goes to the week's first day, where the button was, not back to the top of the page. */
+      const first = document.querySelector(`#dayList .day-row[data-date="${unfold.dataset.week}"] .day-choose`);
+      if(first) first.focus();
       return;
     }
     const pastBtn = e.target.closest('[data-action="morePast"], [data-action="hidePast"]');
