@@ -6164,8 +6164,13 @@ function askConfirm(text, opts){
 (function overlayLayer(){
   const app = document.querySelector('.app');
   const list = ()=> [...document.querySelectorAll('.modal-overlay, .filter-sheet')];
-  const isOpen = o=> o.classList.contains('filter-sheet') ? !o.hidden : o.classList.contains('open');
+  /* Open is the class, for the sheet too: it stays unhidden while it slides out, and counting that as open made the page inert again
+     under a sheet that had closed and sent the focus to the body. */
+  const isOpen = o=> o.classList.contains('open');
   const openers = new Map();
+  /* What had the focus before an overlay took it: an overlay that focuses itself as it opens does so before this layer hears of it. */
+  let lastOutside = null;
+  document.addEventListener('focusin', e=>{ if(!list().some(o=> o.contains(e.target))) lastOutside = e.target; });
   const closer = o=> o._close || (()=>{
     const c = o.querySelector('#filterSheetClose, .modal-close, [data-overlay-close], .mini-actions .link-btn, [id$="Cancel"], [id$="CancelBtn"], [id$="CloseBtn"]');
     if(c) c.click();
@@ -6173,7 +6178,7 @@ function askConfirm(text, opts){
   const sync = o=>{
     if(isOpen(o)){
       if(!openers.has(o)){
-        openers.set(o, document.activeElement);
+        openers.set(o, o.contains(document.activeElement) ? lastOutside : document.activeElement);
         requestAnimationFrame(()=>{
           if(!isOpen(o) || o.contains(document.activeElement)) return;
           const f = o.querySelector('[autofocus], input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])');
@@ -6193,8 +6198,8 @@ function askConfirm(text, opts){
     watch.observe(o, { attributes: true, attributeFilter: ['class', 'hidden'] });
     o.addEventListener('click', e=>{ if(e.target === o && isOpen(o)) closer(o)(); });
   });
-  /* Last of the page's listeners, so an overlay that already answers Esc itself has closed by now and is left alone. */
-  document.addEventListener('keydown', e=>{
+  /* On window, so it runs after every listener on the document: an overlay that already answers Esc itself has closed by now and is left alone. */
+  window.addEventListener('keydown', e=>{
     if(e.key !== 'Escape' || e.defaultPrevented) return;
     const top = list().filter(isOpen).pop();
     if(top){ e.preventDefault(); closer(top)(); }
@@ -12927,6 +12932,8 @@ document.addEventListener('keydown', e=>{
   if(filterSheet.open){ closeFilterSheet(); return; }
   if(document.getElementById('addModalOverlay').classList.contains('open')){ closeAddModal(); return; }
   if(document.getElementById('bulkOverlay').classList.contains('open')){ closeBulk(); return; }
+  /* Any other dialog is the overlay layer's to close (Stage 7): Esc there must not also leave the recipe or stop choosing for a day. */
+  if(document.querySelector('.modal-overlay.open')) return;
   if(state.view === 'viewer'){ backFromViewer(); return; }
   if(state.pickingForDate){ state.pickingForDate = null; renderHome(); return; }
   if(state.selectedShortlistId){ state.selectedShortlistId = null; renderPlanner(); }
