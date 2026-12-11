@@ -170,21 +170,36 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
 }
 
 /* ---- Tap targets (READABILITY H, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
-   Read from the stylesheet's source, as T's and S's are. The plan's list named the viewer's buttons, but its check reached the
-   Planner's, 28 of whose 36 buttons stayed under 44px on the list alone; smoke.js measures what is on screen. */
+   Read from the stylesheets' source, as T's and S's are: the page's base layer, then styles/modernist.css, whose rule wins where
+   both set a size (so the last rule naming a selector and a property is the one that counts). The plan's list named the viewer's
+   buttons, but its check reached the Planner's, 28 of whose 36 buttons stayed under 44px on the list alone; smoke.js measures what
+   is on screen. */
 {
-  const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim().replace(/\s+/g, ' ')), body: m[2] }));
-  const px = (r, prop) => { const m = r.body.match(new RegExp('(?:^|[;\\s])' + prop + '\\s*:\\s*([\\d.]+)px')); return m ? +m[1] : 0; };
-  const has = (sel, prop, min) => rules.some(r => r.sels.includes(sel) && px(r, prop) >= min);
+  const css = (pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')) + '\n' + fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8'))
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  /* A selector list is split on its own commas, and :is(a, b) is read as its members, as the house style writes several. */
+  const splitTop = x => { const out = []; let d = 0, cur = ''; for (const ch of x) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } return out.concat(cur); };
+  const expand = sel => { const m = sel.match(/^(.*?):is\(([^()]*)\)(.*)$/); return m ? m[2].split(',').flatMap(x => expand(m[1] + x.trim() + m[3])) : [sel]; };
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: splitTop(m[1]).flatMap(x => expand(x.trim().replace(/\s+/g, ' '))), body: m[2] }));
+  const px = (r, prop) => { const m = r.body.match(new RegExp('(?:^|[;\\s])' + prop + '\\s*:\\s*(-?[\\d.]+)(?:px)?\\s*(?:;|$)')); return m ? +m[1] : null; };
+  /* A rule for the selector itself, or for it inside a screen (#view-planner .day-recipe-premade), which wins where it reaches. */
+  const names = (r, sel) => r.sels.some(x => x === sel || x.endsWith(' ' + sel));
+  const val = (sel, prop) => { let v = null; for (const r of rules) if (names(r, sel) && px(r, prop) !== null) v = px(r, prop); return v; };
+  const has = (sel, prop, min) => (val(sel, prop) || 0) >= min;
   /* A new button in the viewer, the Planner or the sidebar belongs on this list, and on the one in the stylesheet's TAP TARGETS block. */
   const TALL = ['.btn', '.chip', '.scale-btn', 'select.sort', '.day-recipe-premade', '.day-recipe-cooked', '.backlink', '.toggle-switch',
     '.day-choose', '.day-recipe-title', '.day-recipe-serves', '.day-recipe-remove', '.day-side-add', '.day-side-hide', '.day-cal-btn', '.group-badge', '.group-badge-view', '.group-ungroup',
     '.sl-remove', '.saved-view', '.data-link', '.new-recipe', '.navlink', '.serve-with-link', '#viewerServesCustom',
     '.library-switch button', '.assign-banner button', '.shop-aisle-select', '.shop-merge-with', '.day-undo button'];   // the last five: tablet review F6, F9 and F10, 20 Oct 2026
   const WIDE = ['.scale-btn', '.day-recipe-remove', '.day-side-hide', '.sl-remove'];   // × and the round scale buttons were 13px and 27px wide
-  const short = TALL.filter(sel => !has(sel, 'min-height', 44)), narrow = WIDE.filter(sel => !has(sel, 'min-width', 44));
-  check('every button in the viewer, Planner and sidebar has a min-height of 44px, and the × and scale buttons a min-width of 44px',
+  /* The house style draws some of them smaller (a 34px scale button, a 28px pill) and makes up the 44px with an invisible ::before
+     past the edge, as the card's corner buttons do; smoke.js taps 21px from each one's middle to prove the reach. */
+  const reach = sel => rules.some(r => r.sels.some(x => x === sel + '::before' || x.endsWith(' ' + sel + '::before')) && /content\s*:\s*''/.test(r.body) && /position\s*:\s*absolute/.test(r.body));
+  /* Or its line and padding make the 44px, pulled back into the row by negative margins (the Planner's dish name). */
+  const padded = sel => { let pad = null; for (const r of rules) if (names(r, sel)) { const m = r.body.match(/(?:^|[;\s])padding\s*:\s*(\d+)px/); if (m) pad = +m[1]; }
+    return (val(sel, 'line-height') || 0) + 2 * (pad || 0) >= 44; };
+  const short = TALL.filter(sel => !has(sel, 'min-height', 44) && !reach(sel) && !padded(sel)), narrow = WIDE.filter(sel => !has(sel, 'min-width', 44) && !reach(sel));
+  check('every button in the viewer, Planner and sidebar is 44px tall, and the × and scale buttons 44px wide, drawn so or reached by a ::before',
         short.length === 0 && narrow.length === 0, [short.length ? 'not 44px tall: ' + short.join(', ') : '', narrow.length ? 'not 44px wide: ' + narrow.join(', ') : ''].filter(Boolean).join('; '));
 
   /* 44px circles would cover the photo, so the card's corner buttons are 36px and an invisible ::before makes up the rest (-5px from the padding box, inside a 1px border: -4px was 42px). */
@@ -193,12 +208,14 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
     rules.some(r => corner.every(sel => r.sels.includes(sel + '::before')) && /content\s*:\s*''/.test(r.body) && /position\s*:\s*absolute/.test(r.body) && /inset\s*:\s*-5px/.test(r.body));
   check('the card corner buttons are 36px with a ::before that makes their hit area 44px', cornerOk);
 
-  /* The thumb travels the track's inside less the thumb and a 2px gap each side; change one number and the others follow. */
-  const track = rules.find(r => r.sels.includes('.toggle-track')), thumb = rules.find(r => r.sels.includes('.toggle-thumb')),
-    travel = (css.match(/input:checked \+ \.toggle-track \.toggle-thumb\s*\{\s*transform\s*:\s*translateX\((\d+)px\)/) || [])[1];
-  const tw = track ? px(track, 'width') : 0, th = track ? px(track, 'height') : 0, tt = thumb ? px(thumb, 'width') : 0;
-  check('the toggle is 44px by 26px, and its thumb travels exactly the room it has',
-        tw === 44 && th === 26 && tt === 20 && +travel === tw - 2 - tt - 4, `track ${tw}x${th}, thumb ${tt}px, travel ${travel}px (should be ${tw - 2 - tt - 4})`);
+  /* The thumb travels the track's inside (its width less its two borders) less the thumb and its inset each side; change one number
+     and the others follow. */
+  const travels = [...css.matchAll(/input:checked \+ \.toggle-track \.toggle-thumb\s*\{[^}]*?transform\s*:\s*translateX\((\d+)px\)/g)], travel = travels.length ? +travels[travels.length - 1][1] : null;
+  const borders = rules.filter(r => r.sels.includes('.toggle-track') && /(?:^|[;\s])border\s*:\s*\d+px/.test(r.body)).map(r => +r.body.match(/(?:^|[;\s])border\s*:\s*(\d+)px/)[1]);
+  const tw = val('.toggle-track', 'width'), th = val('.toggle-track', 'height'), tt = val('.toggle-thumb', 'width'), inset = val('.toggle-thumb', 'left'), bw = borders.length ? borders[borders.length - 1] : 0;
+  const room = tw - 2 * bw - tt - 2 * inset;
+  check('the toggle is 44px wide, and its thumb travels exactly the room it has',
+        tw === 44 && th >= 20 && tt > 0 && travel === room, `track ${tw}x${th} with ${bw}px borders, thumb ${tt}px at ${inset}px, travel ${travel}px (should be ${room})`);
 }
 
 /* ---- The arrow on the flow table (tablet review F2, 20 Oct 2026) ----

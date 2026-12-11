@@ -217,54 +217,50 @@
   }
   .rcard{
     position:relative;
-    border:1px solid var(--color-divider); background:var(--color-bg); border-radius:0;
-    padding:12px; display:flex; flex-direction:column; gap:10px;
+    border-radius:0;
+    display:flex; flex-direction:column; 
     cursor:pointer; text-align:left; overflow:hidden;
   }
   .rcard:hover{ border-color:var(--color-accent-700); }
   .rcard-shortlist{
-    position:absolute; top:4px; right:4px; z-index:2;
-    width:36px; height:36px; border-radius:0;
-    border:1px solid var(--color-divider); background:var(--km-bg-92);
+    position:absolute; z-index:2;
+    border-radius:0;
+    
     display:flex; align-items:center; justify-content:center;
-    font-size:16px; line-height:1; color:var(--km-ink-72); cursor:pointer;
+    line-height:1; cursor:pointer;
   }
-  .rcard-shortlist:hover{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
-  .rcard-shortlist.on{ border-color:var(--color-text); color:var(--color-text); background:var(--km-ink-10); }
+  .rcard-shortlist:hover{ border-color:var(--color-accent-700); }
+  .rcard-shortlist.on{ border-color:var(--color-text); }
   .rcard-favourite{
-    position:absolute; top:4px; left:4px; z-index:2;
-    width:36px; height:36px; border-radius:0;
-    border:1px solid var(--color-divider); background:var(--km-bg-92);
+    position:absolute; z-index:2;
+    border-radius:0;
+    
     display:flex; align-items:center; justify-content:center;
-    font-size:16px; line-height:1; color:var(--km-ink-72); cursor:pointer;
+    line-height:1; cursor:pointer;
   }
-  .rcard-favourite:hover{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
-  .rcard-favourite.on{ border-color:var(--color-accent-700); color:var(--color-accent-700); background:var(--color-accent-100); }
+  .rcard-favourite:hover{ border-color:var(--color-accent-700); }
+  .rcard-favourite.on{ border-color:var(--color-accent-700); }
   .rcard-photo{
-    flex:1; min-height:0; border:1px solid var(--km-ink-20); background:var(--color-surface);
+    min-height:0; 
     display:flex; align-items:center; justify-content:center; overflow:hidden;
-    font-size:13px;
-    letter-spacing:.04em; color:var(--km-ink-70);
+    
+    
   }
-  .rcard-photo.empty{ border-style:dashed; background:none; }
   .rcard-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
   /* A picture that will not load (an upload that never landed, a web image taken down): the empty frame and a word,
      not the browser's broken-image mark. The img stays, so its address is still there to be put right. */
-  .rcard-photo.broken{ border-style:dashed; background:none; position:relative; }
+  .rcard-photo.broken{ position:relative; }
   .rcard-photo.broken img{ opacity:0; }
   .rcard-photo.broken::after{ content:"PHOTO CAN'T BE SHOWN"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
   .rcard-tags{
-    font-size:14px;
-    letter-spacing:.04em; color:var(--color-text);
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500;
+    
+    
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; 
   }
-  .rcard-tags.bread{ color:var(--color-accent-700); }
-  .rcard-tags.dessert{ color:var(--color-accent-700); }
   .rcard-title{
-    font-size:19px; line-height:1.25; font-weight:300;
+    
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
   }
-  .rcard-rule{ height:1px; background:var(--km-ink-20); }
   /* The EST. tag on a time the converter worked out from the method (18 Oct 2026). Colours and corner come from the
      shared variables, so this one rule serves both looks of the app. */
   .est-tag{
@@ -274,20 +270,20 @@
   }
   .rcard-foot{
     display:flex; justify-content:space-between; gap:10px;
-    font-size:14px;
-    letter-spacing:.04em; color:var(--km-ink-72); font-weight:500;
+    
+    
   }
 
   .grid-empty{
-    grid-column:1/-1; padding:40px 0;
-    font-size:16px; font-weight:400; color:var(--km-ink-70);
+    grid-column:1/-1; 
+    font-size:16px; font-weight:400; 
   }
   .grid-empty p{ margin-bottom:16px; }
 
   /* ============================= VIEWER ============================= */
   .viewer-head{
-    padding:22px 30px 16px; border-bottom:1px solid var(--color-divider);
-    display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+    
+    display:flex; align-items:center; flex-wrap:wrap;
   }
   .backlink{
     background:none; border:none; padding:0; cursor:pointer; color:var(--color-accent-700);
@@ -298,9 +294,9 @@
   /* PR 5: what is recorded about the recipe's source, beside the link. Viewer only, never on a card. */
   .viewer-provenance{ flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px; }
   /* SERVE WITH (#87): the sides this recipe asks for, each opening that side's recipe. */
-  .viewer-serve-with{ flex-basis:100%; font-size:14px; letter-spacing:.04em; color:var(--km-ink-72); font-weight:500; }
+  .viewer-serve-with{ flex-basis:100%; }
   .viewer-serve-with[hidden]{ display:none; }
-  .serve-with-link{ background:none; border:0; padding:2px 0; font:inherit; letter-spacing:inherit; color:var(--color-text); text-decoration:underline; cursor:pointer; }
+  .serve-with-link{ background:none; border:0; padding:2px 0; font:inherit; letter-spacing:inherit; cursor:pointer; }
   .viewer-provenance:empty{ display:none; }
   .prov-chip{ font-size:14px; letter-spacing:.04em; padding:3px 8px;
     border:1px solid var(--color-divider); border-radius:0; color:var(--km-ink-72); background:var(--color-surface); font-weight:500; }
@@ -312,81 +308,64 @@
     /* A real basis, not 0: with flex-wrap on, a zero-basis meta line gets
        crushed into a one-word-wide column when the head is full of buttons
        instead of wrapping onto a row of its own. */
-    flex:1 1 260px; min-width:200px;
-    font-size:14px;
-    letter-spacing:.04em; color:var(--km-ink-70); font-weight:500;
+    min-width:200px;
+    
+    
   }
-  .viewer-body{ flex:1; min-height:0; overflow-y:auto; padding:22px 30px 40px; }
+  .viewer-body{ flex:1; min-height:0; overflow-y:auto; }
 
   .viewer-scale-row{
-    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-    padding:10px 30px; border-bottom:1px solid var(--km-ink-20); background:var(--color-surface);
+    display:flex; align-items:center; flex-wrap:wrap;
+    
   }
   .viewer-scale-row .scale-label{
-    font-size:14px; letter-spacing:.04em;
-    color:var(--km-ink-72); margin-right:2px; flex:none; font-weight:500;
+    
+    flex:none; 
   }
   .scale-btn{
-    font-size:14px; letter-spacing:.03em;
-    padding:6px 12px; border:1px solid var(--color-divider); border-radius:0;
-    background:var(--color-bg); color:var(--km-ink-72); cursor:pointer;
+    
+    border-radius:0;
+    cursor:pointer;
   }
-  .scale-btn:hover{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
-  .scale-btn.active{ background:var(--color-accent-700); border-color:var(--color-accent-700); color:var(--km-on-accent); }
   #viewerServesCustom{
-    width:80px; padding:6px 8px; border:1px solid var(--color-divider); border-radius:0;
-    background:var(--color-bg); font-size:13px;
-  }
-  .viewer-scale-row .scale-note{
-    font-size:14px; color:var(--km-ink-72); font-style:italic; flex-basis:100%; margin-top:2px;
+    width:80px; padding:6px 8px; border-radius:0;
+    
   }
 
   .btn{
-    font-size:14px; letter-spacing:.04em;
-    padding:9px 14px; border:1px solid var(--color-divider); border-radius:0;
-    background:var(--color-bg); color:var(--km-ink-72); cursor:pointer; font-weight:500;
+    
+    border-radius:0;
+    cursor:pointer; 
   }
-  .btn:hover{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
   /* Greyed out and inert, as Shopping Aisles' ADD is while the aisle picked is the one the name has already. */
-  .btn:disabled, .btn:disabled:hover{ opacity:.4; cursor:default; border-color:var(--color-divider); color:var(--km-ink-72); }
-  .btn.primary{ background:var(--color-accent-700); border-color:var(--color-accent-700); color:var(--km-on-accent); }
-  .btn.primary:hover{ background:var(--color-accent-600); color:var(--km-on-accent); }
-  .btn.danger:hover{ border-color:var(--color-accent-800); color:var(--color-accent-800); }
-  .btn.on{ border-color:var(--color-accent-700); color:var(--color-accent-700); background:var(--color-accent-100); }
+  .btn:disabled, .btn:disabled:hover{ cursor:default; }
 
   .toggle-switch{
-    display:flex; align-items:center; gap:8px; cursor:pointer; flex:none;
-    font-size:14px; letter-spacing:.04em; color:var(--km-ink-72); font-weight:500;
+    display:flex; align-items:center; cursor:pointer; flex:none;
+    
   }
   .toggle-switch input{ position:absolute; opacity:0; width:0; height:0; }
   .toggle-track{
-    position:relative; width:44px; height:26px; border-radius:0; flex:none;
-    background:var(--color-surface); border:1px solid var(--km-ink-30); transition:background .15s ease, border-color .15s ease;
+    position:relative; border-radius:0; flex:none;
+    transition:background .15s ease, border-color .15s ease;
   }
   .toggle-thumb{
-    position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:0;
-    background:#fff; transition:transform .15s ease; box-shadow:0 1px 2px var(--km-shadow-strong);
+    position:absolute; border-radius:0;
+    transition:transform .15s ease; 
   }
-  .toggle-switch input:checked + .toggle-track{ background:var(--color-accent-700); border-color:var(--color-accent-700); }
-  .toggle-switch input:checked + .toggle-track .toggle-thumb{ transform:translateX(18px); }
   .toggle-switch input:focus-visible + .toggle-track{ outline:2px solid var(--color-accent-700); outline-offset:2px; }
   /* Settings → CALENDAR's two automatic toggles: the switch, with its one line of explanation under it. */
   .cal-auto{ margin:14px 0 4px; }
   .cal-auto .subtle{ margin:4px 0 0 44px; }
 
-  .keep-awake-status{
-    padding:7px 30px; background:var(--color-accent-100); border-bottom:1px solid var(--color-divider);
-    font-size:14px; letter-spacing:.04em; color:var(--color-accent-700); font-weight:500;
-  }
-  .keep-awake-status.warn{ background:var(--color-accent-100); color:var(--color-accent-800); }
 
   /* ============================= FLOW TABLE ============================= */
-  .recipe-title{ font-size:26px; font-weight:300; margin-bottom:14px; }
-  ol.setup{ list-style:none; margin-bottom:16px; display:flex; flex-direction:column; gap:6px; counter-reset:step; }
-  ol.setup li{ counter-increment:step; display:flex; align-items:baseline; gap:10px; font-size:16px; }
+  .recipe-title{ font-size:26px; }
+  ol.setup{ list-style:none; flex-direction:column; counter-reset:step; }
+  ol.setup li{ counter-increment:step; display:flex; align-items:baseline; }
   ol.setup li::before{
-    content:counter(step); font-size:14px;
-    color:var(--km-on-accent); background:var(--km-ink-45); width:24px; height:24px; border-radius:0;
+    
+    border-radius:0;
     display:inline-flex; align-items:center; justify-content:center; flex:none;
   }
   .hint{
@@ -394,8 +373,8 @@
     color:var(--km-ink-70); margin-bottom:12px; font-weight:500;
   }
   .tablewrap{
-    overflow-x:auto; border:1px solid var(--color-divider); border-radius:0;
-    background:var(--color-bg); -webkit-overflow-scrolling:touch;
+    overflow-x:auto; border-radius:0;
+    -webkit-overflow-scrolling:touch;
   }
   table{ border-collapse:separate; border-spacing:0; width:100%; min-width:560px; }
   td{ padding:12px 14px; border-bottom:1px solid var(--km-ink-20); vertical-align:middle; font-size:16px; line-height:1.4; }
@@ -446,28 +425,28 @@
 
   /* ============================= TIMELINE STRIP ============================= */
   .timeline-strip{
-    background:var(--color-bg); border:1px solid var(--color-divider); border-radius:0;
-    padding:14px 16px 12px; margin:0 0 20px;
+    border-radius:0;
+    
   }
   /* Wraps rather than squeezing: at phone width the label, START/FINISH TOGETHER and the total each take a row of their own, where
      the label used to be pressed into a column four lines tall (the 22 Oct review). The total keeps the right edge. */
   .timeline-strip-head{
     display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 12px; margin-bottom:10px;
-    font-size:13px; letter-spacing:.04em; color:var(--km-ink-70);
+    
   }
   .timeline-strip-head > *{ min-width:0; }
   .timeline-strip-head > :last-child{ margin-left:auto; }
   .timeline-track{ position:relative; }
   .timeline-ruler{
-    position:relative; height:16px; font-size:13px; color:var(--km-ink-70);
+    position:relative; height:16px; 
   }
-  .timeline-tick{ position:absolute; top:0; border-left:1px solid var(--km-ink-20); padding-left:3px; white-space:nowrap; }
+  .timeline-tick{ position:absolute; top:0; padding-left:3px; white-space:nowrap; }
   /* The last tick ends at the strip's right edge instead of starting there, so its label is never cut off; fitTimelineStrip hides a
      middle tick that would run into it. */
-  .timeline-tick.timeline-tick-end{ transform:translateX(-100%); border-left:0; border-right:1px solid var(--km-ink-20); padding:0 3px 0 0; }
+  .timeline-tick.timeline-tick-end{ transform:translateX(-100%); padding:0 3px 0 0; }
   .timeline-tick.off{ visibility:hidden; }
   .timeline-lanes{ position:relative; }
-  .timeline-lane-row{ position:relative; height:20px; margin-bottom:3px; }
+  .timeline-lane-row{ position:relative; margin-bottom:3px; }
   /* The dish's name above its lane in the Group Viewer: the bars carry its colour, and until now its name only in a tooltip. */
   .timeline-lane-name, .timeline-row-name{ display:flex; align-items:center; gap:6px; margin:8px 0 3px; font-size:13px; color:var(--km-ink-72); }
   .timeline-lane-name:first-child{ margin-top:0; }
@@ -476,14 +455,14 @@
   /* 28px is the least a thumb can find; a bar shorter than that is drawn that wide from its start and raised above its neighbour
      (fitTimelineStrip marks it .short), so its whole width answers a tap. */
   .timeline-lane-abs{
-    position:absolute; top:0; height:20px; min-width:28px; border-radius:0; cursor:pointer;
+    position:absolute; top:0; min-width:28px; border-radius:0; cursor:pointer;
     display:flex; align-items:center; overflow:hidden; transition:filter .15s ease;
   }
   .timeline-lane-abs.short{ z-index:1; }
   .timeline-lane-abs.edge{ left:auto !important; right:0; }   /* a bar widened to 28px at the very end keeps its end on the strip's edge */
   .timeline-lane-abs:hover{ filter:brightness(1.12); }
   .timeline-lane-abs span{
-    font-size:13px; color:var(--km-on-accent); padding:0 6px; min-width:0; overflow:hidden; text-overflow:ellipsis;   /* a step's name, in words: Plex Sans fits more of it in a short bar than mono */
+    padding:0 6px; min-width:0; overflow:hidden; text-overflow:ellipsis;   /* a step's name, in words: Plex Sans fits more of it in a short bar than mono */
     white-space:nowrap; letter-spacing:.02em;
   }
   .timeline-lane-abs.open-ended{ background-image:repeating-linear-gradient(135deg, var(--lane-stripe) 0 4px, transparent 4px 8px); }
@@ -493,22 +472,20 @@
   /* An [instant] step takes no time, so it is a mark at its moment with its name beside it, not a sliver with the name clipped inside.
      The element is the tap area (28px, centred on the moment); fitTimelineStrip puts the name on the side with room, or drops it
      where a neighbouring bar is in the way (the tooltip and the tap remain). */
-  .timeline-lane-abs.timeline-marker{ width:28px; margin-left:-14px; overflow:visible; background:none; z-index:2; }
+  .timeline-lane-abs.timeline-marker{ width:28px; margin-left:-14px; overflow:visible; z-index:2; }
   .timeline-lane-abs.timeline-marker:hover{ filter:none; }
-  .timeline-marker i{ display:block; width:10px; height:10px; margin:0 auto; transform:rotate(45deg); background:var(--lane, var(--color-accent-700)); box-shadow:0 0 0 2px var(--color-bg); }   /* the ring keeps it apart from a bar of its own colour beside it */
+  .timeline-marker i{ display:block; width:10px; height:10px; margin:0 auto; transform:rotate(45deg); box-shadow:0 0 0 2px var(--color-bg); }   /* the ring keeps it apart from a bar of its own colour beside it */
   .timeline-lane-abs.timeline-marker span{
     position:absolute; top:50%; left:calc(50% + 11px); transform:translateY(-50%); padding:0; overflow:visible;
-    color:var(--km-ink-72);
+    
   }
   .timeline-marker.flip span{ left:auto; right:calc(50% + 11px); }
   .timeline-marker.no-label span{ visibility:hidden; }
   /* A ticked box greys its bar, with a ✓ so it does not rest on colour alone. !important because a group's bars carry their colour inline,
      as .box-cell.done does for the same reason. Not .done: the tests and the reset buttons count that class in the viewers. */
-  .timeline-lane-abs.ticked{ background:var(--color-surface) !important; background-image:none !important; box-shadow:inset 0 0 0 1px var(--color-divider); }
-  .timeline-lane-abs.ticked span{ color:var(--km-ink-72); }
+  .timeline-lane-abs.ticked{ background:var(--color-surface) !important; background-image:none !important; }
   .timeline-lane-abs.ticked span::before{ content:'✓ '; }
-  .timeline-lane-abs.timeline-marker.ticked{ background:none !important; box-shadow:none; }
-  .timeline-marker.ticked i{ background:var(--km-ink-70); }
+  .timeline-lane-abs.timeline-marker.ticked{ background:none !important; }
   .timeline-lane-abs.timeline-flash{ animation:barFlash .9s ease; }
   @keyframes barFlash{
     0%{ box-shadow:0 0 0 3px var(--color-accent-700); }
@@ -518,35 +495,30 @@
      same axis. Busy is solid ink, a clash is red and hatched, free is an outline that says how long; an oven's step is a labelled chip
      with its setting as a coloured edge (the words carry it, the colour only helps). Colours are tokens, so all four looks follow. */
   /* Rows of buttons 14px apart: the second style draws a button 34px tall with the rest of its 44px around it, so rows closer than 12px would share a tap. */
-  .timeline-eat{ display:flex; flex-wrap:wrap; align-items:center; gap:14px 8px; margin:0 0 10px; font-size:13px; letter-spacing:.04em; color:var(--km-ink-72); }
+  .timeline-eat{ display:flex; flex-wrap:wrap; align-items:center; gap:14px 8px; margin:0 0 10px; }
   .timeline-eat .btn{ padding:6px 10px; font-size:14px; }
-  /* Pressed is a filled button, so it cannot be mistaken for one not yet pressed (the household's first try: the border alone was too faint). */
-  .timeline-eat .btn[aria-pressed="true"]{ background:var(--color-text); border-color:var(--color-text); color:var(--color-bg); }
-  .timeline-eat .eat-late{ color:var(--color-accent-800); font-weight:500; }
+
   /* The running half: whether the meal is on time, what is going now, a line at the real time down the strip, and where a step was planned
      when it is no longer there. */
-  .timeline-run-status{ margin:0 0 4px; font-size:16px; font-weight:500; color:var(--color-text); }
-  .timeline-now{ margin:0 0 10px; font-size:14px; line-height:1.5; color:var(--km-ink-72); }
+  .timeline-run-status{ margin:0 0 4px; }
+  .timeline-now{ margin:0 0 10px; line-height:1.5; }
   /* START and DONE on a box while cooking: a 44px button, and when it was started. */
   .box-run{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; }
   .box-run:empty{ display:none; }
   .box-run .box-run-btn{ min-height:44px; padding:6px 14px; font-size:14px; }
-  .box-run-at{ font-size:13px; font-weight:500; letter-spacing:.04em; color:var(--km-ink-72); }
-  /* The timer (run sheet PR 4): the countdown, then TIME'S UP / CHECK IT; DONE pulses once due, and under reduced motion is a solid colour instead. */
-  .box-run-left{ font-size:13px; font-weight:700; letter-spacing:.04em; font-variant-numeric:tabular-nums; color:var(--color-accent-700); }
+
   .box-run-left.due{ text-transform:uppercase; }
-  .box-run .box-run-btn.due{ --due-ring:var(--color-accent-700); background:var(--color-accent-700); border-color:var(--color-accent-700); color:#fff; animation:timerDue 1.1s ease-in-out infinite; }
+  .box-run .box-run-btn.due{ --due-ring:var(--color-accent-700); animation:timerDue 1.1s ease-in-out infinite; }
   @keyframes timerDue{ 0%, 100%{ box-shadow:0 0 0 0 var(--due-ring); } 50%{ box-shadow:0 0 0 8px transparent; } }
   @media (prefers-reduced-motion: reduce){ .box-run .box-run-btn.due{ animation:none; } }
-  .timeline-playhead{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--color-accent-800); pointer-events:none; z-index:6; }
+  .timeline-playhead{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; pointer-events:none; z-index:6; }
   .planned-mark{ position:absolute; top:2px; height:16px; width:0; border-left:2px dotted var(--km-ink-70); pointer-events:none; }
-  .timeline-mode-note{ margin:0 0 10px; font-size:14px; line-height:1.5; color:var(--km-ink-72); }
-  .timeline-eat .eat-time{ font-size:19px; letter-spacing:0; color:var(--color-text); padding:0 4px; }
-  .step-at{ display:block; font-size:13px; letter-spacing:.06em; opacity:.72; margin-top:3px; }
+  .timeline-mode-note{ margin:0 0 10px; line-height:1.5; }
+  .timeline-eat .eat-time{ color:var(--color-text); padding:0 4px; }
+  .step-at{ display:block; margin-top:3px; }
   .hands-row, .oven-row{ position:relative; height:20px; margin-bottom:3px; }
   .oven-row{ height:20px; }
   .hands-row i, .oven-row i{ position:absolute; top:0; height:100%; display:block; font-style:normal; overflow:hidden; }
-  .hands-busy{ background:var(--km-ink-72); }
   .hands-clash{ background-color:var(--color-accent-100); background-image:repeating-linear-gradient(45deg, var(--color-accent-300) 0 3px, transparent 3px 7px); border:1px solid var(--color-accent-800); }
   .hands-free{ border:1px dashed var(--km-ink-30); display:flex; align-items:center; justify-content:center; }
   .hands-free span{ font-size:13px; color:var(--km-ink-72); white-space:nowrap; padding:0 4px; }
@@ -557,33 +529,24 @@
   .oven-s2{ border-left-color:var(--color-accent-700); }
   .oven-over .oven-use{ background:var(--color-accent-100); border-color:var(--color-accent-800); }
   .timeline-missing-note{
-    margin-top:10px; padding-top:8px; border-top:1px solid var(--km-ink-20);
-    font-size:14px; color:var(--km-ink-72); line-height:1.5;
+    margin-top:10px; padding-top:8px; 
+    font-size:14px; line-height:1.5;
   }
   .box-cell.timeline-flash{ animation:timelineFlash .9s ease; }
   @keyframes timelineFlash{
     0%{ box-shadow:inset 0 0 0 2px var(--color-accent-700); }
     100%{ box-shadow:inset 0 0 0 2px transparent; }
   }
-  ul.notes{ margin:18px 2px 0; padding-left:18px; color:var(--km-ink-72); font-size:14px; line-height:1.7; }
-  .note-heading{
-    font-size:14px; letter-spacing:.04em;
-    color:var(--km-ink-70); margin:18px 2px 0; padding-top:2px; font-weight:500;
-  }
-  .note-heading + ul.notes{ margin-top:6px; }
-  /* ---- Cooking notes (R4) ---- */
-  .cooking-notes{ margin:26px 2px 0; padding-top:16px; border-top:1px solid var(--km-ink-20); max-width:900px; }
-  .cooking-notes-title{ font-size:14px; letter-spacing:.04em; color:var(--km-ink-72); margin:0 0 10px; font-weight:500; }
-  .cn-add{ display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; }
-  .cn-add textarea, .cn-edit{ flex:1; min-height:38px; resize:vertical; padding:8px 10px; font:inherit; font-size:14px;
-    background:var(--color-bg); color:var(--color-text); border:1px solid var(--color-divider); border-radius:0; }
+
+  .cn-add{ display:flex; gap:10px; align-items:flex-start; }
+  .cn-add textarea, .cn-edit{ flex:1; min-height:38px; resize:vertical; padding:8px 10px; font:inherit; 
+    border-radius:0; }
   .cooking-notes-log{ list-style:none; margin:0; padding:0; }
-  .cn-item{ display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--km-ink-20); font-size:14px; }
-  .cn-date{ font-size:13px; letter-spacing:.06em; color:var(--km-ink-70); min-width:88px; }
-  .cn-body{ flex:1 1 300px; color:var(--color-text); white-space:pre-wrap; }
+  .cn-item{ display:flex; flex-wrap:wrap; align-items:baseline; }
+  .cn-body{ flex:1 1 300px; white-space:pre-wrap; }
   .cn-edit{ flex:1 1 300px; }
-  .cn-actions button, .cn-undo button{ background:none; border:none; padding:0; margin-left:6px; cursor:pointer; color:var(--color-accent-700);
-    font-size:14px; letter-spacing:.04em; text-decoration:underline; font-weight:500; }
+  .cn-actions button, .cn-undo button{ background:none; border:none; padding:0; margin-left:6px; cursor:pointer; 
+    }
   .cn-more{ margin-top:8px; }
   .prov-chip.prov-notes{ color:var(--color-text); cursor:pointer; }
   /* While cooking: the box stays, the log shows its latest line and nothing to edit. */
@@ -594,19 +557,17 @@
     background:var(--color-bg); color:var(--color-text); border:1px solid var(--color-divider); border-radius:0; }
   .meal-note[hidden]{ display:none; }
   .swap-suggestions{
-    margin:18px 2px 0; padding:12px 14px; background:var(--color-accent-100);
-    border:1px solid var(--color-divider); border-radius:0;
+    
+    border-radius:0;
   }
   .swap-suggestions-title{
-    font-size:14px; letter-spacing:.04em;
-    color:var(--color-accent-700); margin-bottom:6px; font-weight:500;
+    
+    margin-bottom:6px; 
   }
-  ul.swap-list{ margin:0; padding-left:18px; }
-  .swap-for{ color:var(--km-ink-70); }
-  .swap-note{ color:var(--km-ink-72); font-style:italic; }
+  ul.swap-list{ padding-left:18px; }
   .errors{
-    background:var(--color-accent-100); border:1px solid var(--color-accent-300);
-    color:var(--color-accent-800); padding:12px 14px; border-radius:0;
+    
+    padding:12px 14px; border-radius:0;
     font-size:13px; margin-bottom:14px;
   }
   .empty{ color:var(--km-ink-70); font-size:14px; }
@@ -702,15 +663,14 @@
      something", gold is the app's word for "take note". In the flow of the
      page rather than fixed over it, so it never covers a recipe step. */
   .offline-bar{
-    flex:none; display:flex; align-items:center; gap:10px;
-    padding:9px 30px; background:var(--color-accent-100);
-    border-bottom:1px solid var(--color-accent-700); color:var(--color-text);
-    font-size:13px;
+    flex:none; display:flex; align-items:center; 
+    
+    
+    
   }
   .offline-bar[hidden]{ display:none; }
   /* FINISH TOGETHER (#87): the switch sits in the group strip's head; each dish says when to start it. */
   .group-lineup{ display:inline-flex; gap:6px; flex-wrap:wrap; }
-  .group-lineup .btn[aria-pressed="true"]{ border-color:var(--color-text); color:var(--color-text); }
   .stacked-recipe-start{ font-size:14px; letter-spacing:.06em; color:var(--color-accent-700); }
   /* Settings → INGREDIENTS folds (#95): each list's heading is a full-width button with its count; a folded section is
      that one line, and folded sections sit closer together. */
@@ -724,10 +684,6 @@
   /* The converter reminder (#127) carries three buttons, so on a phone it wraps rather than run off the edge. */
   .converter-bar{ flex-wrap:wrap; }
   .converter-bar-actions{ margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
-  .offline-bar b{
-    font-size:14px;
-    letter-spacing:.04em; color:var(--color-accent-700); font-weight:500;
-  }
   .assign-banner button{
     background:none; border:none; color:var(--color-accent-700); cursor:pointer;
     font-size:14px; letter-spacing:.04em;
@@ -841,9 +797,7 @@
   }
   /* The arrow that says the flow table goes on to the right (tablet review F2). Off until attachFlowCues shows it. Print and PNG leave it out. */
   .flow-more{ display:none; }
-  .flow-more:not([hidden]){ display:block; position:relative; height:0; z-index:5; pointer-events:none; }
-  .flow-more span{ position:absolute; top:10px; right:10px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; background:var(--color-accent-700); color:var(--km-on-accent); border-radius:0; }
-  .flow-more svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; }
+  .flow-more span{ border-radius:0; }
   .day-choose{
     display:inline-flex; align-items:center; gap:8px; background:none; border:none; padding:0; cursor:pointer;
     font-size:14px; letter-spacing:.04em; color:var(--color-accent-700); font-weight:500;
@@ -892,15 +846,15 @@
   /* ============================= GROUP VIEWER ============================= */
   .stacked-recipe{ margin-bottom:32px; }
   .stacked-recipe:last-child{ margin-bottom:0; }
-  .stacked-recipe-head{ display:flex; align-items:center; gap:9px; margin-bottom:10px; }
-  .stacked-recipe-head h3{ font-size:19px; font-weight:600; margin:0; color:var(--color-text); }
+  .stacked-recipe-head{ display:flex; align-items:center; margin-bottom:10px; }
+  .stacked-recipe-head h3{ margin:0; color:var(--color-text); }
   .stacked-recipe-serves{
     font-size:14px;
     letter-spacing:.04em; color:var(--km-ink-72); flex:none;
   }
   .stacked-recipe-actions{ display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
   .stacked-recipe-actions .btn{ padding:6px 10px; font-size:14px; }
-  .stacked-recipe .recipe-swatch{ width:10px; height:10px; border-radius:0; flex:none; }
+  .stacked-recipe .recipe-swatch{ border-radius:0; flex:none; }
   .day-choose.day-add-more{ font-size:14px; align-self:flex-start; margin-top:2px; }
   .day-choose.day-add-more .circle{ width:18px; height:18px; font-size:14px; }
   .day-away{ font-size:14px; font-style:italic; color:var(--km-ink-70); }
@@ -964,171 +918,127 @@
   #viewShoppingLink{ padding:0; }
 
   /* ============================= SHOPPING LIST ============================= */
-  .shop-wrap{ flex:1; display:flex; flex-direction:column; min-height:0; padding:22px 30px 40px; overflow-y:auto; }
-  .shop-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
-  .shop-head h1{ font-size:26px; font-weight:300; margin-bottom:4px; }
-  .shop-meta{ font-size:14px; letter-spacing:.04em; color:var(--km-ink-70); font-weight:500; }
-  .shop-head-right{ display:flex; align-items:center; gap:10px; flex:none; }
+  .shop-wrap{ flex:1; display:flex; flex-direction:column; min-height:0; overflow-y:auto; }
+  .shop-head{ display:flex; justify-content:space-between; flex-wrap:wrap; }
+  .shop-head-right{ display:flex; align-items:center; }
   #shopWeekSelect{ min-width:150px; }
   /* The two buttons that stand in for the week list while one recipe is shown. */
   .shop-scope{ display:none; align-items:center; gap:10px; }
   .shop-scope.on{ display:inline-flex; }
 
-  .shop-body{ display:flex; flex-direction:column; gap:28px; }
-  .shop-category-title{
-    font-size:14px; letter-spacing:.04em;
-    color:var(--km-ink-70); margin-bottom:8px; font-weight:500;
-  }
+  .shop-body{ flex-direction:column; gap:28px; }
   .shop-item{
-    display:flex; align-items:flex-start; gap:12px;
-    padding:10px 4px; border-bottom:1px solid var(--km-ink-20);
+    
+    
     cursor:pointer;
   }
   .shop-item input[type="checkbox"]{
-    margin-top:3px; width:18px; height:18px; accent-color:var(--color-accent-700); cursor:pointer; flex:none;
+    accent-color:var(--color-accent-700); cursor:pointer; flex:none;
   }
   .shop-item-main{ display:flex; flex-direction:column; gap:3px; min-width:0; }
-  .shop-item-name{ font-size:16px; color:var(--color-text); }
-  .shop-item-recipes{
-    font-size:14px; letter-spacing:.04em; color:var(--km-ink-72); font-weight:500;
-  }
-  .shop-item.checked .shop-item-name{ text-decoration:line-through; color:var(--km-ink-70); }
-  /* The other choice a recipe offers ("or honey"), quieter than the name. */
-  .shop-item-alt{ color:var(--km-ink-72); font-size:14px; margin-left:6px; }
-  .shop-item.checked .shop-item-recipes{ opacity:.6; }
-  /* A row is the tick (the label) plus its quiet tools underneath: the
-     inline "same as…?" and MERGE WITH…, kept outside the label so a tap on
-     them never ticks the item. */
-  .shop-row{ border-bottom:1px solid var(--km-ink-20); }
+
+
   .shop-row .shop-item{ border-bottom:none; }
   /* An extra (#241, 15 Nov 2026): something the household typed, not a recipe's ingredient. It says ADDED where a recipe's row
      names its recipes, so the two are told apart at a glance, on screen and on paper; the × beside it takes it off the list. */
-  .shop-add{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:20px; }
+  .shop-add{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
   .shop-add[hidden]{ display:none; }
-  .shop-add input[type="text"]{ font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--color-divider); background:none; color:var(--color-text); min-width:0; }
+  .shop-add input[type="text"]{ font:inherit; font-size:16px; padding:8px 10px; background:none; min-width:0; }
   .shop-add #shopAddName{ flex:2 1 220px; }
   .shop-add #shopAddAmount{ flex:1 1 140px; }
   .shop-extra-row{ display:flex; align-items:flex-start; }
   .shop-extra-row .shop-item{ flex:1; min-width:0; }
   .shop-added{ align-self:flex-start; border:1px solid currentColor; padding:0 6px; }
-  .shop-extra-remove{ flex:none; background:none; border:none; cursor:pointer; color:var(--km-ink-70); font-size:22px; line-height:1;
+  .shop-extra-remove{ flex:none; background:none; border:none; cursor:pointer; font-size:22px; line-height:1;
     min-width:44px; min-height:44px; }
   .shop-extra-remove:hover{ color:var(--color-text); }
   /* Slice 2: REGULAR on an extra's row keeps it under REGULARS, to be tapped back onto the list another week; the names offered
      under the name box as you type are the dictionary's and the regulars'. */
-  .shop-extra-regular{ flex:none; align-self:center; background:none; border:1px solid var(--color-divider); cursor:pointer; color:var(--km-ink-70);
-    font:inherit; font-size:13px; letter-spacing:.04em; font-weight:500; padding:4px 8px; min-height:32px; }
-  .shop-extra-regular.on{ color:var(--color-accent-700); border-color:var(--color-accent-700); }
+  .shop-extra-regular{ flex:none; align-self:center; background:none; border:1px solid var(--color-divider); cursor:pointer; 
+    font:inherit; font-size:13px; letter-spacing:.04em; padding:4px 8px; min-height:32px; }
   .shop-add-suggest{ flex:1 1 100%; display:flex; flex-wrap:wrap; gap:6px 10px; }
   .shop-add-suggest:empty{ display:none; }
   .shop-add-suggest button, .shop-regulars button{ background:none; border:1px solid var(--color-divider); cursor:pointer; color:var(--color-text); font:inherit; font-size:14px; padding:6px 10px; min-height:36px; }
-  .shop-regulars{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin-bottom:20px; font-size:14px; color:var(--km-ink-72); }
+  .shop-regulars{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:14px; }
   .shop-regulars[hidden]{ display:none; }
   .shop-regular{ display:inline-flex; align-items:stretch; }
-  .shop-regular .shop-regular-on{ border:1px solid var(--color-divider); padding:6px 10px; min-height:36px; display:inline-flex; align-items:center; color:var(--km-ink-70); }
+  .shop-regular .shop-regular-on{ border:1px solid var(--color-divider); padding:6px 10px; min-height:36px; display:inline-flex; align-items:center; }
   .shop-regular .shop-regular-remove{ border-left:none; color:var(--km-ink-70); min-width:36px; }
-  .shop-tools{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:0 4px 8px 34px;
-    font-size:14px; color:var(--km-ink-72); }
-  .shop-tools button{ background:none; border:none; cursor:pointer; padding:0; color:var(--color-accent-700);
-    font-size:14px; letter-spacing:.04em; text-decoration:underline; font-weight:500; }
-  .shop-tools .shop-merge-with{ color:var(--km-ink-70); }
+  .shop-tools{ display:flex; flex-wrap:wrap; align-items:center; 
+    }
+  .shop-tools button{ background:none; border:none; cursor:pointer; padding:0; 
+    }
   /* AUDIT's aisle line (#94): the row's aisle, why it is there, and a pick that moves it. */
-  .shop-aisle{ display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; color:var(--km-ink-70); }
+  .shop-aisle{ display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
   .shop-aisle select{ max-width:100%; font:inherit; }
-  .shop-aisle-warn{ color:var(--km-ink-70); font-style:italic; }
-  .shop-suggest b{ font-weight:500; color:var(--color-text); }
   /* The filter box and its picked-but-not-yet-saved confirm step (6d-1):
      plain text controls, not the underlined-link look of the tools around
      them, so a box full of names doesn't read as a row of actions. */
   .shop-merge-box{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .shop-merge-filter{ font:inherit; font-size:14px; padding:3px 7px; min-width:140px;
-    border:1px solid var(--km-ink-20); border-radius:0; background:var(--color-bg); color:var(--color-text); }
+    border-radius:0; }
   .shop-merge-options{ display:flex; flex-wrap:wrap; gap:4px 10px; }
   .shop-merge-option{ text-decoration:none !important;
     font-size:14px !important; letter-spacing:normal !important; }
   .shop-merge-hint{ color:var(--km-ink-70); }
-  .shop-merge-confirm b{ font-weight:500; color:var(--color-text); }
   .shop-merge-cancel{ color:var(--km-ink-72) !important; }
 
   /* ============================= HISTORY ============================= */
   .history-wrap{ flex:1; display:flex; min-height:0; }
-  .history-calendar{ flex:1; min-width:0; display:flex; flex-direction:column; overflow-y:auto; padding:22px 30px 40px; }
-  .history-head{ display:flex; align-items:center; gap:14px; margin-bottom:18px; }
-  .history-head h1{ font-size:22px; font-weight:300; flex:1; text-align:center; }
-  .history-head .backlink{ font-size:16px; padding:4px 10px; }
+  .history-calendar{ flex:1; min-width:0; display:flex; flex-direction:column; overflow-y:auto; }
+  .history-head{ display:flex; }
   .history-weekday-labels{
-    display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin-bottom:8px;
-    font-size:14px; letter-spacing:.04em;
-    color:var(--km-ink-70); text-align:center; font-weight:500;
+    display:grid; grid-template-columns:repeat(7,1fr); 
+    
+    
   }
-  .history-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+  .history-grid{ display:grid; grid-template-columns:repeat(7,1fr); }
   .history-day{
-    min-height:78px; border:1px solid var(--km-ink-20); border-radius:0;
-    background:var(--color-bg); padding:8px; display:flex; flex-direction:column; gap:4px;
+    border-radius:0;
+    display:flex; flex-direction:column; 
     cursor:pointer; text-align:left; overflow:hidden;
   }
   .history-day:hover{ border-color:var(--color-accent-700); }
-  .history-day.other-month{ background:none; border-color:transparent; opacity:.4; }
   .history-day.today{ border-color:var(--color-accent-700); }
-  .history-day.selected{ background:var(--color-accent-100); border-color:var(--color-accent-700); }
-  .history-day.has-entries{ background:var(--color-surface); }
-  .history-day.has-entries.selected{ background:var(--color-accent-100); }
-  /* After the rules above, so a weekend day outside the month is shaded with its column; before the selected rules further
-     down, so a picked day still reads as picked. */
-  .history-day.weekend{ background:var(--weekend-card); }
+  .history-day.selected{ border-color:var(--color-accent-700); }
+
   .history-day.weekend.has-entries{ background:var(--weekend-sage-wash); }
   /* A cooked weekday is already at 4.58:1 for --ink-soft on its wash, so a cooked weekend day, shaded further, cannot keep the
      quiet ink and be seen to be shaded (the date was 4.20:1). The weekend's number is in --ink instead, which also marks it. The
      rule for today below is the same weight and later, so today's number stays plum. */
   .history-day.weekend .history-day-num{ color:var(--color-text); }
   .history-day-num{
-    font-size:14px; color:var(--km-ink-72); flex:none;
+    flex:none;
   }
-  .history-day.today .history-day-num{ color:var(--color-accent-700); font-weight:500; }
   .history-day-info{
-    font-size:14px; color:var(--color-text); line-height:1.35;
+    
     overflow:hidden; text-overflow:ellipsis; display:-webkit-box;
     -webkit-line-clamp:2; -webkit-box-orient:vertical;
   }
 
-  .history-day-detail{
-    padding-bottom:18px; margin-bottom:18px; border-bottom:1px solid var(--km-ink-20);
-  }
-  .history-day-detail-title{ font-size:16px; font-weight:400; margin-bottom:10px; }
   .history-day-recipe{
-    display:flex; align-items:center; justify-content:space-between; gap:10px;
-    padding:8px 0;
+    display:flex; align-items:center; justify-content:space-between; 
+    
   }
   .history-day-recipe button.day-recipe-title{
-    font-size:16px; background:none; border:none; padding:0; text-align:left; cursor:pointer; color:var(--color-text);
+    font-size:16px; background:none; border:none; padding:0; cursor:pointer; color:var(--color-text);
   }
-  .history-day-recipe button.day-recipe-title:hover{ color:var(--color-accent-700); }
-  .history-empty-day{ font-size:14px; color:var(--km-ink-70); }
 
   .hstat-row{
-    display:flex; justify-content:space-between; align-items:baseline; gap:10px;
-    padding:8px 0; border-bottom:1px solid var(--km-ink-20);
+    display:flex; justify-content:space-between; align-items:baseline; 
+    
   }
-  .hstat-label{
-    font-size:14px; letter-spacing:.04em; color:var(--km-ink-70); font-weight:500;
-  }
-  .hstat-value{ font-size:14px; color:var(--color-text); text-align:right; }
-  .hstat-weekday-table{ width:100%; border-collapse:collapse; margin-top:8px; }
+  .hstat-value{ text-align:right; }
+  .hstat-weekday-table{ width:100%; border-collapse:collapse; }
   .hstat-weekday-table td{
-    padding:7px 0; font-size:13px; border-bottom:1px solid var(--km-ink-20); vertical-align:top;
-  }
-  .hstat-weekday-table td:first-child{
-    font-size:14px; color:var(--km-ink-70);
-    width:44px; padding-top:9px; font-weight:500;
+    vertical-align:top;
   }
   .hstat-weekday-table td:last-child{ color:var(--color-text); }
-  .hstat-weekday-empty{ color:var(--km-ink-70); font-style:italic; }
-  .hstat-pie-note{ font-size:14px; color:var(--km-ink-72); line-height:1.4; margin-top:4px; }
   .hstat-legend{ display:flex; flex-direction:column; gap:5px; min-width:0; }
-  .hstat-legend-row{ display:flex; align-items:center; gap:6px; font-size:14px; }
-  .hstat-legend-swatch{ width:9px; height:9px; border-radius:0; flex:none; }
-  .hstat-legend-label{ color:var(--color-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .hstat-legend-value{ color:var(--km-ink-70); font-size:14px; margin-left:auto; padding-left:8px; }
+  .hstat-legend-row{ display:flex; align-items:center; }
+  .hstat-legend-swatch{ border-radius:0; flex:none; }
+  .hstat-legend-label{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hstat-legend-value{ margin-left:auto; padding-left:8px; }
 
   /* ============================= MODAL ============================= */
   .modal-overlay{
@@ -1147,11 +1057,10 @@
   #addModalOverlay{ padding:20px; }
   #addModalOverlay .modal-panel{ max-width:1600px; }
   .modal-close{
-    position:absolute; top:18px; right:18px; width:30px; height:30px;
-    border:1px solid var(--color-divider); border-radius:0; background:var(--color-bg);
-    font-size:16px; line-height:1; cursor:pointer; color:var(--km-ink-72);
+    position:absolute; top:18px; right:18px; 
+    border-radius:0; 
+    line-height:1; cursor:pointer; 
   }
-  .modal-close:hover{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
 
   /* ---- Add several (docs/PLAN-BULK-ADD.md) ---- */
   #bulkOverlay{ padding:20px; }
@@ -1231,18 +1140,15 @@
     background:var(--color-bg); border:1px solid var(--color-divider); border-radius:0;
     padding:24px 26px; max-width:420px; width:100%; position:relative;
   }
-  .mini-panel h2{ font-size:19px; font-weight:300; margin-bottom:4px; }
   .mini-panel .subtle{ margin-bottom:18px; }
   .meal-type-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
   .meal-type-row[hidden]{ display:none; }
   .meal-type-btn{
     flex:1 1 calc(50% - 4px); padding:14px 10px; cursor:pointer;
-    border:1px solid var(--color-divider); border-radius:0; background:var(--color-bg);
-    color:var(--color-text); font-size:14px; letter-spacing:.02em;
+    border-radius:0; 
+    color:var(--color-text); 
     transition:border-color .15s ease, color .15s ease;
   }
-  .meal-type-btn:hover{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
-  .meal-type-btn.on{ border-color:var(--color-accent-700); background:var(--color-accent-100); color:var(--color-accent-700); }
   .mini-actions{ display:flex; gap:10px; justify-content:flex-end; align-items:center; }
   .link-btn{
     background:none; border:none; cursor:pointer; color:var(--km-ink-72);
@@ -1272,16 +1178,9 @@
     font-size:13px; letter-spacing:.04em;
     color:var(--km-ink-70); margin-left:8px;
   }
-  /* `has-adhoc` is only ever set alongside `has-entries`, so a rule for it
-     alone is unreachable — and the combined rule, sitting after
-     `.history-day.has-entries.selected` at equal specificity, used to win on
-     source order and swallow the selection highlight on any day with a
-     takeaway on it. The tint now comes from a border rather than a
-     background, which cannot collide with the selected state at all. */
-  .history-day.has-adhoc{ border-left:2px solid var(--km-ink-70); }
+
   .history-day.has-entries.selected,
-  .history-day.selected{ background:var(--color-accent-100); border-color:var(--color-accent-700); }
-  .modal-panel h1{ font-size:22px; font-weight:300; margin-bottom:6px; }
+  .history-day.selected{ border-color:var(--color-accent-700); }
   .subtle{ color:var(--km-ink-72); font-size:14px; line-height:1.6; margin-bottom:20px; max-width:62ch; }
   .field-label{
     display:block; margin-bottom:8px;
@@ -1291,13 +1190,13 @@
   /* Half the screen tall, since editing a recipe is mostly scrolling this box (30 Sep 2026). */
   textarea#importInput{
     width:100%; min-height:max(240px, 50vh); resize:vertical;
-    font-size:13px; line-height:1.65;
-    color:var(--color-text); background:var(--color-bg);
-    border:1px solid var(--color-divider); border-radius:0;
+    line-height:1.65;
+    color:var(--color-text); 
+    border-radius:0;
     padding:14px; margin-bottom:14px;
   }
   textarea#importInput:focus{ border-color:var(--color-accent-700); }
-  .add-form{ margin-top:26px; border-top:1px solid var(--km-ink-20); padding-top:22px; }
+  .add-form{ margin-top:26px; padding-top:22px; }
   .field-row{ display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
   .field-row label{ display:flex; flex-direction:column; gap:6px; flex:1; min-width:170px; }
   .field-row span{
@@ -1342,9 +1241,9 @@
     background:var(--color-bg); font-size:14px;
   }
   .equipment-warning{
-    padding:12px 14px; margin-bottom:16px; background:var(--color-accent-100);
-    border:1px solid var(--color-accent-300); border-radius:0;
-    color:var(--color-accent-800); font-size:14px; line-height:1.5;
+    padding:12px 14px; margin-bottom:16px; 
+    border-radius:0;
+    font-size:14px; line-height:1.5;
   }
   #addPreview{ margin:12px 0 20px; }
   /* The checks (PR 6c-1), and since PR 3 of the add-recipe plan the form reads in the order
@@ -1470,9 +1369,8 @@
   }
   .source-merge-select{ flex:none; max-width:200px; }
   .btn.small-danger{
-    font-size:14px; padding:9px 11px; border-color:var(--color-divider); color:var(--km-ink-70);
+    font-size:14px; padding:9px 11px; 
   }
-  .btn.small-danger:hover{ border-color:var(--color-accent-800); color:var(--color-accent-800); }
 
   /* ---- Settings ---- */
   .settings-body{ padding:0 30px 40px; overflow-y:auto; display:flex; flex-direction:column; gap:34px; max-width:820px; }
@@ -1516,12 +1414,12 @@
   }
   .library-switch button.on{ border-color:var(--color-accent-700); background:var(--color-accent-100); color:var(--color-accent-700); }
   .rcard-copied{
-    position:absolute; top:8px; left:8px; right:8px; z-index:2; padding:4px 6px; border-radius:0;
-    background:var(--km-bg-92); border:1px solid var(--color-text); color:var(--color-text);
-    font-size:13px; letter-spacing:.04em; text-align:center;
+    position:absolute; z-index:2; border-radius:0;
+    
+    
   }
   #view-viewer.theirs [data-ours-only], #view-viewer:not(.theirs) [data-theirs-only]{ display:none !important; }
-  .viewer-theirs-note{ margin:10px 30px 0; font-size:14px; color:var(--color-accent-700); }
+  .viewer-theirs-note{ font-size:14px; }
   .share-list{ margin:6px 0; padding-left:18px; }
   .share-list li{ margin:6px 0; }
   .help-answers{ margin:0; padding-left:18px; }
@@ -1549,8 +1447,8 @@
 
   .toast{
     position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(16px);
-    background:var(--color-text); color:var(--color-bg); padding:12px 20px; border-radius:0;
-    font-size:13px; opacity:0; pointer-events:none; transition:all .25s ease; z-index:200;
+    background:var(--color-text); color:var(--color-bg); border-radius:0;
+    opacity:0; pointer-events:none; transition:all .25s ease; z-index:200;
   }
   .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
   /* ========================== TAP TARGETS (READABILITY H) ==========================
@@ -1690,15 +1588,13 @@
        and squeezed the name to a letter. With one, the pills wrap under it instead. */
     .day-recipe-title{ min-width:min(12em, 100%); }
 
-    .shop-wrap{ padding:18px; overflow:visible; }
+    .shop-wrap{ overflow:visible; }
     .shop-head{ flex-direction:column; }
-    /* Six controls since AUDIT (#94): on a phone they wrap rather than push the page sideways. */
-    .shop-head-right{ flex-wrap:wrap; }
+
 
     .history-wrap{ flex-direction:column; overflow:visible; }
-    .history-calendar{ overflow:visible; padding:18px; }
-    .history-day{ min-height:56px; padding:5px; }
-    .history-day-info{ font-size:13px; -webkit-line-clamp:1; }   /* a calendar cell on a phone: small print, one line */
+    .history-calendar{ overflow:visible; }
+    .history-day-info{ -webkit-line-clamp:1; }   /* a calendar cell on a phone: small print, one line */
 
     .swap-form{ margin:0 18px; max-width:none; }
     .swaps-list{ margin:22px 18px 40px; max-width:none; }
@@ -1759,40 +1655,33 @@
   }
   #loginGate[hidden]{ display:none; }
   .login-card{
-    background:var(--color-bg); border:1px solid var(--color-divider);
-    border-radius:0; padding:32px; width:100%; max-width:360px;
+    
+    border-radius:0; width:100%; max-width:360px;
   }
-  .login-card h1{
-    font-size:19px; font-weight:500;
-    letter-spacing:.04em; text-transform:uppercase; margin-bottom:6px;
-  }
-  .login-card p{ color:var(--km-ink-72); font-size:13px; margin-bottom:22px; }
+  .login-card p{ margin-bottom:22px; }
   .login-card label{
-    display:block; font-size:14px;
-    letter-spacing:.04em; text-transform:uppercase; color:var(--km-ink-72); margin-bottom:5px; font-weight:500;
+    display:block; 
+    text-transform:uppercase; margin-bottom:5px; 
   }
   .login-card input{
     width:100%; padding:9px 10px; margin-bottom:16px;
-    background:var(--color-bg); border:1px solid var(--color-divider); border-radius:0;
-    color:var(--color-text); font-size:14px;
+    border-radius:0;
+    color:var(--color-text); 
   }
-  .login-card input:focus{ border-color:var(--color-accent-700); }
   .login-card button{
     width:100%; padding:10px; border:none; border-radius:0;
-    background:var(--color-accent-700); color:var(--km-on-accent); cursor:pointer;
-    font-size:14px;
-    letter-spacing:.04em; text-transform:uppercase; font-weight:500;
+    cursor:pointer;
+    
+    text-transform:uppercase; 
   }
-  .login-card button:hover{ background:var(--color-accent-600); }
   .login-card button[disabled]{ opacity:.55; cursor:default; }
   /* NOT YOU?, under the remembered email: a quiet link, not a second button as big as Sign in (44px to tap). */
   .login-card button.login-forget{
-    width:auto; min-height:44px; margin:-12px 0 8px; padding:0 4px 0 0; background:none; color:var(--km-ink-72);
-    text-transform:none; letter-spacing:0; font-size:14px; font-weight:400; text-decoration:underline; text-align:left;
+    width:auto; margin:-12px 0 8px; padding:0 4px 0 0; 
+    text-transform:none; text-align:left;
   }
-  .login-card button.login-forget:hover{ background:none; color:var(--color-accent-700); }
   .login-error{
-    color:var(--color-accent-800); font-size:14px; margin-bottom:14px; min-height:0;
+    font-size:14px; margin-bottom:14px; min-height:0;
   }
   .login-error[hidden]{ display:none; }
 }
