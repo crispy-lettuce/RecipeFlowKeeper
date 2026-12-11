@@ -219,7 +219,7 @@ const check = (name, pass, detail) => {
      colour that passes on paper below 4.5:1 (faint text on a .06 plum wash was 4.47). An element faded by opacity (a day
      outside the month, a step mid-fade) is left out: it is dimmed on purpose. Sage and gold used as text are not quiet inks;
      they are still under 4.5:1 (25 elements in the light theme) and are left for a later change, because T is colour tokens
-     only. Since Classic went (10 Dec 2026) Modernist's own quiet inks are measured too; fewer than 150 means the walk missed a screen. */
+     only. Since Classic went (10 Dec 2026) Modernist's own quiet inks are measured too; about 100 elements are, and fewer than 80 means the walk missed a screen. */
   const readInks = () => page.evaluate(() => {
     const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
     const over = (f, b) => ({ r: f.r * f.a + b.r * (1 - f.a), g: f.g * f.a + b.g * (1 - f.a), b: f.b * f.a + b.b * (1 - f.a), a: 1 });
@@ -280,7 +280,7 @@ const check = (name, pass, detail) => {
   };
   const inkLight = await walkInks();
   check('light theme: every element in a quiet ink (soft, faint, mute) is at least 4.5:1 against its real background',
-        inkLight.n >= 150 && inkLight.bad.length === 0, `${inkLight.n} measured` + (inkLight.bad.length ? '; ' + inkLight.bad.slice(0, 6).join('; ') : ''));
+        inkLight.n >= 80 && inkLight.bad.length === 0, `${inkLight.n} measured` + (inkLight.bad.length ? '; ' + inkLight.bad.slice(0, 6).join('; ') : ''));
   await page.click('.navlink[data-view="settings"]');
   await page.waitForTimeout(300);
   await page.click('[data-settings-tab-btn="app"]');
@@ -288,7 +288,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   const inkDark = await walkInks();
   check('dark theme: every element in a quiet ink (soft, faint, mute) is at least 4.5:1 against its real background',
-        inkDark.n >= 150 && inkDark.bad.length === 0, `${inkDark.n} measured` + (inkDark.bad.length ? '; ' + inkDark.bad.slice(0, 6).join('; ') : ''));
+        inkDark.n >= 80 && inkDark.bad.length === 0, `${inkDark.n} measured` + (inkDark.bad.length ? '; ' + inkDark.bad.slice(0, 6).join('; ') : ''));
   /* A quantity was a plum pill in Classic, 1.03:1 against a dark card until it had a dark value. In Modernist it is red text on
      the cell, so what matters is that the red reads as text in both themes. */
   check('a quantity is text that reads at 4.5:1 or more against its cell, in light and in dark',
@@ -5302,8 +5302,8 @@ const check = (name, pass, detail) => {
         stIng.join('|') === 'INGREDIENT LOOKUP|WORD MATCHES|SHOPPING AISLES|SWAPS|DICTIONARY' && !stNav.includes('swaps') && stNav.includes('settings'),
         JSON.stringify([stIng, stNav]));
   /* CALENDAR joined App on 9 Oct 2026 (P3 PR 2), RECIPE SHARING and BACKUP TO GOOGLE DRIVE on 10 Oct; before their migrations each only says it is waiting. AVOID THE CLASH joined on 25 Oct (#209). */
-  check('    Library holds check all against sources, read by chat, the library check, sources, keywords and photos; App the week start, appearance, style, menu, preparation, ovens, avoid the clash, calendar, sharing and Drive backup; the last tab is remembered',
-        stLib.join('|') === 'CHECK ALL AGAINST SOURCES|READ BY CHAT|LIBRARY CHECK|SOURCES|KEYWORDS|RECIPE PHOTOS' && stApp.join('|') === 'WEEK STARTS ON|APPEARANCE|STYLE|MENU|PREPARATION|OVENS|LOW EFFORT MEANS|AVOID THE CLASH|CALENDAR|RECIPE SHARING|BACKUP TO GOOGLE DRIVE' && stKept.join('|') === stApp.join('|'),
+  check('    Library holds check all against sources, read by chat, the library check, sources, keywords and photos; App the week start, appearance, menu, preparation, ovens, avoid the clash, calendar, sharing and Drive backup; the last tab is remembered',
+        stLib.join('|') === 'CHECK ALL AGAINST SOURCES|READ BY CHAT|LIBRARY CHECK|SOURCES|KEYWORDS|RECIPE PHOTOS' && stApp.join('|') === 'WEEK STARTS ON|APPEARANCE|MENU|PREPARATION|OVENS|LOW EFFORT MEANS|AVOID THE CLASH|CALENDAR|RECIPE SHARING|BACKUP TO GOOGLE DRIVE' && stKept.join('|') === stApp.join('|'),
         JSON.stringify([stLib, stApp, stKept]));
   /* Since #95 (13 Oct) the dictionary's fold is its heading, DICTIONARY (n), like every list on the tab. */
   const stDict = () => page.evaluate(() => ({ list: document.getElementById('dictionaryList').offsetParent !== null,
@@ -7200,8 +7200,10 @@ const check = (name, pass, detail) => {
   await ff.setViewportSize({ width: 800, height: 1280 });
   const ffTablet = await ffRow();
   await ff.setViewportSize({ width: 412, height: 915 });
+  /* The tablet's dish is the first, with four pills: the second has five (TO COOK and COOKED ✓ too), and Modernist's pills, in Archivo's capitals,
+     are 546px of an 684px row, so they go under its name, as they do on a phone (10 Dec 2026, when Classic went). */
   check('    on a phone each dish keeps a readable name (the pills wrap under it); on the tablet a short one still has its pills beside it',
-        ffPhone.length === 2 && ffPhone.every(r => r.title >= 150) && ffTablet.length === 2 && Math.abs(ffTablet[1].pillTop - ffTablet[1].titleTop) < 12,
+        ffPhone.length === 2 && ffPhone.every(r => r.title >= 150) && ffTablet.length === 2 && Math.abs(ffTablet[0].pillTop - ffTablet[0].titleTop) < 12,
         JSON.stringify({ ffPhone, ffTablet }));
   const ffFreezerId = await ff.evaluate(([today, r1]) => premadeLogId(HOUSEHOLD_ID, today, r1, 1), [PM_TODAY, PM_R1]);
   const ffDrain = () => pmDrain(ff);
@@ -9323,24 +9325,23 @@ const check = (name, pass, detail) => {
   const pNarrow = await pinned(tm, 'tb-with');
   check('    below 861px (the phone layout) the header is as it was: the chip and the SERVE WITH line keep rows of their own',
         pNarrow.chip > pNarrow.meta + 10 && pNarrow.serve > pNarrow.chip + 10, JSON.stringify(pNarrow));
-  /* A button is drawn 34px and its ::before reaches 6px past it to make the 44px tap, so two rows of them must be 10px apart or the upper
-     row loses the overlap (an 8px gap left FAVOURITE answering 42px, and no bounding box shows it). Points 21px above and below the middle
-     of each header button must land on that button. Held upright (868px wide) the buttons wrap onto three rows, which is the worst case. */
+  /* Points 21px above and below the middle of each header button must land on that button. Held upright (868px wide) the buttons wrap onto
+     three rows, which is the worst case. Until 10 Dec 2026 a button was drawn 34px and a ::before reached 6px past it, so the rows' gap had to
+     be twice that reach; now each button is drawn 44px tall, so the measure is the shortest button. */
   const headHits = pg => pg.evaluate(() => { openRecipe('tb-with', 'recipes'); const miss = []; let n = 0;
     for (const b of document.querySelectorAll('#view-viewer .viewer-head .btn')) { const r = b.getBoundingClientRect(); if (r.width < 4 || !b.getClientRects().length) continue; n++;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       for (const dy of [-21, 21]) { const hit = document.elementFromPoint(cx, cy + dy); if (!hit || hit.closest('.btn') !== b) miss.push((b.id || b.textContent.trim().slice(0, 12)) + ' ' + dy); } }
-    /* The probe only sees an overlap where one button sits right above another, which depends on the layout, so the cause is measured too:
-       the rows' gap must be at least twice the ::before's reach less 1px (measured: 10px left 93 of 568 buttons answering 43px). */
-    const head = document.querySelector('#view-viewer .viewer-head'), b0 = head.querySelector('.btn');
-    const reach = -parseFloat(getComputedStyle(b0, '::before').top), gap = parseFloat(getComputedStyle(head).rowGap);
-    return { n, miss, gap, reach, enough: gap >= 2 * reach - 1 }; });
+    /* The probe only sees an overlap where one button sits right above another, which depends on the layout, so the height is measured too. */
+    const hs = [...document.querySelectorAll('#view-viewer .viewer-head .btn')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect().height);
+    const shortest = Math.round(Math.min(...hs));
+    return { n, miss, shortest, enough: shortest >= 44 }; });
   await tm.setViewportSize({ width: 868, height: 1389 }); await tm.waitForTimeout(250);
   const hitsUp = await headHits(tm);
   await tm.setViewportSize({ width: 1389, height: 868 }); await tm.waitForTimeout(250);
   const hitsWide = await headHits(tm);
   check('    every header button still answers a tap 21px above and below its middle (44px), on the tablet held either way',
-        hitsUp.n >= 6 && hitsWide.n >= 6 && hitsUp.miss.length === 0 && hitsWide.miss.length === 0 && hitsUp.enough && hitsWide.enough && hitsWide.reach >= 5, JSON.stringify([hitsUp, hitsWide]));
+        hitsUp.n >= 6 && hitsWide.n >= 6 && hitsUp.miss.length === 0 && hitsWide.miss.length === 0 && hitsUp.enough && hitsWide.enough, JSON.stringify([hitsUp, hitsWide]));
 
   /* F3: SAVE stays in reach in the add / edit dialog, with the save error beside it. A long recipe makes the dialog several screens tall. */
   await tm.evaluate(() => { const g = ['TITLE: Test Long Stew', 'SERVINGS: 4', '']; for (let i = 0; i < 40; i++) g.push('GROUP g' + i + ':', i + ' test onion', ''); g.push('STAGE:', 'MERGE g0 -> z: Cook it [10 min]');

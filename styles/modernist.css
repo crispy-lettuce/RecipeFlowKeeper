@@ -481,12 +481,14 @@ html[data-style="modernist"] .filter-sheet-foot .btn.primary{ flex:1; }
 /* ============================== BUTTONS AND SWITCHES (every screen) ==============================
    The prototype's secondary button: a 1px rule, 13px capitals in 800, flush left. Drawn about 33px tall, with an invisible
    44px tap area (decision 10). The primary is the red fill; DELETE and the like are red words with no rule (its "ghost"). */
+/* 44px tall, the house style's tap target, drawn and not only answered: an invisible ::before 6px beyond a 34px button did the
+   answering until 10 Dec 2026, and where two rows of buttons sat 8px apart the extensions overlapped and a tap near the gap
+   went to the wrong one. */
 html[data-style="modernist"] .btn{
-  position:relative; min-height:0; padding:8px 14px; line-height:1.2;
+  position:relative; min-height:44px; padding:8px 14px; line-height:1.2;
   border:1px solid var(--color-divider); background:transparent; color:var(--color-text);
   font-size:13px; font-weight:800; letter-spacing:.04em; text-align:left;
 }
-html[data-style="modernist"] .btn::before{ content:''; position:absolute; left:-1px; right:-1px; top:-6px; bottom:-6px; }
 html[data-style="modernist"] .btn:hover{ border-color:var(--color-divider); background:var(--km-ink-6); color:var(--color-text); }
 html[data-style="modernist"] .btn.primary{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
 html[data-style="modernist"] .btn.primary:hover{ background:var(--km-fill-hover); border-color:var(--km-fill-hover); color:var(--km-on-accent); }
@@ -789,8 +791,9 @@ html[data-style="modernist"] #view-planner .week-cal{ margin:0; text-decoration:
 html[data-style="modernist"] #view-planner .week-cal:hover{ color:var(--color-accent); }
 /* ADD THE WEEK is 14px of words in a 28px band, so a tap 21px above or below its middle missed it. It gets the reach the pills have (15px each
    way, 44px in all), and a band that has it gets room under it so that its reach and the first dish's do not meet. Found on 20 Oct 2026 by the
-   Planner checks with the calendar on; it was so before the Planner was made denser, and at every width. */
-html[data-style="modernist"] #view-planner .week-cal{ position:relative; }
+   Planner checks with the calendar on; it was so before the Planner was made denser, and at every width. Its line is set at 14px: with Archivo
+   loaded from fonts/ (10 Dec 2026) a 'normal' line came to 12px, and 12 + 15 + 15 left a tap 21px below the middle on the edge. */
+html[data-style="modernist"] #view-planner .week-cal{ position:relative; line-height:14px; }
 html[data-style="modernist"] #view-planner .week-cal::before{ content:''; position:absolute; left:-8px; right:-8px; top:-15px; bottom:-15px; }
 html[data-style="modernist"] #view-planner .week-label.has-cal{ padding-bottom:13px; }
 
@@ -810,7 +813,7 @@ html[data-style="modernist"] #view-planner .day-dow{ font-size:12px; font-weight
 html[data-style="modernist"] #view-planner .day-date{ font-size:24px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
 /* The date is large type, where the accent itself reads (3:1 is enough); TODAY is small, so it is the darker red. */
 html[data-style="modernist"] #view-planner .day-row.today .day-date{ color:var(--color-accent); }
-html[data-style="modernist"] #view-planner .day-num .today-tag{ margin-top:0; font-size:10px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+html[data-style="modernist"] #view-planner .day-num .today-tag{ margin-top:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 
 /* The day's contents wrap as a row, not a column, so ADD ANOTHER and GROUP SOME TOGETHER share a line; everything else
    takes a line of its own. */
@@ -1253,7 +1256,7 @@ html[data-style="modernist"] .history-day.other-month{ opacity:1; }
 html[data-style="modernist"] .history-day.other-month > *{ opacity:.4; }
 html[data-style="modernist"] .history-day-num{ font-size:20px; font-weight:800; line-height:1; color:inherit; font-variant-numeric:tabular-nums; }
 html[data-style="modernist"] .history-day-info{ font-size:13px; font-weight:600; line-height:1.25; color:inherit; }
-html[data-style="modernist"] .history-day-tag{ margin-top:auto; font-size:10px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+html[data-style="modernist"] .history-day-tag{ margin-top:auto; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 /* Today: a 3px red ring inside the cell and a red date (large type, so the accent itself; the word is the darker red). */
 html[data-style="modernist"] .history-day.today{ box-shadow:inset 0 0 0 3px var(--color-accent); }
 html[data-style="modernist"] .history-day.today .history-day-num{ color:var(--color-accent); font-weight:800; }
@@ -1316,7 +1319,7 @@ html[data-style="modernist"] .hstat-legend-value{ font-size:13px; font-weight:60
   html[data-style="modernist"] .history-day.has-adhoc,
   html[data-style="modernist"] .history-day.other-month{ gap:4px; padding:6px; }
   html[data-style="modernist"] .history-day-num{ font-size:16px; }
-  html[data-style="modernist"] .history-day-tag{ font-size:9px; letter-spacing:.06em; }
+  html[data-style="modernist"] .history-day-tag{ letter-spacing:0; }   /* 11px, the house style's smallest, without the spacing, so COOKED fits a phone's cell */
   html[data-style="modernist"] .history-weekday-labels span{ padding:0 6px; }
   html[data-style="modernist"] #view-history .shortlist-panel{ width:100%; border-left:0; border-top:2px solid var(--color-divider); }
 }
