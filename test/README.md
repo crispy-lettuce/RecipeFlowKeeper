@@ -67,8 +67,11 @@ in it talks to Google; the household's first connection is that (`docs/TEST-PLAN
 section of its source marked "pure": which file it accepts, what it names it, which old backups it removes, and the upload
 it builds. Nothing in it talks to Google either; the household's first SAVE TO DRIVE NOW is that (`docs/TEST-PLAN.md` 44a).
 
-`node test/shots.js` writes a PNG of each main screen, for eyeballing a layout
-change without a browser to hand.
+`node test/shots.js [folder]` (after `test/build.js`) writes a gallery to `test/gallery/<folder>/`: every main screen, the four
+Settings tabs, a recipe, NEW RECIPE, + ENTRY and the filter sheet, light and dark, at phone, tablet and desktop width.
+`node test/shots-compare.js <before> <current>` compares two galleries pixel by pixel, lists the screens that differ, draws
+each difference in red, and exits 1 if any screen differs. Two runs of the same build match exactly, so a change that should
+not alter a screen (deleting what is no longer drawn) is proved by an empty list. `test/gallery/` is not committed.
 
 Both scripts use whichever Chromium Playwright installs. Set
 `PLAYWRIGHT_CHROMIUM` to an executable path if yours lives somewhere else.
@@ -93,12 +96,15 @@ node test/core.test.js
 `build.js` inlines the real `core.js` into the built page, so the smoke suite below tests exactly
 what Pages serves.
 
-**Two things about how the pages are made** (26 Oct 2026). A test page opens as a device that chose Classic: `build.js` puts a script first in the built
-page's `<head>` that stores `kitchen.style = classic` when nothing is stored, because Modernist became the default (#200) and most of the suite was written for Classic;
-`{ __defaultStyle: true }` on `browser.newPage` turns it off for the checks on the default itself. And **a page that reloads must not have a Playwright init
-script that touches `localStorage`**: such a page loses what it wrote before the reload about one time in ten (8 to 11 lost in 60 runs of plain `setItem`, no app
-code involved, with a write-only init script and with a read-then-write one; none in 80 without). That is why the style pin is in the page, and why the one
-check that a menu choice survives a reload uses a page with no storage init script. Any new "remembered after a reload" check needs the same.
+**How the pages are made.** Every test page opens in the one style the app has (since 10 Dec 2026, `docs/PLAN-MODERNIST-ONLY.md`); until then
+`build.js` pinned most pages to Classic. **A page that reloads must not have a Playwright init script that touches `localStorage`**: such a page loses
+what it wrote before the reload about one time in ten (8 to 11 lost in 60 runs of plain `setItem`, no app code involved, with a write-only init script
+and with a read-then-write one; none in 80 without). That is why the one check that a menu choice survives a reload uses a page with no storage init
+script. Any new "remembered after a reload" check needs the same.
+
+**The app's own dialog** (Stage 7, Dec 2026). The app no longer calls `confirm()` or `alert()`: what cannot be undone asks in `#askOverlay`. A check
+that used to answer the browser's dialog calls `answerAsk(page, yes)` after the action that asks, which waits for the dialog, presses OK or CANCEL, and
+returns what it said. What can be undone happens at once; its check presses `.toast .toast-undo`.
 
 **`test/smoke.js` — the browser suite.** It is slow (many minutes). It covers the parts that are pure app logic: week bucketing, scaling (including mixed numbers, ranges and pack counts),
 shopping-list totals and unit merging, tick behaviour, the planner's per-day servings, the

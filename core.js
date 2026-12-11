@@ -16,16 +16,16 @@
    - nothing in here is also defined in index.html, where a second copy would
      silently win and the two would drift.
 
-   The one thing read from outside is the flow table's colour set (PALETTE,
-   MERGE_COLOR), and only when computeColumns runs: they follow the theme, and
-   the theme belongs to the page.
+   Nothing is read from outside. Until 10 Dec 2026 computeColumns read the flow
+   table's colour set (PALETTE, MERGE_COLOR) from the page; those were Classic's,
+   and Modernist draws a box by its kind in CSS (docs/PLAN-MODERNIST-ONLY.md).
 
    VERSIONED WITH index.html. GitHub Pages caches both files for up to ten
    minutes, independently, so for a short while after a deploy a device can
    hold a new index.html and an old core.js or the other way round. The page
    compares KITCHEN_CORE_VERSION with the version it was built for and asks
    for a reload rather than run on a mismatched pair. Bump both together. */
-const KITCHEN_CORE_VERSION = '2026-11-12.1';
+const KITCHEN_CORE_VERSION = '2026-12-11.2';
 
 
 /* ======================= quantity split ======================= */
@@ -639,19 +639,15 @@ function computeColumns(groups, stages){
     seenHandles.add(g.handle);
   });
   let active = {};
-  /* A group split by withPrepSteps (#88) keeps its own colour through `paletteIndex`, and its parts share a `family`,
-     so a step that joins them again keeps that colour too. Every other recipe has neither, and lays out as before. */
-  groups.forEach((g,i)=>{
+  groups.forEach(g=>{
     if(!ranges[g.handle]) return;
-    const pi = g.paletteIndex === undefined ? i : g.paletteIndex;
-    active[g.handle] = { rowStart: ranges[g.handle].rowStart, rowSpan: ranges[g.handle].rowSpan, label:'', color: PALETTE[pi % PALETTE.length],
-      family: g.family || g.handle };
+    active[g.handle] = { rowStart: ranges[g.handle].rowStart, rowSpan: ranges[g.handle].rowSpan, label:'' };
   });
 
   const columns = [];
   /* Which handles still name a GROUP of raw ingredients rather than the output of a step. A box that brings together two or
      more step outputs is marked `merge`: the Modernist style draws those differently from a step that adds raw ingredients
-     to one thing being cooked (docs/PLAN-MODERNIST.md, 15 Oct 2026). Layout and colour do not read it.
+     to one thing being cooked (docs/PLAN-MODERNIST.md, 15 Oct 2026). Layout does not read it.
      A preparation step's output (withPrepSteps: "slice the leeks") is still raw ingredients, only cut, so it stays in the
      set: otherwise PREPARATION drawn as steps turned "Fry the veg" into a merge it is not as written (18 Oct 2026). The set
      changes only between stages, as `active` does, so the order of lines within a stage cannot change the mark. */
@@ -672,12 +668,9 @@ function computeColumns(groups, stages){
       }
       const rowStart = boxes[0].rowStart;
       const rowSpan = boxes.reduce((n,b)=>n+b.rowSpan,0);
-      const oneFamily = boxes.every(b=> b.family === boxes[0].family);
-      const color = boxes.length>1 && !oneFamily ? MERGE_COLOR : boxes[0].color;
-      const family = oneFamily ? boxes[0].family : op.output;
       op.inputs.forEach(h=>consumed.add(h));
       const stepInputs = op.inputs.filter(h=> !rawHandles.has(h)).length;
-      newBoxes.push({ outputHandle:op.output, rowStart, rowSpan, label:op.label, duration:op.duration||null, color, family, passthrough:false,
+      newBoxes.push({ outputHandle:op.output, rowStart, rowSpan, label:op.label, duration:op.duration||null, passthrough:false,
         ...(op.prep ? { prep:true } : {}), ...(stepInputs > 1 ? { merge:true } : {}) });
       stageOutputs.push(op);
     });
@@ -695,8 +688,8 @@ function computeColumns(groups, stages){
     });
 
     const nextActive = {};
-    newBoxes.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration, color:b.color, family:b.family}; });
-    carried.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration, color:b.color, family:b.family}; });
+    newBoxes.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration}; });
+    carried.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration}; });
     active = nextActive;
 
     columns.push([...newBoxes, ...carried].sort((a,b)=>a.rowStart-b.rowStart));
@@ -772,10 +765,10 @@ function withPrepSteps(parsed){
   const alongside = {}, ownColumn = {};
   const groups = [];
   let any = false;
-  parsed.groups.forEach((g, i)=>{
+  parsed.groups.forEach(g=>{
     const k = firstUse(g.handle);
     const steps = k < 0 ? [] : g.items.map(prepStepFor);
-    if(!steps.some(Boolean)){ groups.push({ ...g, paletteIndex: i, family: g.handle }); return; }
+    if(!steps.some(Boolean)){ groups.push({ ...g }); return; }
     any = true;
     const runs = [];
     g.items.forEach((item, j)=>{
@@ -786,7 +779,7 @@ function withPrepSteps(parsed){
     const handles = [];
     runs.forEach((run, n)=>{
       const handle = `${g.handle}~${n + 1}`;
-      groups.push({ handle, items: run.items, paletteIndex: i, family: g.handle });
+      groups.push({ handle, items: run.items });
       if(!run.key){ handles.push(handle); return; }
       const names = run.items.map(it=> prepNameOf(it));
       const op = { inputs: [handle], output: `${handle}~p`, label: run.step.build(names), duration: null, prep: true };
@@ -891,6 +884,32 @@ function lineUpTimelines(timelines, mode){
 /* ======================= the run sheet, planning half (docs/PLAN-RUN-SHEET.md §4, 23 Oct 2026) =======================
    A plan is a timeline put on a clock. Times here are minutes on one axis the caller chooses (the page uses minutes since local
    midnight), so nothing in this section reads the clock or the page; the page passes "now" and "eat at" in. */
+
+/* A date written for the UK, the house's way: "22 Sep", "22 Sep 2026" with { year: true }, "Tue 22 Sep" with { weekday: true },
+   "Tuesday 22 September" with { long: true }; { only: 'weekday' } is "Tue" (or "Tuesday"), and { only: 'month' } "September 2026".
+   Written out here, not by toLocaleDateString: a browser in English (UK) writes "Sept", and one in another language its own
+   words, and the household reads the same date on every device (docs/PLAN-MODERNIST-ONLY.md, Stage 7). Takes a Date or an
+   ISO day ("2026-09-22", read as that day wherever the device is); anything else comes back as it was given. */
+const UK_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const UK_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const UK_MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const UK_WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function ukDate(d, opts){
+  const o = opts || {};
+  let day;
+  if(d instanceof Date) day = d;
+  else if(typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)){
+    const [y, m, dd] = d.slice(0, 10).split('-').map(Number);
+    day = new Date(y, m - 1, dd);
+    if(day.getMonth() !== m - 1 || day.getDate() !== dd) return d;   /* "2026-13-45" is no day, not 14 Feb */
+  }
+  else return d;
+  if(isNaN(day.getTime())) return d;
+  const wd = (o.long ? UK_WEEKDAYS_LONG : UK_WEEKDAYS)[day.getDay()], mo = (o.long ? UK_MONTHS_LONG : UK_MONTHS)[day.getMonth()];
+  if(o.only === 'weekday') return wd;
+  if(o.only === 'month') return UK_MONTHS_LONG[day.getMonth()] + ' ' + day.getFullYear();
+  return (o.weekday || o.long ? wd + ' ' : '') + day.getDate() + ' ' + mo + (o.year ? ' ' + day.getFullYear() : '');
+}
 
 /* "17:50" for a time on that axis, rounded to the minute, wrapping at midnight. */
 function formatClock(min){
@@ -3192,7 +3211,7 @@ if(typeof module !== 'undefined' && module.exports){
     KITCHEN_CORE_VERSION, INGREDIENT_AISLES, INGREDIENT_DICTIONARY,
     splitQty, parseTags, extractStepDuration, parseRecipe,
     withUpdatedHeaderLine, withUpdatedHeaderLines, changedHeaderKeys, splitTimeText, tagsToLine, withUpdatedTitleLine, withUpdatedImageLine,
-    scaleRecipeSyntax, buildRows, computeColumns, prepStepFor, withPrepSteps, computeTimeline, lineUpTimelines, formatClock, defaultServeAt, planToServe, clashStartShift, needsHands, handsWindows, projectRun, runStatus, stepTimer, formatCountdown, preheatOf, ovenUse, servingCalls, matchSides, groupedWith, formatMinutesForDisplay, formatDuration,
+    scaleRecipeSyntax, buildRows, computeColumns, prepStepFor, withPrepSteps, computeTimeline, lineUpTimelines, ukDate, formatClock, defaultServeAt, planToServe, clashStartShift, needsHands, handsWindows, projectRun, runStatus, stepTimer, formatCountdown, preheatOf, ovenUse, servingCalls, matchSides, groupedWith, formatMinutesForDisplay, formatDuration,
     parseFraction, normalizeUnit, toBaseUnit, formatShoppingQty, parseIngredientAmount,
     formatAmount, stripPrepWords, stripPrepWordsForCategorizing, categorizeIngredient,
     SHOPPING_CATEGORIES, PREP_WORDS, AGGREGATION_PREP_WORDS,

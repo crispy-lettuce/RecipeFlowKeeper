@@ -100,21 +100,21 @@ MERGE cooked, finish -> dish: stir in the lemon and serve [instant]
 
 ## 4. Navigation
 
-Sidebar: **RECIPES · PLANNER · SHORTLIST · SHOPPING · HISTORY · SETTINGS**; four **saved views** (Weeknight under 30 min,
+Sidebar: **RECIPES · PLANNER · SHOPPING · HISTORY · SETTINGS** (the shortlist is part of the Planner, so it has no row: PLANNER carries its count); four **saved views** (Weeknight under 30 min,
 Not cooked in 3 months, Sunday roasts, Favourites); **NEW RECIPE**; EXPORT DATA, IMPORT DATA, SIGN OUT. **The menu** (issue #200, 26 Oct 2026) is per device,
 `kitchen.sidebar`, shown to the stylesheets as `html[data-sb]` before the first paint: **AUTOMATIC** (nothing stored; the folding below) or **ALWAYS HIDDEN**
-(`hidden`) or **ALWAYS SHOWN** (`open`), chosen in Settings → APP → MENU or by the **‹** in the brand row on every screen (Modernist's, and Classic's 44px square
-with a 24px square drawn in it), which always means hidden, and **›** on the rail or Classic's **☰** tab, which means shown where it was hidden on purpose and a peek
-for the screen where the automatic setting folded it. Hidden is the rail in Modernist and the ☰ tab in Classic; shown cancels every automatic fold. From 861px
+(`hidden`) or **ALWAYS SHOWN** (`open`), chosen in Settings → APP → MENU or by the **‹** in the brand row on every screen, which always means hidden, and **›** on the rail, which means shown
+where it was hidden on purpose and a peek for the screen where the automatic setting folded it. Hidden is the rail; shown cancels every automatic fold. From 861px
 up only: the phone's bar across the top stays.
 
-Two **looks**, chosen per device in Settings → APP → STYLE: **Modernist** (flat, square, one typeface, red for the main action),
-which a device opens in until it chooses, and **Classic** (paper and plum, rounded); both choices are stored, `kitchen.style` being `modernist` or `classic`
-(issue #200, 25 Oct 2026; before it only Modernist was stored, so a device that had chosen Classic opens in Modernist once). In Modernist the Recipes
-grid has as many columns as fit, at least 240px each. The app is called Recipe Wrangler on screen (issue #199); the backup file's `app: 'Kitchen'` is a format
-marker the import and the Drive backup check, and is not a label. Light, dark or follow-the-system is separate. Everything works the same in all
-four; Modernist also folds the sidebar to a rail on the Planner, in cooking mode and on narrow screens, and puts the Recipes
-filters in a panel.
+**One look, Modernist**: flat, square, one typeface (Archivo, served from the repository's `fonts/`), red for the main action. Until 10 Dec 2026
+a device could choose a second look, **Classic** (paper and plum, rounded), in Settings → APP → STYLE; that setting is gone, every device opens in
+Modernist, and a stored `kitchen.style` is cleared at start-up (`docs/PLAN-MODERNIST-ONLY.md`). The Recipes grid has as many columns as fit, at least 240px each. The app is called Recipe Wrangler on screen (issue #199); the backup file's `app: 'Kitchen'` is a format
+marker the import and the Drive backup check, and is not a label. Light, dark or follow-the-system (APPEARANCE) is each device's own since
+Dec 2026, kept in `kitchen.darkMode`: `household_settings.dark_mode` is no longer written, and is read only once, on a device that has never
+stored a choice, as where it starts. The pages beside the app (`help.html`, `privacy.html`, `terms.html`) share `styles/pages.css`: the same
+typeface, sizes and colours, and the device's APPEARANCE. The sidebar folds to a rail on the Planner, in cooking mode and on narrow screens, and the
+Recipes filters are in a panel.
 
 ---
 
@@ -135,7 +135,7 @@ Sort: recently added, least cooked, most cooked, recently cooked, A to Z. Each c
   A bar is at least 28 px wide, and an `[instant]` step is a diamond with its name beside it. A hands-off step's bar is hatched, a hands-on one solid. The ruler's last mark ends at the strip's right
   edge, and a middle mark that would collide with its neighbour is left out. **It follows the ticks:** a ticked box greys its bar with a ✓
   (drawn from the boxes as they stand, so it survives a redraw and RESET TICKS clears it), tapping a box flashes its bar, tapping a bar jumps
-  to its box. Drawing only: nothing is stored. When the table is wider than the screen, an arrow at its top right says so (both styles; not
+  to its box. Drawing only: nothing is stored. When the table is wider than the screen, an arrow at its top right says so (not
   in print or PNG).
 - **The run sheet** (planning half 23 Oct 2026, running half and timers 24 Oct): the strip is on the clock. **EAT AT**
   (with −15, −5, +5, +15 and NOW) is by default now plus the longest dish up to the next five minutes, and is held for the recipe or group open in this tab only,
@@ -181,9 +181,14 @@ Sort: recently added, least cooked, most cooked, recently cooked, A to Z. Each c
 - **COOKING MODE** keeps the screen awake, hides what is not needed at the hob and folds the sidebar. **SHOW TIMELINE** brings the
   overview back.
 - **PREPARATION** (Settings → APP, per device): "2 leeks, thinly sliced" can be drawn as its own step, *Thinly slice the leeks*.
+- **The head** (Stage 6 of the house-style plan, Dec 2026): ← ALL RECIPES; the title with its ticks beside it; the meta line, source chip,
+  SERVE WITH and OFTEN WITH; then one row: COOKING MODE, ☆ FAVOURITE, + SHORTLIST, RESET TICKS, **MORE ▾** and COOK FOR (2, 4, 6, 8, or a number
+  typed in, with GO shown while there is one and RESET while the recipe is scaled). MORE is a menu of **SHOPPING LIST** for this recipe alone,
+  **EDIT**, **EXPORT PNG**, **PRINT / A4 PDF** and **DELETE** (which deletes its cooking history and notes): the arrow keys move through it,
+  Esc closes it, and focus goes back to MORE. Cooking mode hides MORE and COOK FOR and keeps RESET TICKS. The printout and the PNG keep the
+  flow's own title.
 - **Also here:** substitution recommendations (the household's swaps that apply); dated **COOKING NOTES** (ADD A NOTE, FOLD INTO
-  NOTES); source chips (compared with its page or not) and SOURCE PHOTO; **SHOPPING LIST** for this recipe alone; PRINT / A4 PDF
-  and EXPORT PNG; + SHORTLIST, EDIT, DELETE (which deletes its cooking history and notes).
+  NOTES); source chips (compared with its page or not) and SOURCE PHOTO.
 - **SERVE WITH** and **OFTEN WITH** (§5.4).
 
 ### 5.3 Add or edit a recipe
@@ -205,24 +210,26 @@ Sort: recently added, least cooked, most cooked, recently cooked, A to Z. Each c
   saved at once with UNDO. Known names that are placed stay a count. (Issue #203, 24 Oct 2026.)
 
 ### 5.4 Cooking several dishes together
-On the Planner, **GROUP SOME TOGETHER** → **GROUP SELECTED** makes dishes of one day a group, opened as one **Group Viewer**: a
+On the Planner, **GROUP SOME TOGETHER** → **GROUP SELECTED** makes dishes of one day a group, drawn as one ruled box headed **COOKED TOGETHER** (with UNGROUP) holding its dishes; the bar opens it as one **Group Viewer**: a
 timeline with a lane per dish and each diagram below. **START TOGETHER** starts everything at once; **FINISH TOGETHER** lines
 dishes up to be ready together, each saying when to start (START AT 17:35, as a time of day since the run sheet). A group with a Side opens in FINISH TOGETHER. Each dish's lane is headed by its name and colour, its bars are matched to its own diagram
 only (two dishes can share a handle name), and the strip's heading wraps at phone width. A dish's name is shown once, in its header (colour, name, SERVES, its
-buttons), and not again above its diagram (issue #192, 25 Oct 2026); in Modernist its `3 / 19 TICKED` count sits in that header.
+buttons), and not again above its diagram (issue #192, 25 Oct 2026); its `3 / 19 TICKED` count sits in that header.
 - **SERVE WITH:** a recipe that says "serve with rice or naan" (or an ingredient "…, to serve") is matched to Side recipes whose
   title or keyword has that word; the viewer and the Planner offer them, and a tap adds the side to the day and groups it.
 - **OFTEN WITH:** recipes previously grouped with this dish, any course, offered the same way.
 - UNGROUP separates a group; the dishes stay on the day.
 
 ### 5.5 Planner
-The next 14 days, rolling, in weeks. **PREVIOUS 3 DAYS**, in the Planner's heading row beside ROLLS FORWARD DAILY (so the Planner is no taller), opens an **EARLIER** band above today (issue #223, 1 Nov 2026): the last three days, **3 MORE** for
+The next 14 days, rolling, in weeks. **PREVIOUS 3 DAYS**, in the Planner's heading row (under the title **Planner**, whose line says the fortnight's dates and that it rolls forward each morning), opens an **EARLIER** band above today (issue #223, 1 Nov 2026): the last three days, **3 MORE** for
 three more each time (up to 15) and **HIDE**; closed each time the Planner is left, never stored. A past day is read-only: its dishes with their headcount, tap a title to open the
 recipe, **COOKED ✓** (the same log as today's, for that day), and **ADD TO TODAY**, which puts the dish on today at that day's headcount (as to cook, whatever it was) and leaves
 the past day as it was. No ×, CHOOSE A RECIPE, + OTHER, SERVES, calendar or grouping controls, and a selected shortlist item cannot be put on it. The shopping list, the calendar and the
 sidebar's counts read the 14 days from today (`dayList()`) and never the band. Past days' plans are kept in the database (`planner_days` is never pruned). Per day:
-- **CHOOSE A RECIPE** on an empty day. On a planned day Modernist has one **+ ADD**, which opens where it stands into **A RECIPE** and **OTHER**
-  with a × to close it (`state.addOpenDate`, one day at a time, this tab only); Classic shows **ADD ANOTHER** and **+ OTHER** side by side. **MARK DAY AWAY**; **SERVES** (people for that dish on that day: the shopping list and the
+- **CHOOSE A RECIPE** on an empty day, which is one line: its weekday and date side by side, then CHOOSE A RECIPE and + OTHER. On a phone a
+  later week with nothing on any day folds to one row, **SHOW N EMPTY DAYS** (this tab only); not this week, nor while a shortlisted dish or
+  INSPIRE ME's week is waiting to be put on a day. On a planned day Modernist has one **+ ADD**, which opens where it stands into **A RECIPE** and **OTHER**
+  with a × to close it (`state.addOpenDate`, one day at a time, this tab only). **MARK DAY AWAY**; **SERVES** (people for that dish on that day: the shopping list and the
   recipe opened from the Planner follow it); **×** takes a dish off, with a 10-second **UNDO**.
 - **TO COOK / COOK AHEAD / PRE-MADE** (issue #221): a dish defaults to TO COOK. Tapping its pill opens a chooser of the three.
   PRE-MADE (with a meal) means "already cooked, from the freezer": it leaves the shopping list and goes into the diary by itself on
@@ -234,16 +241,17 @@ sidebar's counts read the 14 days from today (`dayList()`) and never the band. P
   after a question, deletes that log row and takes the date out of the recipe's history.
 - **+ OTHER:** an entry that is not a recipe (takeaway, meal out, leftovers) with an optional meal, tagged AD HOC. It is the same
   diary entry History's + ENTRY makes. Not on the shopping list or the calendar.
-- **Calendar buttons** (§6.6): IN CALENDAR, REMIND ME per meal, ADD THE WEEK. In Modernist (12 Nov 2026) the first two are icons: the day's IN CALENDAR
+- **Calendar buttons** (§6.6): IN CALENDAR, REMIND ME per meal, ADD THE WEEK. Since 12 Nov 2026 the first two are icons: the day's IN CALENDAR
   under its date (a calendar with a tick, or with a plus when off) and a bell in front of the dish it reminds for (a stroke through it when off). A day
-  with one meal has its bell on the first dish; a group's bell, whether it is the day's one meal or one of several, is on its GROUPED bar. Every loose
-  dish of a day keeps the bell's place, empty or not, so the names line up. The buttons carry their Classic words, unseen, and the same `data-action`s.
-- **How a dish's line is drawn in Modernist** (12 Nov 2026): SERVES as the recipe is written and TO COOK are underlined words, and a box means a change
+  with one meal has its bell on the first dish; a group's bell, whether it is the day's one meal or one of several, is on its COOKED TOGETHER bar. Every loose
+  dish of a day keeps the bell's place, empty or not, so the names line up. Each icon carries its words (IN CALENDAR, REMIND ME), unseen but read aloud, and its `data-action`.
+- **How a dish's line is drawn** (12 Nov 2026): SERVES as the recipe is written and TO COOK are underlined words, and a box means a change
   (another number of people, COOK AHEAD, PRE-MADE). Where the day is at least 460px wide (a container query on the day, since the shortlist open or folded
   changes it) the course, time, SERVES and state stand in columns that line up from dish to dish; a narrower day and a phone keep one wrapping line.
-- The **shortlist** panel: tap a recipe or note, then tap a day. A note becomes an ad-hoc entry on that day.
+- The **shortlist** panel: tap a recipe or note, then tap a day. A note becomes an ad-hoc entry on that day. On a phone it comes before the days,
+  under the title, as a row of chips; the shopping list is then a bar held at the foot of the screen with **VIEW THE LIST**.
 - **INSPIRE ME** (11 Nov 2026; feeding the shortlist since 12 Nov): suggestions from the household's own Mains. One button, in the shortlist's column under the idea
-  box (not in the heading, not on the days); its panel opens above the days, at their full width, and on a phone, where the shortlist is below the days, pressing the
+  box (not in the heading, not on the days); its panel opens above the days, at their full width, and on a phone, where the shortlist is above the days, pressing the
   button brings the panel into view. Chips, each with the number of recipes that fit with the
   others as they are (greyed at none): **ONE MEAL** or **3 OPTIONS**; **PROTEIN**, any of the families the library has (Chicken, Turkey, Duck, Beef, Lamb, Pork,
   Game, Fish, Veg; fish, prawns and seafood are one); **ANY**, **POPULAR** (a favourite, or the top fifth by times cooked of those cooked twice or more),
@@ -330,7 +338,7 @@ turns PRE-MADE off on the Planner). **CSV** exports the diary; **STATS** gives t
   `replyLengthOff` are in `core.js`;
   **LIBRARY CHECK** (recipes not yet compared with their source, and recipes writing one ingredient on several lines);
   tidy SOURCES and KEYWORDS; **RECIPE PHOTOS** (RE-HOST EXTERNAL IMAGES, CHECK STORED IMAGES).
-- **APP:** week start day for the Planner and the shopping list (default Friday; History always starts on Monday), APPEARANCE, STYLE, MENU (automatic, always shown or always hidden, per device), PREPARATION, OVENS (how many this kitchen has, per device), LOW EFFORT MEANS (5, 10, 15, 20 or 30 minutes hands on for INSPIRE ME, per device, `kitchen.lowEffort`), AVOID THE CLASH (on or off when a meal opens, per device), Google Calendar (§6.6),
+- **APP:** week start day for the Planner and the shopping list (default Friday; History always starts on Monday), APPEARANCE (light, dark or follow the device, per device), MENU (automatic, always shown or always hidden, per device), PREPARATION, OVENS (how many this kitchen has, per device), LOW EFFORT MEANS (5, 10, 15, 20 or 30 minutes hands on for INSPIRE ME, per device, `kitchen.lowEffort`), AVOID THE CLASH (on or off when a meal opens, per device), Google Calendar (§6.6),
   BACKUP TO GOOGLE DRIVE, RECIPE SHARING.
 - **HELP:** the guide (`help.html`), the app's version and what changed lately, quick answers, and **REPORT A BUG OR AN IDEA** (issue #198):
   BUG or IDEA, a title and some words, then **OPEN ON GITHUB ↗** opens GitHub's "new issue" page already filled in (the title prefixed `Bug: `
@@ -364,7 +372,7 @@ turns PRE-MADE off on the Planner). **CSV** exports the diary; **STATS** gives t
     a link the person opens and submits on GitHub; the facts added to one hold no recipe, household or account data.
 11. **Look and feel rules that stand.** Everything pressed with a thumb is at least 44 px tall; text meets 4.5:1 contrast on the surface
     it sits on; there is one type scale and one corner radius per style; step text is flush left; keyboard focus is always visible.
-    Colours come from tokens, per theme, so light, dark, Classic and Modernist all work.
+    Colours come from tokens, per theme, so light and dark both work.
 12. **Eaten is not cooked, and cooked is not eaten.** A meal from the freezer is logged in the diary on its day but does not change "last cooked",
     times cooked or the streak, and a PRE-MADE dish is not on the shopping list. A dish cooked ahead is the reverse: it changes them when logged, is
     on the shopping list, and is not in the diary (the History calendar, its day detail and the diary CSV leave it out; EXPORT DATA keeps it).
@@ -421,6 +429,16 @@ The household deploys these by hand from the dashboard; a session does not.
 
 - Recipe, plan and diary data never go in the public repo; credentials never go in either repo.
 - Nothing is deleted or lost without a tap: the preview's checks advise, a save is never blocked, a removal can be undone where it can.
+- **Undo, not "are you sure?"** (Stage 7, Dec 2026). What can be put back happens at once, with **UNDO** in the toast for ten seconds:
+  ungroup, × on an ad-hoc entry, ✓ COOKED AHEAD taken out, unticking a recipe's list, FORGET on a word match. What cannot be put back asks
+  first in the house dialog (`askConfirm`: a heading, a line, CANCEL and the action as its button, red for a deletion): deleting a recipe or a
+  swap or a keyword, merging sources or keywords, IMPORT DATA, a week start that clears ticks, History's REMOVE, CLEAR TICKS, disconnecting
+  Google Calendar, and STOP SHARING (which only a new invitation by email could undo). The browser's `confirm()` and `alert()` are not used;
+  SERVES on a Planner day still asks with `prompt()`.
+- **One way an overlay behaves.** Every dialog and sheet (`.modal-overlay`, `.filter-sheet`) takes the focus when it opens, makes the page
+  behind it `inert`, closes on Esc, its × or CANCEL, or a tap on the backdrop, and gives the focus back to what opened it.
+- **Dates are written one way**, by `ukDate` in `core.js`, never by the browser: 22 Sep, 22 Sep 2025 (another year), Tue 22 Sep, December 2026;
+  in a label's capitals, 22 SEP.
 - An ordinary action writes one row. Whole-table replacement exists only for IMPORT DATA.
 - A recipe is changed in place, never deleted and re-inserted (its history would cascade away).
 - `main` is production: nothing merges without green tests, and the household decides when.

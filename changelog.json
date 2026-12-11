@@ -1,4 +1,19 @@
 [
+  { "version": "2026-12-11.1", "date": "2026-12-11", "issues": [200],
+    "changes": [
+      "One look: the Classic style has gone, and every device shows the flat, square style with the red buttons. STYLE has left Settings.",
+      "Tidier everywhere: the same few text sizes and spacings on every screen, bold kept for headings and labels, and one red button to a screen.",
+      "Each screen is titled as the menu names it: Planner (with the fortnight's dates), Shopping and History. SHORTLIST has left the menu: the shortlist is on the Planner, and PLANNER shows how many ideas are on it.",
+      "The Planner: dishes cooked together sit in one box headed COOKED TOGETHER with UNGROUP; a day with nothing planned takes one line; a later week with nothing planned folds to SHOW 7 EMPTY DAYS.",
+      "A recipe: its title comes first, then its details, then COOKING MODE, FAVOURITE, + SHORTLIST and COOK FOR in one row. EDIT, SHOPPING LIST, EXPORT PNG, PRINT and DELETE are under MORE.",
+      "On a phone: the app's name above a menu bar that fits, the shortlist first on the Planner, and the shopping list in a bar at the foot of the screen.",
+      "Undo instead of \"are you sure?\": ungrouping, taking an entry off a day, taking a cooked-ahead dish out of your stats, unticking a recipe's list and forgetting a word match happen at once, with UNDO for ten seconds. What can't be undone asks first in the app's own box, never the browser's.",
+      "Every box and panel closes with Esc, its ×, or a tap outside it, and the keyboard goes back to where you were.",
+      "Dates are written the British way everywhere, the same on every device: 22 Sep, Tue 22 Sep, 9 Dec 2025.",
+      "Light or dark is now each device's own: setting the tablet dark no longer changes the phone. Each device starts from the household's old choice.",
+      "READ REPLY (Settings, READ BY CHAT) is never greyed out: pressed before COPY PROMPT, it says what to do first.",
+      "The how-to guide, the privacy policy and the terms are in the app's look, in light or dark as the device is set."
+    ] },
   { "version": "2026-11-25.2", "date": "2026-11-25", "issues": [249],
     "changes": ["Fixed: in History's + ENTRY, the names offered as you type in WHAT WAS IT were drawn see-through on the tablet once you started typing, so the dialog showed through them. The app now draws the list itself, on a solid background, as it does for the ingredient boxes in Settings: a short list under the box that scrolls, names starting with what you typed first. Tap a name to fill the box."] },
   { "version": "2026-11-25.1", "date": "2026-11-25", "issues": [249],

@@ -16,10 +16,8 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-/* computeColumns reads the flow table's colours from the page at call time
-   (they follow the theme). Stand them in before anything is called. */
-globalThis.PALETTE = ['#111', '#222', '#333'];
-globalThis.MERGE_COLOR = '#999';
+/* core.js reads nothing from the page (until 10 Dec 2026 computeColumns read Classic's colours, PALETTE and MERGE_COLOR, and
+   this file stood them in). It is loaded with neither defined, so a read of either would throw here. */
 const core = require(path.join(ROOT, 'core.js'));
 
 const checks = [];
@@ -97,52 +95,37 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
         !/navigator\.serviceWorker/.test(pageSrc) && !fs.existsSync(path.join(ROOT, 'sw.js')) && !fs.existsSync(path.join(ROOT, 'service-worker.js')));
 }
 
-/* ---- The page's colours (READABILITY T, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
-   Read from the stylesheet's source, in Node: the pure-arithmetic half of T. The browser half (what actually lands on
-   screen, against the real backgrounds) is in smoke.js. Comments are stripped first because the :root block's own comments
-   name the strings these checks look for. */
+/* ---- The page's colours (READABILITY T, 14 Oct 2026, docs/PLAN-READABILITY.md; the house tokens since 10 Dec 2026) ----
+   Read from the stylesheets' source, in Node. The browser half (what actually lands on screen, against the real backgrounds, in
+   both themes) is in smoke.js. Until 10 Dec 2026 these checked Classic's own palette, defined in the page's :root; the colours are
+   now the house style's tokens, in styles/modernist.css, and the page's stylesheet names them and defines none. */
 {
   const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
-  const rootLight = (css.match(/:root\{([^}]*)\}/) || [])[1] || '';
-  const rootDark = (css.match(/:root\[data-theme="dark"\]\{([^}]*)\}/) || [])[1] || '';
-  const rules = css.replace(/:root\{[^}]*\}/, '').replace(/:root\[data-theme="dark"\]\{[^}]*\}/, '');
-  const found = rootLight.includes('--paper:') && rootDark.includes('--paper:');
+  const mod = fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const tokenBlocks = [...mod.matchAll(/(?:^|\n)html(?:\[data-theme="dark"\])?\{([^}]*)\}/g)].map(m => m[1]);
+  const defined = new Set(tokenBlocks.flatMap(b => [...b.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1])));
+  const setInCode = new Set([...pageSrc.matchAll(/setProperty\('(--[\w-]+)'/g)].map(m => m[1]).concat([...pageSrc.matchAll(/[\s"`;](--[\w-]+):\$\{/g)].map(m => m[1])));
+  const localVars = new Set([...(css + mod).matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:/g)].map(m => m[1]));
 
   /* A literal colour in a rule is a light-theme colour the dark theme cannot reach: a plum wash written as rgba(91,42,74,.09)
      was dark plum on a dark ground, 1.03:1 against its surface, i.e. not there. */
-  const literals = (rules.match(/[^;{}]*rgba\([^;}]*/g) || []).map(s => s.trim().slice(0, 70));
-  check('no rule in the stylesheet writes an rgba() colour; every tint, shadow and scrim is a token that has a dark value',
-        found && literals.length === 0, found ? literals.join(' | ') : 'the :root blocks were not found');
+  const literals = (css.match(/[^;{}]*rgba\([^;}]*/g) || []).map(x => x.trim().slice(0, 70));
+  check('no rule in the page\'s stylesheet writes an rgba() colour; every tint, shadow and scrim is a house token with a dark value',
+        tokenBlocks.length === 2 && literals.length === 0, literals.join(' | '));
+  check('the page\'s stylesheet defines no colour of its own: no :root block, the house tokens instead',
+        !/:root\s*(?:\[[^\]]*\])?\s*\{/.test(css), (css.match(/:root[^{]*\{/) || [''])[0]);
 
-  const hexOf = (block, name) => (block.match(new RegExp('--' + name + ':\\s*(#[0-9A-Fa-f]{6})\\s*;')) || [])[1];
-  const lum = hex => { const n = parseInt(hex.slice(1), 16); const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-                       return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255); };
-  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const short = [];
-  for (const [theme, block] of [['light', rootLight], ['dark', rootDark]])
-    for (const ink of ['ink-soft', 'ink-faint'])
-      for (const ground of ['paper', 'card', 'weekend-card']) {
-        const fg = hexOf(block, ink), bg = hexOf(block, ground);
-        const r = fg && bg ? ratio(fg, bg) : 0;
-        if (r < 4.5) short.push(`${theme} ${ink} ${fg} on ${ground} ${bg}: ${r.toFixed(2)}`);
-      }
-  check('--ink-soft and --ink-faint reach 4.5:1 on --paper, --card and --weekend-card, in the light and the dark theme',
-        found && short.length === 0, short.join('; '));
+  /* A name the stylesheets use but nothing defines resolves to nothing, and the colour silently falls back to inherited: what a
+     renamed or deleted token leaves behind. Defined means in the token blocks, set by a rule as a local variable, or set by the code. */
+  const used = [...new Set([...(css + mod + pageSrc.replace(/<style[\s\S]*?<\/style>/g, '')).matchAll(/var\((--[\w-]+)/g)].map(m => m[1]))];
+  /* A name ending in - is built in the code (var(--km-group-${n})): one defined token with that start is enough. */
+  const undefinedVars = used.filter(v => v.endsWith('-') ? ![...defined].some(d => d.startsWith(v)) : !defined.has(v) && !localVars.has(v) && !setInCode.has(v));
+  check('every variable the stylesheets and the page use is defined', used.length > 30 && undefinedVars.length === 0, undefinedVars.join(', '));
 
-  /* --ink-mute was 3.4:1 on paper and is kept only as a fill (the numbered-step badge). Text 18px or larger could use it
-     under WCAG; if that is ever wanted, this check is the place to say which rule. */
-  const muteText = (rules.match(/(?:^|[;{\s])color\s*:\s*var\(--ink-mute\)/g) || []).length;
-  check('no rule sets its text colour to --ink-mute', found && muteText === 0, muteText + ' rule(s)');
-
-  check("the sidebar's SAVED count is --ink-faint, not --line-faint (a border colour, 1.7:1)",
-        /\.side-count\{[^}]*[;\s]color:var\(--ink-faint\)/.test(rules));
-
-  /* The dark theme is one attribute swapping the whole palette (see the DARK THEME block): a token defined only in the light
-     block resolves to nothing in the dark one and the colour silently falls back to inherited. --r is a size, not a colour. */
-  const names = block => new Set([...block.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
-  const lightNames = names(rootLight), darkNames = names(rootDark);
-  const missingDark = [...lightNames].filter(n => n !== '--r' && !darkNames.has(n));
-  check('every colour token the light theme defines, the dark theme defines too', found && missingDark.length === 0, missingDark.join(', '));
+  /* --km-ink-45 is under 4.5:1 on the ground: a fill only (Classic's --ink-mute, the numbered-step badge). Text 18px or larger could
+     use it under WCAG; if that is ever wanted, this check is the place to say which rule. */
+  const faintText = ((css + mod).match(/(?:^|[;{\s])color\s*:\s*var\(--km-ink-45\)/g) || []).length;
+  check('no rule sets its text colour to --km-ink-45, the fill-only grey', faintText === 0, faintText + ' rule(s)');
 }
 
 /* ---- The type scale (READABILITY S, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
@@ -152,34 +135,61 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
   /* A rule's body has no braces, so this reads a rule inside an @media block as it reads one outside it. */
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
-  const SCALE = [13, 14, 15, 16, 19, 22, 26];
-  const sizes = [...css.matchAll(/font-size\s*:\s*([\d.]+)px/g)].map(m => +m[1]);
-  const shorthand = rules.filter(r => /(^|[;\s])font\s*:[^;]*\d+(\.\d+)?px/.test(r.body)).map(r => r.sel);
+  /* The house scale (docs/PLAN-MODERNIST-ONLY.md, Stage 4, 11 Dec 2026): ten sizes, read from the base layer and from
+     styles/modernist.css together, since a size in either reaches the screen. READABILITY S's scale (13 to 26px, with 19 and 22)
+     was Classic's; the house's runs from the 11px spaced-capital label to the 56px page title. */
+  const houseCss = fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const both = css + '\n' + houseCss;
+  const allRules = [...both.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
+  const SCALE = [11, 13, 14, 15, 16, 18, 28, 32, 44, 56];
+  /* The brand row is the one exception, at the house's own brand size (20px/800, from its component sheet). */
+  const BRAND = r => r.sel === '.brand' || r.sel === '.app .sidebar > .brand';   // the second is a phone's brand row
+  const sizes = allRules.filter(r => !BRAND(r)).flatMap(r => [...r.body.matchAll(/font-size\s*:\s*([\d.]+)px/g)].map(m => +m[1]));
+  const shorthand = allRules.filter(r => /(^|[;\s])font\s*:[^;]*\d+(\.\d+)?px/.test(r.body)).map(r => r.sel);
   const off = [...new Set(sizes.filter(v => !SCALE.includes(v)))];
-  check('every font size in the stylesheet is on the scale (13, 14, 15, 16, 19, 22, 26px), and none is set in a font shorthand',
+  check('every font size in both stylesheets is on the house scale (11, 13, 14, 15, 16, 18, 28, 32, 44, 56px), and none is set in a font shorthand',
         sizes.length > 150 && off.length === 0 && shorthand.length === 0, `${sizes.length} sizes read` + (off.length ? '; off the scale: ' + off.join(', ') + 'px' : '') + (shorthand.length ? '; shorthand: ' + shorthand.join(' | ') : ''));
 
-  /* Mono is for figures, times and code, where its fixed width lines them up. A label in tracked mono capitals is wider in
-     Plex Sans, so a new label set in mono again would be the old stylesheet back. The list is exact: a rule that gains or loses
-     mono is a decision to make here, not a drift. */
-  const MONO_OK = ['.mono', '.qty', '.step-duration', '.day-recipe-time', '.day-num', '.scale-btn', '.history-day-num', '.side-count',
-    '.result-count', '.shortlist-count', '.ingr-count', '.source-row-count', 'ol.setup li::before', 'textarea#importInput',
-    'textarea#sourcePasteInput', 'textarea#bulkText', '.rv-row code', '.line-check code', '.rv-undo code', '.hstat-legend-value', '.swap-row-ratio',
-    '.timeline-ruler', '.cn-date', '.stacked-recipe-start', '.stacked-recipe-serves', '.photo-overlay-head', '.pdf-card-mark', '.step-at', '.timeline-eat .eat-time'];
-  const mono = rules.filter(r => /IBM Plex Mono/.test(r.body)).map(r => r.sel);
-  const stray = mono.filter(sel => !MONO_OK.includes(sel)), unused = MONO_OK.filter(sel => !mono.includes(sel));
-  check('IBM Plex Mono is on exactly the rules for numbers, times and code (29), and nowhere else',
-        mono.length > 0 && stray.length === 0 && unused.length === 0, [stray.length ? 'mono but not listed: ' + stray.join(' | ') : '', unused.length ? 'listed but not mono: ' + unused.join(' | ') : ''].filter(Boolean).join('; '));
+  /* Archivo is loaded at 400, 600 and 800 only; any other weight is drawn synthetically, or rounded to one of them by the browser. */
+  const weights = [...both.matchAll(/font-weight\s*:\s*(\w+)/g)].map(m => m[1]);
+  const offW = [...new Set(weights.filter(w => !['400', '600', '800', 'inherit'].includes(w)))];
+  check('every font weight in both stylesheets is 400, 600 or 800 (the weights the page loads)',
+        weights.length > 100 && offW.length === 0, `${weights.length} weights read` + (offW.length ? '; others: ' + offW.join(', ') : ''));
+
+  /* 800 is for the spaced-capital label (11px) and for headings and big numbers (28px and up); text between is 400 or 600. */
+  const heavy = allRules.filter(r => !BRAND(r) && /font-weight\s*:\s*800/.test(r.body)).filter(r => { const m = r.body.match(/font-size\s*:\s*([\d.]+)px/); return m && +m[1] > 11 && +m[1] < 28; }).map(r => r.sel);
+  check('weight 800 is set only on 11px labels and on sizes of 28px and up, where a rule sets both',
+        heavy.length === 0, heavy.join(' | '));
+  /* The house's spaces are 4, 8, 12, 16, 24 and 32px, nothing larger (Stage 4). Two kinds of number are not spaces and stay:
+     a gap or a negative margin of 1 or 2px is a rule line or two borders laid over each other; and three rules clear or align
+     under something of a fixed width (the quantity column, the toggle a calendar note sits under, the photo viewer's close). */
+  const SPACE = [0, 4, 8, 12, 16, 24, 32], GEOMETRY = ['.tablewrap td.ing-cell', '.cal-auto .subtle', '.photo-overlay-head'];
+  const offSpace = [];
+  for (const r of allRules) for (const d of r.body.matchAll(/(?<![\w-])((?:padding|margin|gap|row-gap|column-gap)(?:-[a-z-]+)?)\s*:\s*([^;]+)/g))
+    for (const t of d[2].matchAll(/(-?[\d.]+)px/g)) {
+      const v = Math.abs(+t[1]);
+      if (SPACE.includes(v) || (v <= 2 && (/gap$/.test(d[1]) || t[1].startsWith('-'))) || (GEOMETRY.includes(r.sel) && v >= 40)) continue;
+      offSpace.push(`${r.sel} ${d[1]}:${t[1]}px`);
+    }
+  check('every padding, margin and gap in both stylesheets is 4, 8, 12, 16, 24 or 32px (rule lines and three clearances aside)',
+        offSpace.length === 0, offSpace.slice(0, 8).join(' | '));
+
+  /* One typeface, Archivo (docs/PLAN-MODERNIST-ONLY.md, 10 Dec 2026). Until then Classic set IBM Plex Mono on the rules for figures,
+     times and code, and a serif on two text boxes; Modernist overrode all of it. A family named anywhere now is the house face, its
+     variable, or inherit, in the page's stylesheet and in styles/modernist.css alike. */
+  const styleSrc = css + '\n' + fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const families = [...styleSrc.matchAll(/font-family\s*:\s*([^;}]+)/g)].map(m => m[1].replace(/\s*!important/, '').trim());
+  const otherFaces = [...new Set(families.filter(f => !/^(?:var\(--font-(?:body|heading)\)|inherit|"Archivo", system-ui, sans-serif)$/.test(f)))];
+  check('no typeface but Archivo: every font-family in the stylesheets is Archivo, its variable or inherit',
+        families.length > 0 && otherFaces.length === 0, otherFaces.length ? 'other faces: ' + otherFaces.join(' | ') : `${families.length} read`);
 
   /* Weight 300 is thin on the tablet. Titles of 19px and up keep it; body text is 400. */
   const bodyRule = rules.find(r => r.sel === 'body');
-  const thin = rules.filter(r => /font-weight\s*:\s*300/.test(r.body)).filter(r => { const m = r.body.match(/font-size\s*:\s*([\d.]+)px/); return !m || +m[1] < 19; }).map(r => r.sel);
-  check('the body weight is 400, and weight 300 is left only on titles of 19px and up',
-        !!bodyRule && /font-weight\s*:\s*400/.test(bodyRule.body) && thin.length === 0, thin.join(' | '));
+  check('the body weight is 400', !!bodyRule && /font-weight\s*:\s*400/.test(bodyRule.body), bodyRule ? bodyRule.body.replace(/\s+/g, ' ').trim() : 'no body rule');
 
   /* PLAN-LAYOUT C (step words at the foot of the box) stands; READABILITY S set the words flush left in Plex Sans 15px. */
   const bc = rules.find(r => r.sel === '.box-cell');
-  check('a step box is Plex Sans 15px, flush left and at the foot of its box (not mono, not centred)',
+  check('a step box is 15px, flush left and at the foot of its box (not mono, not centred)',
         !!bc && !/Mono/.test(bc.body) && /text-align\s*:\s*left/.test(bc.body) && /vertical-align\s*:\s*bottom/.test(bc.body) && /font-size\s*:\s*15px/.test(bc.body) && /line-height\s*:\s*1\.45/.test(bc.body), bc ? bc.body.replace(/\s+/g, ' ').trim() : 'no .box-cell rule');
 
   /* The old done state faded the whole cell with opacity .35. */
@@ -190,21 +200,36 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
 }
 
 /* ---- Tap targets (READABILITY H, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
-   Read from the stylesheet's source, as T's and S's are. The plan's list named the viewer's buttons, but its check reached the
-   Planner's, 28 of whose 36 buttons stayed under 44px on the list alone; smoke.js measures what is on screen. */
+   Read from the stylesheets' source, as T's and S's are: the page's base layer, then styles/modernist.css, whose rule wins where
+   both set a size (so the last rule naming a selector and a property is the one that counts). The plan's list named the viewer's
+   buttons, but its check reached the Planner's, 28 of whose 36 buttons stayed under 44px on the list alone; smoke.js measures what
+   is on screen. */
 {
-  const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim().replace(/\s+/g, ' ')), body: m[2] }));
-  const px = (r, prop) => { const m = r.body.match(new RegExp('(?:^|[;\\s])' + prop + '\\s*:\\s*([\\d.]+)px')); return m ? +m[1] : 0; };
-  const has = (sel, prop, min) => rules.some(r => r.sels.includes(sel) && px(r, prop) >= min);
+  const css = (pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')) + '\n' + fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8'))
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  /* A selector list is split on its own commas, and :is(a, b) is read as its members, as the house style writes several. */
+  const splitTop = x => { const out = []; let d = 0, cur = ''; for (const ch of x) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } return out.concat(cur); };
+  const expand = sel => { const m = sel.match(/^(.*?):is\(([^()]*)\)(.*)$/); return m ? m[2].split(',').flatMap(x => expand(m[1] + x.trim() + m[3])) : [sel]; };
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: splitTop(m[1]).flatMap(x => expand(x.trim().replace(/\s+/g, ' '))), body: m[2] }));
+  const px = (r, prop) => { const m = r.body.match(new RegExp('(?:^|[;\\s])' + prop + '\\s*:\\s*(-?[\\d.]+)(?:px)?\\s*(?:;|$)')); return m ? +m[1] : null; };
+  /* A rule for the selector itself, or for it inside a screen (#view-planner .day-recipe-premade), which wins where it reaches. */
+  const names = (r, sel) => r.sels.some(x => x === sel || x.endsWith(' ' + sel));
+  const val = (sel, prop) => { let v = null; for (const r of rules) if (names(r, sel) && px(r, prop) !== null) v = px(r, prop); return v; };
+  const has = (sel, prop, min) => (val(sel, prop) || 0) >= min;
   /* A new button in the viewer, the Planner or the sidebar belongs on this list, and on the one in the stylesheet's TAP TARGETS block. */
-  const TALL = ['.btn', '.chip', '.scale-btn', 'select.sort', '.kw-input', '.day-recipe-premade', '.day-recipe-cooked', '.backlink', '.toggle-switch',
+  const TALL = ['.btn', '.chip', '.scale-btn', 'select.sort', '.day-recipe-premade', '.day-recipe-cooked', '.backlink', '.toggle-switch',
     '.day-choose', '.day-recipe-title', '.day-recipe-serves', '.day-recipe-remove', '.day-side-add', '.day-side-hide', '.day-cal-btn', '.group-badge', '.group-badge-view', '.group-ungroup',
     '.sl-remove', '.saved-view', '.data-link', '.new-recipe', '.navlink', '.serve-with-link', '#viewerServesCustom',
     '.library-switch button', '.assign-banner button', '.shop-aisle-select', '.shop-merge-with', '.day-undo button'];   // the last five: tablet review F6, F9 and F10, 20 Oct 2026
   const WIDE = ['.scale-btn', '.day-recipe-remove', '.day-side-hide', '.sl-remove'];   // × and the round scale buttons were 13px and 27px wide
-  const short = TALL.filter(sel => !has(sel, 'min-height', 44)), narrow = WIDE.filter(sel => !has(sel, 'min-width', 44));
-  check('every button in the viewer, Planner and sidebar has a min-height of 44px, and the × and scale buttons a min-width of 44px',
+  /* The house style draws some of them smaller (a 34px scale button, a 28px pill) and makes up the 44px with an invisible ::before
+     past the edge, as the card's corner buttons do; smoke.js taps 21px from each one's middle to prove the reach. */
+  const reach = sel => rules.some(r => r.sels.some(x => x === sel + '::before' || x.endsWith(' ' + sel + '::before')) && /content\s*:\s*''/.test(r.body) && /position\s*:\s*absolute/.test(r.body));
+  /* Or its line and padding make the 44px, pulled back into the row by negative margins (the Planner's dish name). */
+  const padded = sel => { let pad = null; for (const r of rules) if (names(r, sel)) { const m = r.body.match(/(?:^|[;\s])padding\s*:\s*(\d+)px/); if (m) pad = +m[1]; }
+    return (val(sel, 'line-height') || 0) + 2 * (pad || 0) >= 44; };
+  const short = TALL.filter(sel => !has(sel, 'min-height', 44) && !reach(sel) && !padded(sel)), narrow = WIDE.filter(sel => !has(sel, 'min-width', 44) && !reach(sel));
+  check('every button in the viewer, Planner and sidebar is 44px tall, and the × and scale buttons 44px wide, drawn so or reached by a ::before',
         short.length === 0 && narrow.length === 0, [short.length ? 'not 44px tall: ' + short.join(', ') : '', narrow.length ? 'not 44px wide: ' + narrow.join(', ') : ''].filter(Boolean).join('; '));
 
   /* 44px circles would cover the photo, so the card's corner buttons are 36px and an invisible ::before makes up the rest (-5px from the padding box, inside a 1px border: -4px was 42px). */
@@ -213,12 +238,14 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
     rules.some(r => corner.every(sel => r.sels.includes(sel + '::before')) && /content\s*:\s*''/.test(r.body) && /position\s*:\s*absolute/.test(r.body) && /inset\s*:\s*-5px/.test(r.body));
   check('the card corner buttons are 36px with a ::before that makes their hit area 44px', cornerOk);
 
-  /* The thumb travels the track's inside less the thumb and a 2px gap each side; change one number and the others follow. */
-  const track = rules.find(r => r.sels.includes('.toggle-track')), thumb = rules.find(r => r.sels.includes('.toggle-thumb')),
-    travel = (css.match(/input:checked \+ \.toggle-track \.toggle-thumb\s*\{\s*transform\s*:\s*translateX\((\d+)px\)/) || [])[1];
-  const tw = track ? px(track, 'width') : 0, th = track ? px(track, 'height') : 0, tt = thumb ? px(thumb, 'width') : 0;
-  check('the toggle is 44px by 26px, and its thumb travels exactly the room it has',
-        tw === 44 && th === 26 && tt === 20 && +travel === tw - 2 - tt - 4, `track ${tw}x${th}, thumb ${tt}px, travel ${travel}px (should be ${tw - 2 - tt - 4})`);
+  /* The thumb travels the track's inside (its width less its two borders) less the thumb and its inset each side; change one number
+     and the others follow. */
+  const travels = [...css.matchAll(/input:checked \+ \.toggle-track \.toggle-thumb\s*\{[^}]*?transform\s*:\s*translateX\((\d+)px\)/g)], travel = travels.length ? +travels[travels.length - 1][1] : null;
+  const borders = rules.filter(r => r.sels.includes('.toggle-track') && /(?:^|[;\s])border\s*:\s*\d+px/.test(r.body)).map(r => +r.body.match(/(?:^|[;\s])border\s*:\s*(\d+)px/)[1]);
+  const tw = val('.toggle-track', 'width'), th = val('.toggle-track', 'height'), tt = val('.toggle-thumb', 'width'), inset = val('.toggle-thumb', 'left'), bw = borders.length ? borders[borders.length - 1] : 0;
+  const room = tw - 2 * bw - tt - 2 * inset;
+  check('the toggle is 44px wide, and its thumb travels exactly the room it has',
+        tw === 44 && th >= 20 && tt > 0 && travel === room, `track ${tw}x${th} with ${bw}px borders, thumb ${tt}px at ${inset}px, travel ${travel}px (should be ${room})`);
 }
 
 /* ---- The arrow on the flow table (tablet review F2, 20 Oct 2026) ----
@@ -248,43 +275,31 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
 
   /* The frame carries the search input's ring; the side menu clips its sides (overflow-y:auto), so its links draw theirs inside. */
   const frame = rule('.searchbar:focus-within'), side = rule('.sidebar :focus-visible');
-  const frameOk = !!frame && /outline\s*:\s*2px solid var\(--plum\)/.test(frame.body) && /outline-offset\s*:\s*2px/.test(frame.body);
+  const frameOk = !!frame && /outline\s*:\s*2px solid var\(--color-accent-700\)/.test(frame.body) && /outline-offset\s*:\s*2px/.test(frame.body);
   const sideOk = !!side && /outline-offset\s*:\s*-2px/.test(side.body);
   check("the search bar's frame draws the ring, and the side menu draws it inside its links",
-        frameOk && sideOk, [frameOk ? '' : 'the search frame has no 2px plum ring', sideOk ? '' : 'the side menu has no inside ring'].filter(Boolean).join('; '));
+        frameOk && sideOk, [frameOk ? '' : 'the search frame has no 2px red ring', sideOk ? '' : 'the side menu has no inside ring'].filter(Boolean).join('; '));
 
-  /* The keyword box is replaced the moment it loses focus, so its idle border is rarely seen; the plan still asks for --line, then --plum. */
-  const kw = rule('.kw-input'), kwFocus = rule('.kw-input:focus');
-  check('the keyword box has a --line border until it has focus, and a --plum one then',
-        !!kw && /border\s*:\s*1px solid var\(--line\)/.test(kw.body) && !!kwFocus && /border-color\s*:\s*var\(--plum\)/.test(kwFocus.body),
-        kw ? kw.body.match(/border\s*:[^;]*/)?.[0] + ' / ' + (kwFocus ? kwFocus.body.trim() : 'no :focus rule') : 'no .kw-input rule');
 }
 
-/* ---- One corner radius (READABILITY R, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
-   There were twelve values: circles (50%), pills (20px, 999px) and five small ones beside --r. Read from the stylesheet's source;
-   smoke.js looks at the corners that are drawn. */
+/* ---- Square corners (READABILITY R, 14 Oct 2026; the house style's 0 since 10 Dec 2026) ----
+   There were twelve values: circles (50%), pills (20px, 999px) and five small ones; then one, Classic's 2px --r, which the house
+   style set to 0. Since --r went, the page's stylesheet writes 0 itself. Read from the source; smoke.js looks at what is drawn. */
 {
   const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim().replace(/\s+/g, ' ')), body: m[2] }));
-  /* Two corners are square on purpose because they sit against another edge, where a round one would leave a notch: the Equipment
-     warning is a full-width strip, and the peek tab is attached to the window's edge (its square side is the attached one). */
-  const FLUSH = { '#viewerEquipmentWarning': '0', '.sidebar-peek-btn': '0 var(--r) var(--r) 0' };
   const found = [];
   for (const r of rules) for (const m of r.body.matchAll(/(?:^|[;\s])border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;]+)/g))
     found.push({ sel: r.sels.join(', '), value: m[1].trim().replace(/\s+/g, ' ') });
-  const stray = found.filter(f => f.value !== 'var(--r)' && FLUSH[f.sel] !== f.value);
-  const flushSeen = Object.keys(FLUSH).filter(k => found.some(f => f.sel === k && f.value === FLUSH[k]));
-  const rootR = [...pageSrc.matchAll(/--r\s*:\s*([^;]+);/g)].map(m => m[1].trim());
-  check('every corner in the stylesheet is var(--r) (2px), except two rules that sit flush against an edge',
-        found.length > 60 && stray.length === 0 && flushSeen.length === 2 && rootR.length === 1 && rootR[0] === '2px',
-        `${found.length} declarations` + (stray.length ? '; not var(--r): ' + stray.slice(0, 4).map(f => f.sel + ' ' + f.value).join(' | ') : '') +
-        (flushSeen.length !== 2 ? '; the flush rules have changed: ' + Object.keys(FLUSH).filter(k => !flushSeen.includes(k)).join(', ') : '') + (rootR.length === 1 && rootR[0] === '2px' ? '' : `; --r is ${rootR.join(' and ') || 'missing'}`));
+  const round = found.filter(f => !/^0(?:px)?(?: 0(?:px)?)*$/.test(f.value));
+  check('every corner in the page\'s stylesheet is square (0), and nothing defines a corner variable',
+        found.length > 60 && round.length === 0 && !/--r\s*:/.test(pageSrc),
+        `${found.length} declarations` + (round.length ? '; not 0: ' + round.slice(0, 4).map(f => f.sel + ' ' + f.value).join(' | ') : ''));
 }
 
-/* ---- The second style, Modernist (docs/PLAN-MODERNIST.md) ----
-   It is a layer on top of Classic and must never reach it. Read from the sources, in Node, as the Classic lints above are;
-   smoke.js proves the switch in a browser. The Classic lints read only the first <style> block, so none of them sees
-   styles/modernist.css, and these are its own. */
+/* ---- The house style, styles/modernist.css (docs/PLAN-MODERNIST.md, the only style since 10 Dec 2026) ----
+   It is drawn over the page's own <style>, which is one @layer base. Read from the sources, in Node, as the lints above are;
+   those read only the page's <style>, and these are the file's own. */
 {
   const modSrc = fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8');
   const mod = modSrc.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -296,17 +311,20 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
     for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += ch; }
     return out.concat(cur).map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean); };
   const rules = [...mod.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: splitSelectors(m[1]), body: m[2] }));
-  const SCOPE = /^(?:html)?\[data-style="modernist"\](?![\w-])/;
-
-  const unscoped = rules.flatMap(r => r.sels).filter(s => !SCOPE.test(s));
-  check('every selector in styles/modernist.css begins [data-style="modernist"], so none of it can reach Classic',
-        rules.length > 5 && unscoped.length === 0, `${rules.length} rules` + (unscoped.length ? '; not scoped: ' + unscoped.slice(0, 4).join(' | ') : ''));
+  /* The page's <style> is wholly @layer base, so this file wins over it without a scope or a heavier selector. A rule left outside
+     the layer would compete on weight again, as every rule did until 10 Dec 2026 under [data-style="modernist"]. */
+  const baseOpen = classic.match(/^\s*@layer base \{/), baseBody = classic.replace(/\/\*[\s\S]*?\*\//g, '');
+  let depth = 0, outside = false;
+  for (const [i, ch] of [...baseBody].entries()) { if (ch === '{') depth++; else if (ch === '}') { depth--; if (depth === 0 && baseBody.slice(i + 1).trim()) outside = true; } }
+  check('the page\'s own <style> is all one @layer base, under the house stylesheet, and nothing names the old data-style scope',
+        !!baseOpen && !outside && depth === 0 && rules.length > 5 && !/data-style/.test(mod) && !/data-style/.test(pageSrc),
+        `${baseOpen ? 'opens with @layer base' : 'does not open with @layer base'}${outside ? '; something follows the layer' : ''}; data-style named ${/data-style/.test(mod) || /data-style/.test(pageSrc)}`);
 
   const radii = rules.flatMap(r => [...r.body.matchAll(/(?:^|[;\s])border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;]+)/g)].map(m => r.sels[0] + ' ' + m[1].trim()))
     .filter(x => !/ 0(?:px)?$/.test(x));
   const radiusTokens = [...mod.matchAll(/--(?:radius-(?:sm|md|lg)|r)\s*:\s*([^;]+);/g)].map(m => m[1].trim());
   check('zero border-radius anywhere: no rule sets one, and every radius token is 0px',
-        radii.length === 0 && radiusTokens.length >= 4 && radiusTokens.every(v => v === '0px'), radii.concat(radiusTokens.filter(v => v !== '0px')).slice(0, 4).join(' | '));
+        radii.length === 0 && radiusTokens.length === 3 && radiusTokens.every(v => v === '0px'), radii.concat(radiusTokens.filter(v => v !== '0px')).slice(0, 4).join(' | '));
 
   const fonts = rules.flatMap(r => [...r.body.matchAll(/(?:^|[;\s])font-family\s*:\s*([^;]+)/g)].map(m => m[1].replace(/\s*!important/, '').trim()));
   const fontTokens = [...mod.matchAll(/--font-(?:heading|body)\s*:\s*([^;]+);/g)].map(m => m[1].trim());
@@ -328,24 +346,41 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   /* Where it is linked, and the version in the link. */
   const link = pageSrc.match(/<link rel="stylesheet" href="styles\/modernist\.css\?v=([^"]*)">/);
   const classicEnd = pageSrc.indexOf('</style>');
-  check('the page links styles/modernist.css after Classic\'s <style>, and ?v= is the app version',
+  check('the page links styles/modernist.css after its own <style>, and ?v= is the app version',
         !!link && link.index > classicEnd && link[1] === appVersion, link ? `?v=${link[1]}, APP_VERSION ${appVersion}, linked ${link.index > classicEnd ? 'after' : 'BEFORE'} the <style>` : 'no link');
 
-  check('Classic\'s own <style> knows nothing of the second style',
-        !/data-style|modernist/i.test(classic) && /\.mod-only\{\s*display:none;\s*\}/.test((pageSrc.match(/<style id="style-base">([\s\S]*?)<\/style>/) || [])[1] || ''),
-        /data-style|modernist/i.test(classic) ? 'Classic\'s <style> mentions it' : 'no .mod-only base rule in <style id="style-base">');
+  /* A !important inside a layer outranks every !important outside it, the house stylesheet's included, so one in the base layer can
+     override the house style whatever it says. Outside print, only display:none and these, each checked against the stylesheet. */
+  const BASE_IMPORTANT = ['.box-cell.passthrough', '.timeline-lane-abs.edge', '.timeline-lane-abs.ticked', '.timeline-lane-abs.timeline-marker.ticked',
+    '.shop-merge-option', '.shop-merge-cancel', 'html[data-sb="open"] .app .sidebar'];
+  const screenBase = baseBody.replace(/@media print\{[\s\S]*$/, '');
+  const importantRules = [...screenBase.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => /!important/.test(m[2]))
+    .filter(m => !m[2].split(';').filter(d => /!important/.test(d)).every(d => /^\s*display\s*:\s*none\s*!important\s*$/.test(d)))
+    .map(m => m[1].trim().replace(/\s+/g, ' '));
+  const unlisted = importantRules.filter(sel => !BASE_IMPORTANT.includes(sel)), gone = BASE_IMPORTANT.filter(sel => !importantRules.includes(sel));
+  check('the base layer\'s !important declarations, which would beat the house style\'s, are display:none, print, or on the agreed list',
+        unlisted.length === 0 && gone.length === 0 && /@media print\{/.test(baseBody), [unlisted.length ? 'not listed: ' + unlisted.join(' | ') : '', gone.length ? 'listed but gone: ' + gone.join(' | ') : ''].filter(Boolean).join('; '));
 
-  /* The attribute is set by a script in <head> before any stylesheet; Archivo's address appears once, inside the function
-     that only Modernist reaches, and nowhere as a <link> a Classic device would load. */
+  /* One look since 10 Dec 2026 (docs/PLAN-MODERNIST-ONLY.md): a script in <head>, before any stylesheet, clears the old choice
+     of style, and nothing reads one. The typeface is served from fonts/, the files of the house
+     style, with their licence beside them; no font is fetched from anywhere else, IBM Plex included. */
   const head = pageSrc.slice(0, pageSrc.indexOf('</head>'));
-  const bootAt = head.indexOf("setAttribute('data-style', style)");
+  const bootAt = head.indexOf("localStorage.removeItem('kitchen.style')");
   const firstStyle = head.indexOf('<style>');
-  const archivoUses = (pageSrc.match(/family=Archivo/g) || []).length;
-  check('the style is set in <head> before any stylesheet, and Archivo is loaded only by loadArchivoFont, only for Modernist',
-        bootAt > 0 && bootAt < firstStyle && /localStorage\.getItem\('kitchen\.style'\)/.test(head) &&
-        archivoUses === 1 && /function loadArchivoFont\(\)\{[\s\S]*?family=Archivo[\s\S]*?\n\}/.test(head) &&
-        /if\(style === 'modernist'\) loadArchivoFont\(\);/.test(head) && !/<link[^>]*Archivo/.test(pageSrc),
-        `boot at ${bootAt}, first <style> at ${firstStyle}, Archivo mentioned ${archivoUses}×`);
+  check('every device opens in the one style: the old STYLE choice is cleared in <head> before any stylesheet, and never read',
+        bootAt > 0 && bootAt < firstStyle &&
+        !/getItem\('kitchen\.style'\)/.test(pageSrc) && !/id="setStyle"/.test(pageSrc),
+        `boot at ${bootAt}, first <style> at ${firstStyle}`);
+  const base = (pageSrc.match(/<style id="style-base">([\s\S]*?)<\/style>/) || [])[1] || '';
+  const faces = [...base.matchAll(/@font-face\{([^}]*)\}/g)].map(m => m[1]);
+  const files = faces.map(f => (f.match(/url\(fonts\/([\w.-]+\.woff2)\)/) || [])[1]);
+  const woff2 = f => { try { return fs.readFileSync(path.join(ROOT, 'fonts', f)).slice(0, 4).toString() === 'wOF2'; } catch (e) { return false; } };
+  check('Archivo comes from fonts/: two @font-face rules for Archivo 400 to 800, each a woff2 file that is there, the licence beside them, and the Latin one preloaded',
+        faces.length === 2 && faces.every(f => /font-family:"Archivo"/.test(f) && /font-weight:400 800/.test(f)) && files.every(f => f && woff2(f)) &&
+        fs.existsSync(path.join(ROOT, 'fonts', 'OFL.txt')) && /<link rel="preload" href="fonts\/archivo-latin\.woff2" as="font" type="font\/woff2" crossorigin>/.test(head),
+        JSON.stringify(files));
+  check('no font is fetched from another site: no Google Fonts and no IBM Plex in the page',
+        !/fonts\.googleapis|fonts\.gstatic|IBM\+Plex/.test(pageSrc), (pageSrc.match(/fonts\.googleapis[^"]*|IBM\+Plex[^"&]*/) || [''])[0]);
 }
 
 /* ---- The converter's instructions (issue #127, 12 Oct 2026) ----
@@ -1556,6 +1591,12 @@ check('an hour or more is rounded before it is split: never "1h 60m"; 59.97 minu
   const side = tlOf(['Boil [20 min, hands off]', 'Mash [6 min]']);                                               // 26 min
   const greens = tlOf(['Wash and chop [8 min]', 'Steam [4 min, hands off]']);                                     // 12 min
   const EAT = 18 * 60 + 30;
+  check('ukDate writes a day as the UK does: 22 Sep, 22 Sep 2026, Tue 22 Sep, from a Date or an ISO day; never "Sept"; anything else back as given',
+        [core.ukDate('2026-09-22'), core.ukDate('2026-09-22', { year: true }), core.ukDate(new Date(2026, 8, 22), { weekday: true }), core.ukDate('2026-12-09', { year: true, weekday: true }), core.ukDate('soon'), core.ukDate('2026-13-45')].join(' | ')
+          === '22 Sep | 22 Sep 2026 | Tue 22 Sep | Wed 9 Dec 2026 | soon | 2026-13-45'
+          && [core.ukDate('2026-09-22', { long: true }), core.ukDate('2026-09-22', { only: 'weekday' }), core.ukDate('2026-09-22', { only: 'weekday', long: true }), core.ukDate('2026-12-09', { only: 'month' })].join(' | ')
+          === 'Tuesday 22 September | Tue | Tuesday | December 2026',
+        [core.ukDate('2026-09-22'), core.ukDate('2026-12-09', { year: true, weekday: true }), core.ukDate('2026-13-45')].join(' | '));
   const clk = core.formatClock;
 
   check('formatClock reads a time on the axis as HH:MM, to the minute, wrapping at midnight either way',
@@ -2009,17 +2050,17 @@ check('Frozen is the last aisle, and the last section of the shopping list',
     'STAGE:\nMERGE a2, b -> c: Simmer [12 min]');
   const plainCols = core.computeColumns(plain.groups, plain.stages);
   const plainD = core.withPrepSteps(plain);
-  const colours = plainCols.columns.map(col => col.map(b => b.outputHandle + ':' + b.color).join(',')).join(' | ');
-  check('    a recipe with nothing to read lays out exactly as before, its colours included',
+  const cols = plainCols.columns.map(col => col.map(b => b.outputHandle).join(',')).join(' | ');
+  check('    a recipe with nothing to read lays out exactly as before',
         plainD === plain && JSON.stringify(core.computeColumns(plainD.groups, plainD.stages)) === JSON.stringify(plainCols)
-        && colours === `a2:#111,b:#222 | c:${MERGE_COLOR}`, colours);
+        && cols === 'a2,b | c', cols);
   const lay = core.computeColumns(d1.groups, d1.stages);
   const rowsSame = JSON.stringify(core.buildRows(d1.groups).rows) === JSON.stringify(core.buildRows(p1.groups).rows);
-  const first = lay.columns[0].map(b => b.outputHandle + (b.prep ? ':prep:' + b.label : '') + ':' + b.color).join(',');
-  check('    rows never move; prep in the first stage gets a column of its own; same-step neighbours share one box in the group\'s colour',
+  const first = lay.columns[0].map(b => b.outputHandle + (b.prep ? ':prep:' + b.label : '')).join(',');
+  check('    rows never move; prep in the first stage gets a column of its own; same-step neighbours share one box',
         rowsSame && !lay.errors.length && lay.columns.length === 3
-        && first === `veg~1~p:prep:Dice the carrots and celery sticks:#111,veg~2:#111,liq:#222`
-        && lay.columns[1][0].outputHandle === 'soft' && lay.columns[1][0].color === '#111', JSON.stringify({ rowsSame, errors: lay.errors, first }));
+        && first === `veg~1~p:prep:Dice the carrots and celery sticks,veg~2,liq`
+        && lay.columns[1][0].outputHandle === 'soft', JSON.stringify({ rowsSame, errors: lay.errors, first }));
   const later = core.parseRecipe('TITLE: Z\nSERVINGS: 2\n\nGROUP base:\n1 onion\nGROUP top:\n2 leeks, thinly sliced\n\n' +
     'STAGE:\nMERGE base -> soft: Soften [10 min]\nSTAGE:\nMERGE soft, top -> done: Stir in [5 min]');
   const dl = core.withPrepSteps(later);

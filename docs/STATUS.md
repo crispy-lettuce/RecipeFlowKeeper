@@ -21,6 +21,9 @@ metadata, counts and the Edge Function versions; no household rows). It carries 
 - **Tablet checks:** the household reported every job on `docs/HOUSEHOLD-JOBS.md` complete on 1 Nov (sign-in, REPORT A BUG OR AN IDEA, COOK AHEAD, READ BY CHAT); that is a report,
   and what a session saw is recorded under "Recently done" there. Not yet reported on a device: the Modernist default, the Recipes grid and hiding the menu on every screen
   (#199, #200, both still open).
+- **One look, and the design review's fixes** (10 to 11 Dec 2026, `docs/PLAN-MODERNIST-ONLY.md`, app version 2026-12-11.1): Classic is gone, and the
+  screens, Undo, the house dialog, UK dates and per-device APPEARANCE are built on branch `claude/modest-knuth-5s3sc9`; awaiting the pull request and Job 19.
+  The plan is deleted when Job 19 is reported passed.
 - **Schema:** nothing waiting to be applied. `add-shopping-extras.md` and `add-shopping-extra-aisles.md` (#241) were applied by the household and read back on 15 Nov 2026 (`docs/INFRASTRUCTURE.md` §3). `add-cook-ahead.md` is applied: both columns and the constraint were read back on 1 Nov (`docs/INFRASTRUCTURE.md` §3).
 - **Edge Functions:** five; nothing waiting to be redeployed. The dashboard's list gave the versions the card records on 1 Nov; the deployed source was not read back.
 - **Households:** four (the family's, the relatives', Test Kitchen, and the live check's); `households` held four rows on 1 Nov. Testing is done in Test Kitchen.

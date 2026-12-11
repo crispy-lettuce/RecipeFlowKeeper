@@ -1,7 +1,7 @@
 # Household job list
 
 The jobs only the household can do: a session can't tap the tablet, decide for you, or deploy for you. **Last brought up to date
-25 Nov 2026**: nine jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner in Modernist), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) and Job 18 (logging a missed meal).
+25 Nov 2026**: ten jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal) and Job 19 (one look, and the design review's fixes).
 
 **Testing is done in your household only** (decided 14 Oct): the one that has confirmed the converter. The other households sort
 out their own converter and need no steps here.
@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Nine jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner in Modernist, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, and Job 18, logging a missed meal (#249); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Ten jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), and Job 19, one look and the design review's fixes; a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -38,9 +38,9 @@ If a step does not do what it says, note which one and what you saw.
 
 ## Job 11: the tidier Planner (Modernist)
 
-No database change and nothing to deploy. It changes how the Planner is drawn in the Modernist style only; nothing you have planned is touched.
+No database change and nothing to deploy. It changes how the Planner is drawn; nothing you have planned is touched.
 
-1. **Reload the app** so it is on version 2026-11-12.2, in the Modernist style (Settings → APP → STYLE). **You should see:** Settings → HELP shows the version, and
+1. **Reload the app** so it is on version 2026-11-12.2 or later. **You should see:** Settings → HELP shows the version, and
    What's new describes the tidier Planner.
 2. Look at a planned day that is in the calendar. **You should see:** a small calendar with a tick under the date, a bell in front of the dish, and no **IN CALENDAR**
    or **REMIND ME** buttons under the dishes.
@@ -53,7 +53,6 @@ No database change and nothing to deploy. It changes how the Planner is drawn in
 7. On a planned day press **ADD**. **You should see:** it open into **A RECIPE** and **OTHER** with a ×. Try each: A RECIPE goes to the library for that day, OTHER
    opens the form for something that isn't a recipe, × closes it. An empty day still has **CHOOSE A RECIPE** and **OTHER**.
 8. Turn the tablet upright, and look once on a phone. **You should see:** nothing cut off or overlapping, and every icon easy to tap.
-9. Switch to Classic (Settings → APP → STYLE). **You should see:** the Planner as it always was there, with its buttons in words. Switch back.
 
 If a step does not do what it says, note which one and what you saw.
 
@@ -177,6 +176,31 @@ No database change and nothing to deploy. It writes to your diary and your stats
 7. Type something that is not a recipe (a takeaway). **You should see:** no COOKED buttons, and it is added as AD HOC as before. The Planner's **OTHER** button never shows the three buttons.
 
 If a step does not do what it says, note which one and what you saw.
+
+---
+
+## Job 19: one look, and the design review's fixes
+
+No database change and nothing to deploy. Steps 7 and 8 change things, and put them back. Have the tablet and a phone to hand.
+
+1. **Merge the pull request, then reload the app** so it is on version 2026-12-11.1. **You should see:** Settings → HELP shows it, and What's new begins
+   "One look". Settings → APP has no **STYLE**, and the app looks as it did in Modernist.
+2. Look at the menu. **You should see:** RECIPES, PLANNER, SHOPPING, HISTORY and SETTINGS, no SHORTLIST, and a number beside PLANNER when the shortlist has ideas on it.
+3. Open the Planner. **You should see:** **Planner** as the page's title with the fortnight's dates under it; a day with nothing planned on one line; a later
+   week with nothing planned folded to **SHOW 7 EMPTY DAYS** (tap it: the days open); and dishes grouped together in a box headed **COOKED TOGETHER** with **UNGROUP**.
+4. Open a recipe. **You should see:** its name first and large, then its details, then **COOKING MODE**, **FAVOURITE**, **+ SHORTLIST** and **COOK FOR** in one row.
+   Press **MORE**. **You should see:** a menu with **SHOPPING LIST**, **EDIT**, **EXPORT PNG**, **PRINT / A4 PDF** and **DELETE**. Press Esc, or tap
+   elsewhere: it closes. Turn on **COOKING MODE**: the name shrinks and the header stays at the top as you scroll.
+5. Open **NEW RECIPE**, then press Esc. **You should see:** it close, and the screen as it was. Do the same with the Recipes **FILTERS**, and tap outside it instead.
+6. On a phone, open the app. **You should see:** the app's name and red square above a menu bar that fits the width; on the Planner, the shortlist first, and a dark
+   shopping bar at the foot of the screen that opens the list.
+7. On the Planner, group two dishes, then press **UNGROUP**. **You should see:** the box go at once, with **UNDO** in the bar at the foot of the screen. Press **UNDO**:
+   the box is back. Press UNGROUP again if you were only trying it.
+8. In Settings → APP, set **APPEARANCE** to dark on the tablet. **You should see:** the tablet go dark, and the phone, after a reload, stay as it was. Set the tablet back.
+9. Open a recipe's **MORE** and press **DELETE**, then **CANCEL**. **You should see:** the app's own box asking, not the browser's, and nothing deleted.
+10. Open the how-to guide (Settings → HELP → **OPEN THE GUIDE ↗**). **You should see:** it in the app's look, light or dark as the tablet is set, with "Undo, not are you sure?" under How it looks.
+
+If a step does not do what it says, note which one and what you saw. When it is reported passed, `docs/PLAN-MODERNIST-ONLY.md` is deleted.
 
 ---
 

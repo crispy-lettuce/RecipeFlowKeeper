@@ -49,7 +49,6 @@ const check = (name, pass, detail) => {
 };
 
 const fn = load();
-globalThis.PALETTE = ['#111']; globalThis.MERGE_COLOR = '#999';
 const core = require(path.join(__dirname, '..', 'core.js'));
 
 /* ---- Which addresses it will fetch ---- */

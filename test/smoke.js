@@ -23,6 +23,15 @@ const check = (name, pass, detail) => {
   console.log(`${pass ? 'ok  ' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
 };
 
+/* Stage 7 (Dec 2026): the app asks in its own dialog (askConfirm, #askOverlay), never the browser's confirm() box. This waits
+   for it, answers it, and returns what it said, heading and text. Call it after the action that asks: the action does not wait. */
+const answerAsk = async (p, yes) => {
+  await p.waitForSelector('#askOverlay.open', { timeout: 3000 });
+  const said = await p.evaluate(y => { const t = document.getElementById('askHeading').textContent + ' ' + document.getElementById('askText').textContent;
+    document.getElementById(y ? 'askOk' : 'askCancel').click(); return t; }, yes);
+  await p.waitForTimeout(150);
+  return said;
+};
 (async () => {
   const browser = await chromium.launch(launchOpts);
   const errors = [];
@@ -45,13 +54,8 @@ const check = (name, pass, detail) => {
   const openPage = browser.newPage.bind(browser);
   let opened = 0;
   browser.newPage = async (opts) => {
-    /* Modernist is the default style since #200 (25 Oct 2026). Most of this file was written for Classic and checks it, so a page opens as a device
-       that has chosen Classic does, unless the test says { __defaultStyle: true } (the checks on the default itself) or sets the style itself in its
-       own init script, which runs before the page's pin and which the pin leaves alone. */
-    const { __defaultStyle, ...pageOpts } = opts || {};
-    const p = await openPage(pageOpts);
-    /* The Classic pin is in the built page (test/build.js), not an init script: see there. A test that wants the default says so with a flag that touches no storage. */
-    if (__defaultStyle) await p.addInitScript(() => { window.__DEFAULT_STYLE__ = true; });
+    /* Modernist is the only style since 10 Dec 2026 (docs/PLAN-MODERNIST-ONLY.md), so every page opens in it with nothing to set. */
+    const p = await openPage(opts);
     const n = ++opened;
     const label = () => p.__label || 'page ' + n;
     p.on('pageerror', e => errors.push(`PAGEERROR (${label()}): ` + e.message));
@@ -60,6 +64,16 @@ const check = (name, pass, detail) => {
         errors.push(`CONSOLE (${label()}): ` + m.text());
     });
     p.on('request', r => { if (/^https?:/.test(r.url())) net.seen.push({ req: r, url: r.url(), page: label() }); });
+    /* Modernist folds the menu to its rail on the Planner, in cooking mode and up to 1100px wide, where Classic's was always open. A check that
+       goes to a screen by its menu link does what a person does there: taps the rail, then the link (which folds the menu again). A link
+       that is on screen is clicked as it is, so the checks on the rail itself are untouched. */
+    const click = p.click.bind(p);
+    p.click = async (sel, o) => {
+      if (typeof sel === 'string' && /^\.navlink\[data-view=/.test(sel) && !(await p.isVisible(sel)) && (await p.isVisible('#navRailBtn'))) {
+        await click('#navRailBtn'); await p.waitForTimeout(250);
+      }
+      return click(sel, o);
+    };
     const route = p.route.bind(p);
     p.route = (url, handler, o) => route(url, (rt, req) => { net.handled.add(rt.request()); return handler(rt, req); }, o);
     await route(/^https?:\/\//, rt => { net.handled.add(rt.request()); return rt.abort('blockedbyclient'); });
@@ -86,8 +100,7 @@ const check = (name, pass, detail) => {
   for (const view of ['planner','shopping','history','settings','recipes']) {
     await page.click(`.navlink[data-view="${view}"]`);
     await page.waitForTimeout(350);
-    const target = view === 'shortlist' ? 'planner' : view;
-    check(`${view} view opens`, await page.isVisible(`#view-${target}`));
+    check(`${view} view opens`, await page.isVisible(`#view-${view}`));
   }
 
   /* PR 6b: a tick is keyed by the ingredient's name alone. Ticks in the old
@@ -136,9 +149,9 @@ const check = (name, pass, detail) => {
         (await page.getAttribute('html', 'data-theme')) === 'dark');
 
   const darkBody = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  check('dark theme actually repaints the page', darkBody === 'rgb(20, 18, 16)', darkBody);
+  check('dark theme actually repaints the page', darkBody === 'rgb(22, 21, 20)', darkBody);
   const meta = await page.getAttribute('meta[name="theme-color"]', 'content');
-  check('browser chrome colour follows the theme', meta === '#141210', String(meta));
+  check('browser chrome colour follows the theme', meta === '#161514', String(meta));
 
   /* The localStorage mirror is what the boot script reads to paint the
      first frame. If this stops being written, dark mode still works but
@@ -146,24 +159,21 @@ const check = (name, pass, detail) => {
   const mirror = await page.evaluate(() => { try { return localStorage.getItem('kitchen.darkMode'); } catch (e) { return 'BLOCKED'; } });
   check('theme mirrored to localStorage for the next boot', mirror === 'dark', String(mirror));
 
-  /* Two colour sets live in JavaScript beyond the flow table's, and both
-     were missed on the first pass at dark mode: the history pie palette
-     (dark slices on a dark card) and the PNG export background (a cream
-     border around dark content). Neither is reachable by a token swap, so
-     neither fails visibly in any test that only checks CSS. */
+  /* History's mix bars and the PNG export's background were both missed on the first pass at dark mode (a pie of dark slices
+     on a dark card, a cream border around dark content). The bars are drawn from tokens; the export reads --paper. */
   await page.click('.navlink[data-view="history"]');
   await page.waitForTimeout(600);
-  const pieFill = await page.evaluate(() => {
-    const el = document.querySelector('#view-history svg path');
-    return el ? el.getAttribute('fill') : 'NONE';
+  const mixOf = () => page.evaluate(() => {
+    const el = document.querySelector('#view-history .hstat-bar span');
+    return el ? getComputedStyle(el).backgroundColor : 'NONE';
   });
-  check('pie chart uses the dark palette', pieFill === '#C98FB4', pieFill);
+  const mixDark = await mixOf();
   const exportBg = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--paper').trim());
-  check('PNG export background follows the theme', exportBg === '#1C1915', exportBg);
+    getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim());
+  check('PNG export background follows the theme', exportBg === '#161514', exportBg);
 
-  /* The flow table paints PALETTE into inline styles, so it is the one
-     screen a token swap cannot reach on its own. */
+  /* The flow table's colours come from the stylesheet since 10 Dec 2026 (they were PALETTE, painted inline), so the theme reaches it
+     with nothing re-drawn. */
   await page.click('.navlink[data-view="recipes"]');
   await page.waitForTimeout(300);
   await page.click('.rcard');
@@ -172,13 +182,12 @@ const check = (name, pass, detail) => {
     const el = document.querySelector('.timeline-lane-abs');
     return el ? getComputedStyle(el).backgroundColor : 'NONE';
   });
-  check('timeline lane uses the light-on-dark colour', laneBg === 'rgb(201, 143, 180)', laneBg);
+  check('timeline lane is the dark theme\'s ink', laneBg === 'rgb(241, 238, 236)', laneBg);
   const boxColour = await page.evaluate(() => {
     const el = document.querySelector('.box-cell');
     return el ? getComputedStyle(el).color : 'NONE';
   });
-  check('flow box text is a dark-theme palette colour',
-        boxColour !== 'NONE' && boxColour !== 'rgb(91, 42, 74)', boxColour);
+  check('flow box text is the dark theme\'s ink', boxColour === 'rgb(241, 238, 236)', boxColour);
 
   // Back to light, and the flow table has to come back with it.
   await page.click('.navlink[data-view="settings"]');
@@ -188,7 +197,12 @@ const check = (name, pass, detail) => {
   check('switching back restores light',
         (await page.getAttribute('html', 'data-theme')) === 'light');
   const lightBody = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  check('light theme is the original shell colour', lightBody === 'rgb(234, 228, 213)', lightBody);
+  check('light theme is the original shell colour', lightBody === 'rgb(243, 242, 242)', lightBody);
+  await page.click('.navlink[data-view="history"]');
+  await page.waitForTimeout(600);
+  const mixLight = await mixOf();
+  check('History\'s mix bar follows the theme: its first segment is one colour in dark and another in light',
+        mixDark !== 'NONE' && mixLight !== 'NONE' && mixDark !== mixLight, JSON.stringify([mixDark, mixLight]));
   await page.click('.navlink[data-view="recipes"]');
   await page.waitForTimeout(300);
   await page.click('.rcard');
@@ -197,7 +211,7 @@ const check = (name, pass, detail) => {
     const el = document.querySelector('.timeline-lane-abs');
     return el ? getComputedStyle(el).backgroundColor : 'NONE';
   });
-  check('timeline lane returns to the plum', laneLight === 'rgb(91, 42, 74)', laneLight);
+  check('timeline lane returns to the light theme\'s ink', laneLight === 'rgb(32, 30, 29)', laneLight);
 
   await page.click('.navlink[data-view="settings"]');
   await page.waitForTimeout(300);
@@ -213,7 +227,7 @@ const check = (name, pass, detail) => {
      colour that passes on paper below 4.5:1 (faint text on a .06 plum wash was 4.47). An element faded by opacity (a day
      outside the month, a step mid-fade) is left out: it is dimmed on purpose. Sage and gold used as text are not quiet inks;
      they are still under 4.5:1 (25 elements in the light theme) and are left for a later change, because T is colour tokens
-     only. About 490 elements are measured in each theme; fewer than 300 means the walk missed a screen. */
+     only. Since Classic went (10 Dec 2026) Modernist's own quiet inks are measured too; about 100 elements are, and fewer than 80 means the walk missed a screen. */
   const readInks = () => page.evaluate(() => {
     const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
     const over = (f, b) => ({ r: f.r * f.a + b.r * (1 - f.a), g: f.g * f.a + b.g * (1 - f.a), b: f.b * f.a + b.b * (1 - f.a), a: 1 });
@@ -226,7 +240,9 @@ const check = (name, pass, detail) => {
       return layers.reduceRight((under, layer) => over(layer, under), { r: 255, g: 255, b: 255, a: 1 });
     };
     const resolve = n => { const s = document.createElement('span'); s.style.color = 'var(--' + n + ')'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); return c; };
-    const quiet = new Set(['ink-soft', 'ink-faint', 'ink-mute'].map(resolve));
+    /* The house style's quiet inks (Classic's --ink-soft, --ink-faint and --ink-mute were these until 10 Dec 2026): text set straight in
+       --km-ink-45 is the faint grey the review found under 4.5:1. */
+    const quiet = new Set(['km-ink-72', 'km-ink-70', 'km-ink-45', 'km-ink-30', 'color-neutral-500'].map(resolve));
     let n = 0; const bad = [], small = [], seen = new Set();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let t; (t = walker.nextNode()); ) {
@@ -238,33 +254,31 @@ const check = (name, pass, detail) => {
       let shown = true, op = 1;
       for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') { shown = false; break; } op *= parseFloat(c.opacity); }
       if (!shown) continue;
-      if (parseFloat(cs.fontSize) < 13) small.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''} ${cs.fontSize}`);
+      if (parseFloat(cs.fontSize) > 0 && parseFloat(cs.fontSize) < 11) small.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''} ${cs.fontSize}`);
       if (!quiet.has(cs.color) || op < 0.99 || el.closest(':disabled')) continue;
       n++;
       const bg = bgOf(el), rt = ratio(parse(cs.color), bg);
       if (rt < 4.5) bad.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''} "${t.nodeValue.trim().slice(0, 18)}" ${rt.toFixed(2)}`);
     }
     const qty = [...document.querySelectorAll('.qty')].find(q => q.getBoundingClientRect().width > 0);
-    return { n, bad, small, qty: qty ? ratio(bgOf(qty), bgOf(qty.parentElement)) : null };
+    return { n, bad, small, qty: qty ? ratio(parse(getComputedStyle(qty).color), bgOf(qty)) : null };
   });
   const walkInks = async () => {
-    const all = { n: 0, bad: [], small: [], qty: null, labels: null, viewer: null, done: null };
+    const all = { n: 0, bad: [], small: [], qty: null, viewer: null, done: null };
     const take = async view => { const r = await readInks(); all.n += r.n; all.bad.push(...r.bad.map(b => b + ' (' + view + ')')); all.small.push(...r.small.map(b => b + ' (' + view + ')')); if (r.qty !== null) all.qty = r.qty; };
     await page.click('.navlink[data-view="recipes"]'); await page.waitForTimeout(300); await take('recipes');
-    all.labels = await page.evaluate(() => { const ls = [...document.querySelectorAll('.filter-row-label')].filter(l => l.getBoundingClientRect().width > 0);
-      return { n: ls.length, clipped: ls.filter(l => l.scrollWidth > l.clientWidth + 1).map(l => l.textContent.trim()) }; });
     await page.click('.rcard'); await page.waitForTimeout(600); await take('viewer');
     all.viewer = await page.evaluate(() => { const one = sel => document.querySelector('#view-viewer ' + sel); const px = sel => { const e = one(sel); return e && e.getBoundingClientRect().width > 0 ? parseFloat(getComputedStyle(e).fontSize) : null; };
       const bc = one('.box-cell'); return { sizes: { boxCell: px('.box-cell'), viewerMeta: px('.viewer-meta'), hint: px('.hint'), btn: px('.btn') }, boxFamily: bc ? getComputedStyle(bc).fontFamily : null }; });
     /* The done state is a class, so the check puts the class on and takes it off: no tick is made, nothing is logged as cooked. */
-    all.done = await page.evaluate(() => { const s = document.createElement('span'); s.style.color = 'var(--ink-soft)'; document.body.appendChild(s); const soft = getComputedStyle(s).color; s.remove(); const out = { soft };
+    all.done = await page.evaluate(() => { const s = document.createElement('span'); s.style.color = 'var(--km-ink-72)'; document.body.appendChild(s); const soft = getComputedStyle(s).color; s.remove(); const out = { soft };
       for (const sel of ['.ing-cell', '.box-cell']) { const c = document.querySelector('#view-viewer ' + sel); if (!c) { out[sel] = null; continue; }
         /* The cell fades its colours in over .15s, and a style read straight after the class goes on returns the start of the
            fade, not where it ends up; so the fade is switched off for the read. */
         c.style.transition = 'none'; c.classList.add('done'); const cs = getComputedStyle(c), as = getComputedStyle(c, '::after');
         out[sel] = { line: cs.textDecorationLine, opacity: cs.opacity, colour: cs.color, tick: as.width + ' x ' + as.height }; c.classList.remove('done'); c.style.transition = ''; }
       return out; });
-    for (const v of ['planner', 'shortlist', 'shopping', 'history', 'settings']) {
+    for (const v of ['planner', 'shopping', 'history', 'settings']) {
       await page.click(`.navlink[data-view="${v}"]`); await page.waitForTimeout(400); await take(v);
     }
     for (const tab of ['ingredients', 'library', 'app', 'help']) {
@@ -274,7 +288,7 @@ const check = (name, pass, detail) => {
   };
   const inkLight = await walkInks();
   check('light theme: every element in a quiet ink (soft, faint, mute) is at least 4.5:1 against its real background',
-        inkLight.n >= 300 && inkLight.bad.length === 0, `${inkLight.n} measured` + (inkLight.bad.length ? '; ' + inkLight.bad.slice(0, 6).join('; ') : ''));
+        inkLight.n >= 80 && inkLight.bad.length === 0, `${inkLight.n} measured` + (inkLight.bad.length ? '; ' + inkLight.bad.slice(0, 6).join('; ') : ''));
   await page.click('.navlink[data-view="settings"]');
   await page.waitForTimeout(300);
   await page.click('[data-settings-tab-btn="app"]');
@@ -282,25 +296,22 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   const inkDark = await walkInks();
   check('dark theme: every element in a quiet ink (soft, faint, mute) is at least 4.5:1 against its real background',
-        inkDark.n >= 300 && inkDark.bad.length === 0, `${inkDark.n} measured` + (inkDark.bad.length ? '; ' + inkDark.bad.slice(0, 6).join('; ') : ''));
-  /* The plum wash behind a quantity was dark plum at 9% in both themes: 1.03:1 against a dark card, so in the dark theme the
-     pill was not there at all. Now it is a token that has a dark value (1.18:1). 1.08:1 is the weakest wash the light theme
-     shows (today's Planner row, 1.08:1). */
-  check('dark theme: a quantity pill shows against the surface it sits on (at least 1.08:1)',
-        inkDark.qty !== null && inkDark.qty >= 1.08, inkDark.qty === null ? 'no .qty on screen' : `light ${inkLight.qty === null ? 'n/a' : inkLight.qty.toFixed(2)}, dark ${inkDark.qty.toFixed(2)}`);
+        inkDark.n >= 80 && inkDark.bad.length === 0, `${inkDark.n} measured` + (inkDark.bad.length ? '; ' + inkDark.bad.slice(0, 6).join('; ') : ''));
+  /* A quantity was a plum pill in Classic, 1.03:1 against a dark card until it had a dark value. In Modernist it is red text on
+     the cell, so what matters is that the red reads as text in both themes. */
+  check('a quantity is text that reads at 4.5:1 or more against its cell, in light and in dark',
+        inkLight.qty !== null && inkDark.qty !== null && inkLight.qty >= 4.5 && inkDark.qty >= 4.5, `light ${inkLight.qty === null ? 'n/a' : inkLight.qty.toFixed(2)}, dark ${inkDark.qty === null ? 'n/a' : inkDark.qty.toFixed(2)}`);
 
   /* ---- Readability S (14 Oct 2026, docs/PLAN-READABILITY.md): the type scale ----
      core.test.js checks the stylesheet's sizes and mono list from its source; these check what the browser makes of them. */
   const vw = inkLight.viewer, sizes = vw.sizes;
   check('the viewer reads at 13px or more (.box-cell, .viewer-meta, .hint, .btn), and a step box is not set in mono',
         Object.values(sizes).every(v => v !== null && v >= 13) && !!vw.boxFamily && !/mono/i.test(vw.boxFamily), JSON.stringify(sizes) + ' ' + vw.boxFamily);
-  check('no visible text on the screens walked is under 13px, in either theme',
+  check('no visible text on the screens walked is under 11px, the house style\'s smallest size, in either theme',
         inkLight.small.length === 0 && inkDark.small.length === 0, [...inkLight.small, ...inkDark.small].slice(0, 6).join('; '));
   const dn = inkLight.done, tickedOk = k => !!dn[k] && /line-through/.test(dn[k].line) && dn[k].opacity === '1' && dn[k].colour === dn.soft && dn[k].tick === '26px x 26px';
-  check('a ticked ingredient and a ticked step are struck through at full opacity in --ink-soft (over the step\'s inline colour), with a 26px tick',
+  check('a ticked ingredient and a ticked step are struck through at full opacity in --ink-soft, with a 26px tick',
         tickedOk('.ing-cell') && tickedOk('.box-cell'), JSON.stringify(dn));
-  check('the filter labels (COURSE, SOURCE, KEYWORD) fit their column',
-        inkLight.labels.n >= 3 && inkLight.labels.clipped.length === 0, `${inkLight.labels.n} labels` + (inkLight.labels.clipped.length ? '; clipped: ' + inkLight.labels.clipped.join(', ') : ''));
   await page.click('.navlink[data-view="settings"]');
   await page.waitForTimeout(300);
   await page.click('[data-settings-tab-btn="app"]');
@@ -310,7 +321,8 @@ const check = (name, pass, detail) => {
 
   /* ---- Readability H (14 Oct 2026, docs/PLAN-READABILITY.md): 44px tap targets ----
      core.test.js checks the stylesheet's rules from its source; these measure what is on screen. The plan's check is "every visible
-     button in the viewer and Planner is at least 44px tall"; the sidebar's buttons are on screen in both, so they are counted too.
+     button in the viewer and Planner is at least 44px tall"; the sidebar's buttons are on screen in both, so they are counted too. A
+     button drawn shorter passes if a tap 44px tall lands on it.
      The card's corner buttons are 36px by design and have their own hit test below. */
   const tapScan = (pg, scopes) => pg.evaluate(scopes => {
     const seen = new Set(), bad = []; let n = 0;
@@ -321,7 +333,16 @@ const check = (name, pass, detail) => {
       let hidden = false; for (let x = e; x; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden') { hidden = true; break; } }
       if (hidden) continue;
       n++;
-      if (r.height < 43.5) bad.push(`${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : ''} "${(e.textContent || '').trim().slice(0, 14)}" ${Math.round(r.height)}px`);
+      /* Modernist draws a button smaller than it answers (a ::before 6px beyond it), so one drawn under 44px is tapped 21px above
+         and below its middle, after scrolling it to the middle of the screen: both taps must land on it. */
+      let ok = r.height >= 43.5;
+      if (!ok) {
+        e.scrollIntoView({ block: 'center', inline: 'nearest' });
+        const q = e.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+        const on = y => { const h = document.elementFromPoint(cx, y); return !!h && (h === e || e.contains(h)); };
+        ok = on(cy - 21) && on(cy + 21);
+      }
+      if (!ok) bad.push(`${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : ''} "${(e.textContent || '').trim().slice(0, 14)}" ${Math.round(r.height)}px`);
     }
     return { n, bad };
   }, scopes);
@@ -335,7 +356,7 @@ const check = (name, pass, detail) => {
     return all;
   };
   const tapTablet = await tapWalk(page);
-  check('tablet width: every visible button in the viewer, Planner and sidebar is at least 44px tall',
+  check('tablet width: every visible button in the viewer, Planner and sidebar answers a tap 44px tall',
         tapTablet.n >= 40 && tapTablet.bad.length === 0, `${tapTablet.n} measured` + (tapTablet.bad.length ? '; ' + tapTablet.bad.slice(0, 6).join('; ') : ''));
   const phone = await browser.newPage({ viewport: { width: 412, height: 915 } });
   phone.__label = 'phone';
@@ -344,7 +365,7 @@ const check = (name, pass, detail) => {
   await phone.waitForTimeout(1200);
   const tapPhone = await tapWalk(phone);
   await phone.close();
-  check('phone width: every visible button in the viewer, Planner and navigation is at least 44px tall',
+  check('phone width: every visible button in the viewer, Planner and navigation answers a tap 44px tall',
         tapPhone.n >= 40 && tapPhone.bad.length === 0, `${tapPhone.n} measured` + (tapPhone.bad.length ? '; ' + tapPhone.bad.slice(0, 6).join('; ') : ''));
 
   /* A button's 44px hit area is not its rectangle when an invisible ::before makes up the rest, so this points at the four edges
@@ -387,8 +408,9 @@ const check = (name, pass, detail) => {
   });
   await page.click('#view-viewer .toggle-switch');   // cooking mode off again
   await page.waitForTimeout(400);
-  check('cooking mode at tablet width: the header controls fit on one line, and each information row adds at most one more',
-        cookLines.controlsOnly === 1 && cookLines.withInfo <= cookLines.controlsOnly + cookLines.infoRows, JSON.stringify(cookLines));
+  /* Since Stage 6 the head is three rows by design: ← ALL RECIPES, the title, and the one row of controls. */
+  check('cooking mode at tablet width: the back link, the title and one row of controls, and each information row adds at most one more',
+        cookLines.controlsOnly === 3 && cookLines.withInfo <= cookLines.controlsOnly + cookLines.infoRows, JSON.stringify(cookLines));
 
   /* ---- Keyboard focus (READABILITY F, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
      core.test.js reads the rules; this presses Tab on Recipes, Planner and Settings and looks at what is drawn on each stop. A stop
@@ -405,7 +427,7 @@ const check = (name, pass, detail) => {
       const sig = e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '');
       const ringOf = x => { const c = getComputedStyle(x); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2 ? c : null; };
       const drawn = ringOf(e) || (e.closest('.searchbar') && ringOf(e.closest('.searchbar')));
-      const t = document.createElement('i'); t.style.color = 'var(--plum)'; document.body.appendChild(t);
+      const t = document.createElement('i'); t.style.color = 'var(--color-accent)'; document.body.appendChild(t);   // Modernist's ring is its decorative red
       const plum = getComputedStyle(t).color; t.remove();
       const sb = e.closest('.sidebar'); let clipped = false;
       if (sb && drawn) {
@@ -442,8 +464,9 @@ const check = (name, pass, detail) => {
         res.stops++; here++; last.push(p.sig.split('.')[0]); if (last.length > 3) last.shift();
       }
       res.views.push(`${tag.slice(0, -2)} ${here} (${ended}, last ${last.join(' > ')})`);
-      if (view === 'recipes') {   // the keyword box is not in the tab order until + ADD is pressed, and then it has focus at once
-        await pg.click('#addKwBtn'); await pg.waitForTimeout(200);
+      if (view === 'recipes') {   // the keyword box is in the filter sheet, which is drawn only while it is open
+        await pg.click('#filtersBtn'); await pg.waitForTimeout(400);
+        await pg.focus('#kwFind'); await pg.keyboard.press('Shift+Tab'); await pg.keyboard.press('Tab'); await pg.waitForTimeout(100);
         res.kw = await take();
       }
       await pg.close();
@@ -452,14 +475,14 @@ const check = (name, pass, detail) => {
   };
   const lightWalk = await focusWalk(false);
   const unseen = w => MUST_SEE.filter(x => !w.saw.has(x));
-  check('keyboard focus: every Tab stop on Recipes, Planner and Settings shows a 2px plum ring, on itself or on its frame',
-        lightWalk.stops >= 60 && lightWalk.kw && lightWalk.kw.sig.startsWith('input#kwInput') && unseen(lightWalk).length === 0 && lightWalk.bare.length === 0 && lightWalk.wrong.length === 0,
+  check('keyboard focus: every Tab stop on Recipes, Planner and Settings shows a 2px red ring, on itself or on its frame',
+        lightWalk.stops >= 60 && lightWalk.kw && lightWalk.kw.sig.startsWith('input#kwFind') && unseen(lightWalk).length === 0 && lightWalk.bare.length === 0 && lightWalk.wrong.length === 0,
         `${lightWalk.stops} stops [${lightWalk.views.join('; ')}]` + (unseen(lightWalk).length ? '; never reached: ' + unseen(lightWalk).join(', ') : '') + (lightWalk.bare.length ? '; no ring: ' + lightWalk.bare.slice(0, 5).join(', ') : '') + (lightWalk.wrong.length ? '; wrong colour: ' + lightWalk.wrong.slice(0, 3).join(', ') : '') + (lightWalk.kw ? '' : '; the keyword box did not take focus'));
   check('in the side menu the ring is drawn inside the link, so the menu does not cut its sides off',
         lightWalk.sideStops >= 12 && lightWalk.sideClipped.length === 0, `${lightWalk.sideStops} stops` + (lightWalk.sideClipped.length ? '; cut off: ' + [...new Set(lightWalk.sideClipped)].slice(0, 4).join(', ') : ''));
 
   const darkWalk = await focusWalk(true);
-  check('in the dark theme every Tab stop shows the dark theme\'s plum ring',
+  check('in the dark theme every Tab stop shows the dark theme\'s red ring',
         darkWalk.stops >= 60 && unseen(darkWalk).length === 0 && darkWalk.bare.length === 0 && darkWalk.wrong.length === 0 && darkWalk.kw && darkWalk.kw.plum !== lightWalk.kw.plum,
         `${darkWalk.stops} stops, ring ${darkWalk.kw && darkWalk.kw.colour} against light ${lightWalk.kw && lightWalk.kw.colour}` + (unseen(darkWalk).length ? '; never reached: ' + unseen(darkWalk).join(', ') : '') + (darkWalk.bare.length ? '; no ring: ' + darkWalk.bare.slice(0, 5).join(', ') : '') + (darkWalk.wrong.length ? '; wrong colour: ' + darkWalk.wrong.slice(0, 3).join(', ') : ''));
 
@@ -500,7 +523,7 @@ const check = (name, pass, detail) => {
     await show('recipes'); await scan('recipes: ');
     await pg.click('.rcard'); await pg.waitForTimeout(600); await scan('viewer: ');
     await pg.click('#view-viewer .toggle-switch'); await pg.waitForTimeout(400); await scan('cooking mode: ');
-    for (const v of ['planner', 'shortlist', 'shopping', 'history']) { await show(v); await scan(v + ': '); }
+    for (const v of ['planner', 'shopping', 'history']) { await show(v); await scan(v + ': '); }
     await show('settings');
     for (const t of ['ingredients', 'library', 'app', 'help']) { await pg.evaluate(t2 => showSettingsTab(t2), t); await pg.waitForTimeout(300); await scan('settings/' + t + ': '); }
     await show('recipes'); await pg.click('#openAddBtn'); await pg.waitForTimeout(400); await scan('add dialog: ');
@@ -933,19 +956,21 @@ const check = (name, pass, detail) => {
       .forEach(label => {
         let el = label.nextElementSibling;
         while(el && !el.classList.contains('day-row')) el = el.nextElementSibling;
-        if(el) out.push(el.textContent.trim().slice(0, 12));
+        if(el) out.push(el.dataset.date + ' ' + ['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(el.dataset.date + 'T00:00:00').getDay()]);   // the date, not the row's words, which Modernist sets without a space
       });
     return out;
   });
   /* At least two, or "every bucket after the first" is true of nothing. */
   check('planner groups days into week buckets', bucketOpeners.length >= 2, bucketOpeners.join(' | '));
   check('every bucket after the first opens on the configured day (Friday)',
-        bucketOpeners.slice(1).every(t => /\bFRI\b/i.test(t)),
+        bucketOpeners.slice(1).every(t => /FRI$/.test(t)),
         bucketOpeners.join(' | '));
   check('planner rendered day rows', (await page.locator('.day-row').count()) > 0,
         (await page.locator('.day-row').count()) + ' days');
 
   // Shopping list: g and kg are one shelf, and the head controls work.
+  /* Modernist draws its own square over the row's checkbox, which is there but unseen (opacity 0), so a tick here is { force: true }:
+     the tap lands where the square is and the row's label ticks it, as a finger does. */
   await page.click('.navlink[data-view="shopping"]');
   await page.waitForTimeout(400);
   const tomato = await page.evaluate(() => {
@@ -964,7 +989,7 @@ const check = (name, pass, detail) => {
     .map(el => el.textContent.replace(/\s+/g, ' ').trim()));
   check('and under 1000 g stays in grams', /^600 g/.test(pasta[0] || ''), pasta[0] || '');
 
-  await page.locator('.shop-item', { hasText: /tomato/i }).first().locator('input').check();
+  await page.locator('.shop-item', { hasText: /tomato/i }).first().locator('input').check({ force: true });
   await page.waitForTimeout(300);
   check('ticking sticks', (await page.locator('.shop-item.checked').count()) === 1);
 
@@ -1014,13 +1039,13 @@ const check = (name, pass, detail) => {
     const cat = document.querySelector('.shop-item.checked').closest('.shop-category');
     return [...cat.querySelectorAll('.shop-item:not(.checked)')].map(el => el.dataset.key);
   });
-  for (const k of shopAisleTicked) { await page.locator(`.shop-item[data-key="${k}"] input`).check(); await page.waitForTimeout(150); }
+  for (const k of shopAisleTicked) { await page.locator(`.shop-item[data-key="${k}"] input`).check({ force: true }); await page.waitForTimeout(150); }
   await page.emulateMedia({ media: 'print' });
   const shopAislePrint = await shopShown();
   await page.emulateMedia({ media: null });
   const shopAislePng = await shopPng();
   const shopAisleScreen = await shopShown();
-  for (const k of shopAisleTicked) { await page.locator(`.shop-item[data-key="${k}"] input`).uncheck(); await page.waitForTimeout(150); }
+  for (const k of shopAisleTicked) { await page.locator(`.shop-item[data-key="${k}"] input`).uncheck({ force: true }); await page.waitForTimeout(150); }
   const shopAisleAfter = await page.locator('.shop-item.checked').count();
   check('    an aisle with everything ticked is left off both, heading and all, though the screen still shows it',
         shopAislePrint.fullAisles === 1 && shopAislePrint.fullShown === 0 && shopAislePng.seen && shopAislePng.seen.fullShown === 0
@@ -1040,7 +1065,7 @@ const check = (name, pass, detail) => {
   check('both weeks is selectable', /THIS WEEK \+ NEXT WEEK/.test(await page.locator('#shopMeta').textContent()),
         (await page.locator('#shopMeta').textContent()).trim());
   check('combined list starts unticked', (await page.locator('.shop-item.checked').count()) === 0);
-  await page.locator('.shop-item').first().locator('input').check();
+  await page.locator('.shop-item').first().locator('input').check({ force: true });
   await page.waitForTimeout(300);
   const combinedTicks = await page.locator('.shop-item.checked').count();
   await page.selectOption('#shopWeekSelect', '0');
@@ -1050,16 +1075,16 @@ const check = (name, pass, detail) => {
         'combined=' + combinedTicks + ' single=' + singleTicks);
 
   // Clearing one mode must leave the other alone.
-  page.once('dialog', d => d.accept());
   await page.click('#shopClearBtn');
+  await answerAsk(page, true);
   await page.waitForTimeout(400);
   check('clear ticks empties this week', (await page.locator('.shop-item.checked').count()) === 0);
   await page.selectOption('#shopWeekSelect', 'both');
   await page.waitForTimeout(400);
   check('and leaves the combined list ticked', (await page.locator('.shop-item.checked').count()) === 1,
         (await page.locator('.shop-item.checked').count()) + ' still ticked');
-  page.once('dialog', d => d.accept());
   await page.click('#shopClearBtn');
+  await answerAsk(page, true);
   await page.waitForTimeout(400);
   await page.selectOption('#shopWeekSelect', '0');
   await page.waitForTimeout(300);
@@ -1074,7 +1099,7 @@ const check = (name, pass, detail) => {
   await page.click('.viewer-scale-row .scale-btn[data-viewer-serves="8"]');
   await page.waitForTimeout(300);
   const tickWritesBefore = await page.evaluate(() => (window.__WRITES__ || []).filter(w => w.table === 'shopping_checked').length);
-  await page.click('#viewerShoppingBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#viewerShoppingBtn');
   await page.waitForTimeout(400);
   const oneList = await page.evaluate(() => ({
     view: document.querySelector('.view.active').id,
@@ -1093,7 +1118,7 @@ const check = (name, pass, detail) => {
         && !oneList.rows.some(r => /onion/i.test(r)) && oneList.recipeNames.length === 0,
         JSON.stringify(oneList.rows));
   /* click, not check(): check() throws when the box does not stay ticked, which would crash the run instead of naming this check. */
-  await page.locator('.shop-item').first().locator('input').click();
+  await page.locator('.shop-item').first().locator('input').click({ force: true });
   await page.waitForTimeout(300);
   check('ticking a row on a one-recipe list sticks',
         (await page.locator('.shop-item.checked').count()) === 1 && (await page.locator('.shop-row').count()) === 4);
@@ -1112,7 +1137,7 @@ const check = (name, pass, detail) => {
   await page.click('.navlink[data-view="recipes"]');
   await page.locator('.rcard', { hasText: 'Test Pasta' }).first().click();
   await page.waitForTimeout(300);
-  await page.click('#viewerShoppingBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#viewerShoppingBtn');
   await page.waitForTimeout(300);
   check('the one-recipe list starts at the recipe\'s own headcount when COOK FOR was not changed', /for 4/.test(await page.locator('#shopMeta').textContent()),
         (await page.locator('#shopMeta').textContent()).trim());
@@ -1184,51 +1209,8 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   check('reset is not undone by a re-render', (await page.locator('#flowMount .done').count()) === 0);
 
-  // R2: the sidebar collapses over a recipe and peeks back.
-  await page.setViewportSize({ width: 1000, height: 800 });
-  await page.waitForTimeout(400);
-  const sidebarW = () => page.locator('.sidebar').evaluate(el => el.getBoundingClientRect().width);
-  check('sidebar collapses over the viewer', (await sidebarW()) < 10, (await sidebarW()) + 'px');
-  check('and the peek tab is offered', await page.isVisible('#sidebarPeekBtn'));
-  await page.click('#sidebarPeekBtn');
-  await page.waitForTimeout(400);
-  check('peeking brings it back', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  await page.click('#sidebarPeekBtn');
-  await page.waitForTimeout(400);
-  check('and tucks it away again', (await sidebarW()) < 10, (await sidebarW()) + 'px');
-  await page.click('#backToRecipes');
-  await page.waitForTimeout(400);
-  check('leaving the viewer restores the sidebar', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  check('and the peek tab goes away', !(await page.isVisible('#sidebarPeekBtn')));
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.waitForTimeout(300);
-
-  /* Keep Awake collapses the sidebar at ANY width (21 Sep), where the rule
-     exercised above only fires between 861 and 1180px. 1280px is therefore
-     the whole point of this block: the width rule is not in play.
-
-     It sets the state directly instead of clicking the toggle, because
-     enableKeepAwake() needs a real wake lock or a playable video and gets
-     neither headless — see test/README.md. What is ours to test is that the
-     sidebar answers the state, and that the peek tab is still there, since
-     without it Keep Awake would strand you on a screen with no menu. */
-  await page.locator('.rcard', { hasText: 'Test Pasta' }).first().click();
-  await page.waitForTimeout(400);
-  check('sidebar is open in a recipe at 1280px', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  await page.evaluate(() => { state.keepAwake = true; updateKeepAwakeStatus(); });
-  await page.waitForTimeout(400);
-  check('keep awake collapses it even at 1280px', (await sidebarW()) < 10, (await sidebarW()) + 'px');
-  check('and still offers the peek tab', await page.isVisible('#sidebarPeekBtn'));
-  await page.click('#sidebarPeekBtn');
-  await page.waitForTimeout(400);
-  check('which still brings it back', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  await page.click('#sidebarPeekBtn');
-  await page.waitForTimeout(400);
-  await page.evaluate(() => { state.keepAwake = false; updateKeepAwakeStatus(); });
-  await page.waitForTimeout(400);
-  check('switching keep awake off restores it', (await sidebarW()) > 200, (await sidebarW()) + 'px');
-  await page.click('#backToRecipes');
-  await page.waitForTimeout(300);
+  /* R2, the sidebar folding over a recipe and Keep Awake folding it at any width, was Classic's; Modernist's rail does both and
+     is checked with the sidebar further down ("Modernist, step 2"). */
 
   // R6: servings are mandatory on save.
   await page.click('#openAddBtn');
@@ -2767,7 +2749,7 @@ const check = (name, pass, detail) => {
   const ahHistory = await page.evaluate(d => { const list = historyByDate(loadRecipes()).get(d) || []; return list.map(e => [e.title, e.adHoc, e.mealType]); }, ahDay);
   check('    History lists the same entry on that day, as an ad-hoc entry with the meal', JSON.stringify(ahHistory) === JSON.stringify([['Test Takeaway', true, 'dinner']]), JSON.stringify(ahHistory));
 
-  /* Taking it off: nothing is asked for a day still to come; today asks, as History's REMOVE does. */
+  /* Taking it off: nothing is asked, on any day (Stage 7, Dec 2026); the toast offers UNDO, which puts the same entry back. */
   let ahAsked = 0; const ahCount = d => { ahAsked++; d.accept(); }; page.on('dialog', ahCount);
   const ahM2 = await page.evaluate(() => window.__WRITES__.length);
   await ahClick(`.day-row[data-date="${ahDay}"] [data-action="removeAdHoc"]`);
@@ -2777,14 +2759,17 @@ const check = (name, pass, detail) => {
   check('    × on a day still to come removes it with no question, and deletes the row', ahAsked === 0 && ahGone.left === 0 && ahGone.rows === 0 && ahDel.some(w => w.op === 'delete'), JSON.stringify([ahAsked, ahGone, ahDel.map(w => w.op)]));
   page.off('dialog', ahCount);
   await page.evaluate(t => { addDiaryEntry({ title: 'Test Late Snack', cookedOn: t, mealType: null }); renderPlanner(); }, ahToday);
-  let ahSaid = '';
-  page.once('dialog', d => { ahSaid = d.message(); d.dismiss(); });
+  const ahIdBefore = await page.evaluate(t => (loadDiary().find(e => e.cookedOn === t && e.title === 'Test Late Snack') || {}).id, ahToday);
   await ahClick(`.day-row[data-date="${ahToday}"] [data-action="removeAdHoc"]`);
-  const ahKept = await page.evaluate(t => loadDiary().filter(e => e.cookedOn === t && e.title === 'Test Late Snack').length, ahToday);
-  page.once('dialog', d => d.accept());
+  const ahGoneToday = await page.evaluate(t => ({ left: loadDiary().filter(e => e.cookedOn === t && e.title === 'Test Late Snack').length,
+    ask: document.getElementById('askOverlay').classList.contains('open'), toast: document.querySelector('.toast').textContent,
+    undo: !!document.querySelector('.toast.show .toast-undo') }), ahToday);
+  await page.click('.toast .toast-undo'); await ahDrain();
+  const ahBack = await page.evaluate(t => loadDiary().filter(e => e.cookedOn === t && e.title === 'Test Late Snack').map(e => e.id), ahToday);
+  check('    × on today removes it at once with UNDO in the toast, and UNDO puts the same entry back',
+        ahGoneToday.left === 0 && !ahGoneToday.ask && /Removed "Test Late Snack"/.test(ahGoneToday.toast) && ahGoneToday.undo
+        && ahBack.length === 1 && ahBack[0] === ahIdBefore, JSON.stringify([ahGoneToday, ahBack, ahIdBefore]));
   await ahClick(`.day-row[data-date="${ahToday}"] [data-action="removeAdHoc"]`);
-  const ahDone = await page.evaluate(t => loadDiary().filter(e => e.cookedOn === t && e.title === 'Test Late Snack').length, ahToday);
-  check('    × on today asks first, keeps it on "cancel", and removes it on "ok"', /Remove "Test Late Snack"/.test(ahSaid) && ahKept === 1 && ahDone === 0, JSON.stringify([ahSaid, ahKept, ahDone]));
 
   /* A day marked away: no button, but an entry it already has is still drawn; and what the shopping list and the sidebar say is unmoved. */
   const ahShop = () => page.evaluate(() => JSON.stringify(buildShoppingList(groupDaysByWeek(dayList())[0] || []).categories) + '|' + document.getElementById('shoppingPreviewText').textContent);
@@ -3009,8 +2994,8 @@ const check = (name, pass, detail) => {
   check('    LOW EFFORT counts hands-on minutes against Settings → APP → LOW EFFORT MEANS: 10 by default, and 5 or 20 change how many fit; the default is stored as nothing',
         imLow10 === '5' && imLow5.n === '0' && imLow5.disabled && imLow20 === '6' && JSON.stringify(imStored) === JSON.stringify(['20', null, 10, '5,10,15,20,30']), JSON.stringify([imLow10, imLow5, imLow20, imStored]));
 
-  /* Every button is a full thumb's height, here and at phone width, where nothing may run off the side; and on a phone, where the shortlist is below
-     the days, pressing INSPIRE ME brings the panel above them into view. */
+  /* Every button is a full thumb's height, here and at phone width, where nothing may run off the side; and on a phone, where the shortlist is above
+     the days, pressing INSPIRE ME brings the panel into view. */
   const imSizes = () => page.evaluate(() => { const panel = document.getElementById('inspirePanel'); const btns = [...panel.querySelectorAll('button'), document.getElementById('inspireBtn')];
     const short = btns.filter(b => Math.round(b.getBoundingClientRect().height) < 44).map(b => b.textContent.trim());
     const pr = panel.getBoundingClientRect(); const wide = [...panel.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > pr.right + 1).length;
@@ -3028,8 +3013,9 @@ const check = (name, pass, detail) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   check('    every button is at least 44px tall at 1280px and at 412px, and at 412px nothing runs past the panel\'s edge',
         imWide.buttons > 10 && imWide.short.length === 0 && imNarrow.short.length === 0 && imNarrow.wide === 0 && !imNarrow.overflow, JSON.stringify([imWide, imNarrow]));
-  check('    on a phone the button is below the days, and pressing it brings the panel, above them, to the top of the screen',
-        imBelow < 0 && imPhone.open && imPhone.top >= 0 && imPhone.top < imPhone.vh / 3, JSON.stringify([imBelow, imPhone]));
+  /* Since Stage 6 (Dec 2026) the shortlist, and so the button, comes first on a phone, above the days, as the mockups draw it. */
+  check('    on a phone the button is above the days, and pressing it brings the panel to the top of the screen',
+        imBelow > 0 && imPhone.open && imPhone.top >= 0 && imPhone.top < imPhone.vh / 3, JSON.stringify([imBelow, imPhone]));
   await imTap('[data-inspire="close"]');
 
   /* ---- A WEEK (slice 3): proposals on NEXT WEEK's empty days. Same six made-up Mains; nothing is planned until ADD ALL, or shortlisted until ALL TO SHORTLIST. ---- */
@@ -3295,7 +3281,6 @@ const check = (name, pass, detail) => {
   const ahLook = async (look, w, h) => {
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     p.__label = 'other-' + look + '-' + w;
-    await p.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     await p.clock.setFixedTime(FIXTURE_NOW);
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await p.waitForTimeout(1500);
@@ -3324,7 +3309,7 @@ const check = (name, pass, detail) => {
     await p.close();
     return out;
   };
-  for (const [look, w, h] of [['classic', 1280, 800], ['classic', 412, 915], ['modernist', 1280, 800], ['modernist', 412, 915]]) {
+  for (const [look, w, h] of [['modernist', 1280, 800], ['modernist', 412, 915]]) {
     const r = await ahLook(look, w, h);
     check(`    ${look} at ${w}px: nothing runs off the side of the screen, the new buttons answer a tap 21px above and below their middle, and an empty day's two buttons share a line`,
           r.sideways <= 1 && r.inside && r.answers.every(Boolean) && r.sameLine, JSON.stringify(r));
@@ -3415,7 +3400,7 @@ const check = (name, pass, detail) => {
 
   /* A tick is keyed by the name alone, so changing how a recipe measures
      it (200 g -> 1 bunch here; tbsp -> g in the review) keeps the tick. */
-  await page.locator('#shopBody .shop-item[data-name="Kale"] input').check({ timeout: 5000 });
+  await page.locator('#shopBody .shop-item[data-name="Kale"] input').check({ timeout: 5000, force: true });
   await page.waitForTimeout(200);
   await page.evaluate(() => { const r = loadRecipes().find(x => x.title === 'Kale One'); r.syntax = r.syntax.replace('200 g curly kale', '1 bunch curly kale'); renderShopping(); });
   await page.waitForTimeout(200);
@@ -3424,7 +3409,7 @@ const check = (name, pass, detail) => {
     return el && { checked: el.classList.contains('checked'), text: el.querySelector('.shop-item-name').textContent.trim() };
   });
   check('a tick survives the recipe changing its unit', kaleTick && kaleTick.checked && /1 bunch/.test(kaleTick.text), JSON.stringify(kaleTick));
-  await page.locator('#shopBody .shop-item[data-name="Kale"] input').uncheck({ timeout: 5000 });
+  await page.locator('#shopBody .shop-item[data-name="Kale"] input').uncheck({ timeout: 5000, force: true });
   await page.evaluate(() => { const r = loadRecipes().find(x => x.title === 'Kale One'); r.syntax = r.syntax.replace('1 bunch curly kale', '200 g curly kale'); });
 
   /* buildShoppingList runs on every planner change: with a suggestion
@@ -3846,7 +3831,7 @@ const check = (name, pass, detail) => {
   const r3 = page.locator('.rcard', { hasText: 'Test Traybake' }).first();
   await r3.click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   const externalUrl = await page.inputValue('#f-image');
   check('the fixture recipe really does have an external image',
@@ -3906,7 +3891,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Traybake' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.click('#saveBtn');
   await page.waitForTimeout(600);
@@ -3933,7 +3918,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Traybake' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-image', CHANGED);
   await page.click('#saveBtn');
@@ -3969,7 +3954,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Traybake' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-image', 'https://cdn.example.com/in-flight.jpg');
   await page.click('#saveBtn');
@@ -3985,7 +3970,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Soup' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.click('#saveBtn');
   await page.waitForTimeout(600);
@@ -4007,7 +3992,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Traybake' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-image', 'https://cdn.example.com/sidebar-source.jpg');
   await page.click('#saveBtn');
@@ -4175,7 +4160,7 @@ const check = (name, pass, detail) => {
   await page.waitForTimeout(300);
   await page.locator('.rcard', { hasText: 'Test Soup' }).first().click();
   await page.waitForTimeout(400);
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-title', 'Test Soup Renamed');
   /* Nothing like an existing source, so the similar-source prompt stays
@@ -4224,7 +4209,7 @@ const check = (name, pass, detail) => {
         JSON.stringify(reparsed));
 
   // Clearing a field removes its line, the way a converter leaves one out.
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   await page.fill('#f-equipment', '');
   await page.fill('#f-source-url', '');
@@ -4302,8 +4287,8 @@ const check = (name, pass, detail) => {
     window.__WRITES__.length = 0;   // only the delete's own writes from here
     return { doomed, other, date, groupId: group && group.id, itemId: item && item.id };
   });
-  page.once('dialog', d => d.accept());
-  await page.click('#deleteBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#deleteBtn');
+  await answerAsk(page, true);
   await page.waitForTimeout(600);
   const del = await page.evaluate((s) => {
     const ws = window.__WRITES__ || [];
@@ -4415,8 +4400,8 @@ const check = (name, pass, detail) => {
   }));
   const recipeCount = JSON.parse(backupJson).recipes.length;
   await page.evaluate(() => { window.__WRITES__.length = 0; });
-  page.once('dialog', d => d.accept());
   await page.setInputFiles('#importFileInput', { name: 'kitchen-backup-test.json', mimeType: 'application/json', buffer: Buffer.from(backupJson) });
+  await answerAsk(page, true);
   await page.waitForTimeout(1200);
   const imp = await page.evaluate(() => {
     const ws = window.__WRITES__ || [];
@@ -4447,8 +4432,8 @@ const check = (name, pass, detail) => {
   const impExNew = (impExport.recipes || []).find(r => r.id === 'imp-new') || {};
   const impExNone = (impExport.recipes || []).find(r => r.id === 'imp-none') || {};
   await page.evaluate(() => { loadRecipes().forEach(r => { r.sourceCheck = null; }); window.__WRITES__.length = 0; });   // as if another device, which has never heard of it
-  page.once('dialog', d => d.accept());
   await page.setInputFiles('#importFileInput', impFile);
+  await answerAsk(page, true);
   await page.waitForTimeout(1200);
   const impRows = await page.evaluate(() => window.__WRITES__.filter(w => w.table === 'recipes' && w.op === 'upsert').flatMap(w => w.rows));
   const impBack = await page.evaluate(() => ({ nu: (loadRecipes().find(r => r.id === 'imp-new') || {}).sourceCheck, none: (loadRecipes().find(r => r.id === 'imp-none') || {}).sourceCheck }));
@@ -4465,8 +4450,8 @@ const check = (name, pass, detail) => {
   const impOldFile = require('path').join(require('os').tmpdir(), 'kitchen-backup-older.json');
   require('fs').writeFileSync(impOldFile, JSON.stringify(impOld));
   await page.evaluate(() => { window.__WRITES__.length = 0; });
-  page.once('dialog', d => d.accept());
   await page.setInputFiles('#importFileInput', impOldFile);
+  await answerAsk(page, true);
   await page.waitForTimeout(1200);
   const impOldRows = await page.evaluate(() => window.__WRITES__.filter(w => w.table === 'recipes' && w.op === 'upsert').flatMap(w => w.rows));
   const impOldCache = await page.evaluate(() => loadRecipes().map(r => r.sourceCheck || null));
@@ -4787,9 +4772,11 @@ const check = (name, pass, detail) => {
     prompt: document.getElementById('readChatPrompt').hidden ? null : document.getElementById('readChatPrompt').value,
     sent: readChat.sent ? readChat.sent.items.map(i => i.n + ':' + i.id) : null, skip: [...readChat.skip].filter(x => x.startsWith('cb-')).sort(),
     rows: [...document.querySelectorAll('#readChatList [data-rc-id]')].map(r => r.dataset.rcId + ':' + r.dataset.rcKind) }));
+  await page.evaluate(() => document.getElementById('readChatReadBtn').click());
   const rc0 = await rcUi();
-  check('READ BY CHAT: before any prompt it says how many recipes are waiting and for which the next prompt is, and READ REPLY is off',
-        /10 recipes waiting\. The next prompt is for 8: Chat 1; Chat 2;/.test(rc0.batch) && rc0.readOff && !rc0.copyOff && rc0.prompt === null, JSON.stringify(rc0));
+  check('READ BY CHAT: before any prompt it says how many recipes are waiting and for which the next prompt is; READ REPLY stays on, and pressed early says to COPY PROMPT first',
+        /10 recipes waiting\. The next prompt is for 8: Chat 1; Chat 2;/.test(rc0.batch) && !rc0.readOff && /Press COPY PROMPT first/.test(rc0.summary)
+        && !rc0.copyOff && rc0.prompt === null && rc0.rows.length === 0, JSON.stringify(rc0));
   await page.evaluate(() => document.getElementById('readChatCopyBtn').click());
   await page.waitForTimeout(300);
   const rc1 = await rcUi();
@@ -4828,7 +4815,7 @@ const check = (name, pass, detail) => {
         rcW.writes.length === 5 && rcW.writes.every(w => w.op === 'update' && w.cols === 'source_check,updated_at' && w.check.route === 'chat') && /Claude chat/.test(rcW.chip || ''), JSON.stringify([rcW.writes.map(w => w.cols), rcW.chip]));
   check('    the summary adds up (2 exact, 3 to look at, 2 unread, 1 skipped = 8), the unread and skipped are set aside for this session, and OPEN is on every row but the skipped',
         /2 matched exactly and are validated/.test(rc2.summary) && /3 recorded with differences or notes/.test(rc2.summary) && /2 could not be read by the chat/.test(rc2.summary) && /1 skipped/.test(rc2.summary)
-        && rc2.skip.join() === 'cb-3,cb-5,cb-7' && rc2.rows.sort().join() === 'cb-2:looked,cb-3:unread,cb-4:looked,cb-5:unread,cb-6:looked,cb-7:skipped' && rc2.sent === null && rc2.prompt === null && rc2.readOff, JSON.stringify(rc2));
+        && rc2.skip.join() === 'cb-3,cb-5,cb-7' && rc2.rows.sort().join() === 'cb-2:looked,cb-3:unread,cb-4:looked,cb-5:unread,cb-6:looked,cb-7:skipped' && rc2.sent === null && rc2.prompt === null && !rc2.readOff, JSON.stringify(rc2));
   await page.evaluate(() => document.getElementById('readChatCopyBtn').click());
   await page.waitForTimeout(200);
   const rc3 = await rcUi();
@@ -4961,10 +4948,8 @@ const check = (name, pass, detail) => {
         /Word match: “young jackfruit” means “jackfruit” FORGET/.test(lkMatchNew.match) && /Word match: “young jackfruit” means “jackfruit”/.test(lkMatchOld.match)
         && /The list calls it: jackfruit/.test(lkMatchNew.name) && /Word matches: none/.test(lkOther.match), JSON.stringify([lkMatchNew, lkMatchOld]));
   const lkForgetMark = await anMark();
-  await page.evaluate(() => { window.__lkConfirm = window.confirm; window.confirm = () => true; });
   await anClick('[data-lookup-forget="lk-alias"]');
   await page.waitForTimeout(300);
-  await page.evaluate(() => { window.confirm = window.__lkConfirm; });
   const lkForgot = await page.evaluate(m => ({ writes: window.__WRITES__.slice(m).map(w => w.table + ':' + w.op), left: cache.aliases.some(a => a.id === 'lk-alias'),
     match: document.querySelector('#ingredientLookupOut [data-lookup="match"]').textContent.trim() }), lkForgetMark);
   check('    and FORGET there is the Word Matches removal: one delete, and the lookup redraws',
@@ -5155,7 +5140,7 @@ const check = (name, pass, detail) => {
   check('layout: a step\'s words sit at the foot of its box, level with the last ingredient into it, on screen and in print',
         lyScreen.n > 0 && lyScreen.valign.join() === 'bottom' && lyScreen.tall.length > 0 && lyScreen.tall.every(x => x.gapBottom < x.gapTop) && lyPrint.join() === 'bottom',
         JSON.stringify([lyScreen, lyPrint]));
-  await page.click('#editRecipeBtn');
+  await page.click('#viewerMoreBtn'); await page.click('#editRecipeBtn');
   await page.waitForTimeout(400);
   const lyDialog = () => page.evaluate(() => { const p = document.querySelector('#addModalOverlay .modal-panel').getBoundingClientRect();
     return { w: Math.round(p.width), vw: innerWidth, vh: innerHeight, box: Math.round(document.getElementById('importInput').getBoundingClientRect().height) }; });
@@ -5164,8 +5149,8 @@ const check = (name, pass, detail) => {
   const lyPhone = await lyDialog();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.evaluate(() => closeAddModal());
-  check('    the edit dialog fills the screen less its margin (was 780px), its recipe box half the screen tall; a phone still gets the whole width',
-        lyWide.w >= lyWide.vw - 40 && lyWide.w > 780 && lyWide.box >= Math.floor(lyWide.vh / 2) && lyPhone.w >= lyPhone.vw - 40 && lyPhone.box >= 400,
+  check('    the edit dialog fills the screen less its 24px margin (was 780px), its recipe box half the screen tall; a phone still gets the whole width',
+        lyWide.w >= lyWide.vw - 48 && lyWide.w > 780 && lyWide.box >= Math.floor(lyWide.vh / 2) && lyPhone.w >= lyPhone.vw - 48 && lyPhone.box >= 400,
         JSON.stringify([lyWide, lyPhone]));
 
   /* ---- Layout D, 30 Sep 2026 (docs/PLAN-LAYOUT.md): Shopping Aisles says where a name goes now ----
@@ -5330,8 +5315,8 @@ const check = (name, pass, detail) => {
         stIng.join('|') === 'INGREDIENT LOOKUP|WORD MATCHES|SHOPPING AISLES|SWAPS|DICTIONARY' && !stNav.includes('swaps') && stNav.includes('settings'),
         JSON.stringify([stIng, stNav]));
   /* CALENDAR joined App on 9 Oct 2026 (P3 PR 2), RECIPE SHARING and BACKUP TO GOOGLE DRIVE on 10 Oct; before their migrations each only says it is waiting. AVOID THE CLASH joined on 25 Oct (#209). */
-  check('    Library holds check all against sources, read by chat, the library check, sources, keywords and photos; App the week start, appearance, style, menu, preparation, ovens, avoid the clash, calendar, sharing and Drive backup; the last tab is remembered',
-        stLib.join('|') === 'CHECK ALL AGAINST SOURCES|READ BY CHAT|LIBRARY CHECK|SOURCES|KEYWORDS|RECIPE PHOTOS' && stApp.join('|') === 'WEEK STARTS ON|APPEARANCE|STYLE|MENU|PREPARATION|OVENS|LOW EFFORT MEANS|AVOID THE CLASH|CALENDAR|RECIPE SHARING|BACKUP TO GOOGLE DRIVE' && stKept.join('|') === stApp.join('|'),
+  check('    Library holds check all against sources, read by chat, the library check, sources, keywords and photos; App the week start, appearance, menu, preparation, ovens, avoid the clash, calendar, sharing and Drive backup; the last tab is remembered',
+        stLib.join('|') === 'CHECK ALL AGAINST SOURCES|READ BY CHAT|LIBRARY CHECK|SOURCES|KEYWORDS|RECIPE PHOTOS' && stApp.join('|') === 'WEEK STARTS ON|APPEARANCE|MENU|PREPARATION|OVENS|LOW EFFORT MEANS|AVOID THE CLASH|CALENDAR|RECIPE SHARING|BACKUP TO GOOGLE DRIVE' && stKept.join('|') === stApp.join('|'),
         JSON.stringify([stLib, stApp, stKept]));
   /* Since #95 (13 Oct) the dictionary's fold is its heading, DICTIONARY (n), like every list on the tab. */
   const stDict = () => page.evaluate(() => ({ list: document.getElementById('dictionaryList').offsetParent !== null,
@@ -6000,14 +5985,13 @@ const check = (name, pass, detail) => {
     window.Blob = function(parts){ payload = JSON.parse(parts[0]); return new real(parts); };
     try { exportAllData(); } catch(e){} window.Blob = real; return payload && payload.recipeNotes ? payload.recipeNotes.filter(n => n.recipeId === 'cn-one').length : -1; });
   const cnCount = await page.evaluate(() => notesForRecipe('cn-one').length);
-  const cnConfirm = await page.evaluate(() => { let msg = ''; const real = window.confirm; window.confirm = m => { msg = m; return true; };
-    document.getElementById('deleteBtn').click(); window.confirm = real; return msg; });
+  await page.evaluate(() => document.getElementById('deleteBtn').click());
+  const cnConfirm = await answerAsk(page, true);
   const cnDeleted = await page.evaluate(() => cache.recipeNotes.filter(n => n.recipeId === 'cn-one').length);
   check('    the export carries the notes, and deleting the recipe says its notes go with it and drops them',
         cnExport === cnCount && cnCount === 5 && new RegExp(`Its ${cnCount} cooking notes go with it`).test(cnConfirm) && cnDeleted === 0, JSON.stringify([cnExport, cnCount, cnConfirm, cnDeleted]));
   // Import: notes restored, but only on recipes the file restores.
   const cnImport = await page.evaluate(async () => {
-    const real = window.confirm; window.confirm = () => true;
     const base = { app: 'Kitchen', version: 3, exportedAt: new Date().toISOString(), plan: {}, shortlist: [], keywordVocab: [], shoppingChecked: {}, swaps: [], groups: [], aliases: [], diary: [],
       recipes: [{ id: 'cn-imp', title: 'CN Import', source: 'A family card', sourceUrl: '', servings: 2, tags: { course: '', keywords: [] }, history: [], dateAdded: '2026-09-06',
         syntax: 'TITLE: CN Import\nSOURCE: A family card\nSERVINGS: 2\n\nGROUP a:\n1 leek\n\nSTAGE:\nMERGE a -> done: Cook [5 min]' }],
@@ -6015,8 +5999,10 @@ const check = (name, pass, detail) => {
         { id: 'cn-imp-2', recipeId: 'not-in-the-file', body: 'Dropped', createdAt: '2026-09-10T10:00:00.000Z' }] };
     const mark = window.__WRITES__.length;
     importAllData(new File([JSON.stringify(base)], 'backup.json', { type: 'application/json' }));
+    /* The house dialog asks (Stage 7); answered here, in the page, once it is open. */
+    for(let i = 0; i < 40 && !document.getElementById('askOverlay').classList.contains('open'); i++) await new Promise(r => setTimeout(r, 50));
+    document.getElementById('askOk').click();
     await new Promise(r => setTimeout(r, 800));
-    window.confirm = real;
     const w = window.__WRITES__.slice(mark).filter(x => x.table === 'recipe_notes' && x.op === 'upsert').flatMap(x => x.rows);
     return { cache: cache.recipeNotes.map(n => n.id), rows: w.map(r => r.id) };
   });
@@ -6266,15 +6252,16 @@ const check = (name, pass, detail) => {
   // DISCONNECT.
   await page.evaluate(() => { showView('settings'); showSettingsTab('app');
     window.__INVOKE_REPLY__ = call => call.name === 'calendar-auth' ? { data: { ok: true }, error: null } : { data: null, error: null };
-    window.__CAL_CONFIRM__ = ''; window.__REAL_CONFIRM__ = window.confirm; window.confirm = m => { window.__CAL_CONFIRM__ = m; return true; }; });
+  });
   const calPlanBefore = await page.evaluate(() => JSON.stringify(cache.plan));
   calM = await calMark();
   await page.click('#calDisconnectBtn');
+  const calAsked = await answerAsk(page, true);
   await page.waitForTimeout(300);
   await calDrain();
   calS = await calSince(calM);
-  const calDc = await page.evaluate(() => { window.confirm = window.__REAL_CONFIRM__;
-    return { msg: window.__CAL_CONFIRM__, plan: JSON.stringify(cache.plan), connected: calendarConn.connected, connect: !!document.getElementById('calConnectBtn') }; });
+  const calDc = await page.evaluate(m => {
+    return { msg: m, plan: JSON.stringify(cache.plan), connected: calendarConn.connected, connect: !!document.getElementById('calConnectBtn') }; }, calAsked);
   check('    DISCONNECT asks first, saying the calendar stays in Google, then asks calendar-auth to disconnect and changes nothing in the plan',
         /stay in your Google account/.test(calDc.msg) && JSON.stringify(calS.auths) === JSON.stringify([{ action: 'disconnect' }])
         && calS.plan.length === 0 && calS.syncs.length === 0 && calDc.plan === calPlanBefore && calDc.connected === false && calDc.connect,
@@ -6650,19 +6637,19 @@ const check = (name, pass, detail) => {
         && shRefused.toast === 'No account uses that email' && shRefused.list === 0 && /Sharing our recipes with The Testers/.test(shShared.toast)
         && JSON.stringify(shShared.rows) === JSON.stringify(['The Testers STOP SHARING']) && await sh.inputValue('#shareName') === 'The Cooks',
         JSON.stringify([shRefused, shShared]));
-  await sh.evaluate(() => { window.__CONFIRMS__ = []; window.confirm = msg => { window.__CONFIRMS__.push(msg); return window.__CONFIRMS__.length > 1; }; });
   await sh.click('#sharingSettings [data-stop-share]');
-  await sh.waitForTimeout(150);
+  const shAsked = await answerAsk(sh, false);
   const shKept = await sh.evaluate(() => ({ stops: window.__RPCS__.filter(c => c.name === 'stop_sharing_with').length, list: shared.iShareWith.length }));
   /* Clicked in the page, not by Playwright: if Cancel had not kept the row, there is no button left, and the check below
      must fail by name rather than the run dying on a timeout. */
   await sh.evaluate(() => { const b = document.querySelector('#sharingSettings [data-stop-share]'); if(b) b.click(); });
+  await answerAsk(sh, true).catch(() => {});
   await sh.waitForTimeout(200);
   const shStop = await sh.evaluate(() => ({ stops: window.__RPCS__.filter(c => c.name === 'stop_sharing_with').map(c => c.args), list: shared.iShareWith.length,
-    confirms: window.__CONFIRMS__, text: document.getElementById('sharingSettings').textContent }));
+    text: document.getElementById('sharingSettings').textContent }));
   check('    STOP SHARING asks first, does nothing on Cancel, and on OK calls stop_sharing_with for that household and drops it from the list',
         shKept.stops === 0 && shKept.list === 1 && JSON.stringify(shStop.stops) === JSON.stringify([{ p_household: '99999999-9999-4999-8999-999999999999' }])
-        && shStop.list === 0 && /Stop letting The Testers browse our recipes/.test(shStop.confirms[0]) && /Nobody yet/.test(shStop.text), JSON.stringify([shKept, shStop]));
+        && shStop.list === 0 && /Stop letting The Testers browse our recipes/.test(shAsked) && /Nobody yet/.test(shStop.text), JSON.stringify([shKept, shStop, shAsked]));
 
   /* They stop sharing with us: the next load drops their library, and the switch goes. */
   await sh.evaluate(async () => { state.library = '99999999-9999-4999-8999-999999999999';
@@ -6978,8 +6965,8 @@ const check = (name, pass, detail) => {
   }, [PM_TODAY, PM_TOMORROW]);
   const pmBackup = await pmPage.evaluate(() => JSON.stringify(exportPayload()));
   pmM = await pmPage.evaluate(() => window.__WRITES__.length);
-  pmPage.once('dialog', d => d.accept());
   await pmPage.setInputFiles('#importFileInput', { name: 'kitchen-backup-pm.json', mimeType: 'application/json', buffer: Buffer.from(pmBackup) });
+  await answerAsk(pmPage, true);
   await pmPage.waitForTimeout(1200);
   await pmDrain(pmPage);
   const pmImp = await pmPage.evaluate(([m, tomorrow]) => {
@@ -7133,21 +7120,23 @@ const check = (name, pass, detail) => {
   check('    EXPORT DATA carries cookAhead on the day and on the diary entries only where set',
         JSON.stringify(caExport.plan) === '[true,false]' && caExport.plainDay && caExport.diary === 2 && caExport.ordinary >= 1, JSON.stringify(caExport));
 
-  /* Undo: tapping ✓ COOKED AHEAD asks, and on yes deletes that row and takes the date out of the history. */
+  /* Tapping ✓ COOKED AHEAD takes it out at once, with UNDO in the toast (Stage 7, Dec 2026): UNDO writes the same row back,
+     and tapping again takes it out for good. */
   caM = await caPage.evaluate(() => window.__WRITES__.length);
-  caPage.once('dialog', d => d.dismiss());
   await caPage.click(`.day-row[data-date="${PM_TODAY}"] [data-action="uncookAhead"]`);
+  await caPage.waitForTimeout(150);
+  await caPage.click('.toast .toast-undo');
   await pmDrain(caPage);
-  const caKept = await caPage.evaluate(([m, today, r1]) => ({ deletes: window.__WRITES__.slice(m).filter(w => w.table === 'recipe_logs').length,
+  const caKept = await caPage.evaluate(([m, today, r1]) => ({ ops: window.__WRITES__.slice(m).filter(w => w.table === 'recipe_logs').map(w => w.op),
     history: loadRecipes().find(r => r.id === r1).history.includes(today) }), [caM, PM_TODAY, PM_R1]);
-  caPage.once('dialog', d => d.accept());
+  caM = await caPage.evaluate(() => window.__WRITES__.length);
   await caPage.click(`.day-row[data-date="${PM_TODAY}"] [data-action="uncookAhead"]`);
   await caPage.waitForTimeout(200); await pmDrain(caPage);
   const caUndone = await caPage.evaluate(([m, today, r1]) => ({ ops: window.__WRITES__.slice(m).filter(w => w.table === 'recipe_logs').map(w => w.op),
     history: loadRecipes().find(r => r.id === r1).history.includes(today), stats: computeHistoryStats(loadRecipes()).totalMeals,
     pill: (document.querySelector(`.day-row[data-date="${today}"] .day-recipe-cooked`) || {}).textContent || '' }), [caM, PM_TODAY, PM_R1]);
-  check('    ✓ COOKED AHEAD asks first (cancel changes nothing); yes deletes that one log and takes the date out of the history and the stats',
-        caKept.deletes === 0 && caKept.history && JSON.stringify(caUndone.ops) === '["delete"]' && !caUndone.history
+  check('    ✓ COOKED AHEAD takes it out at once and UNDO writes it back; taken out, the one log is deleted and the date leaves the history and the stats',
+        JSON.stringify(caKept.ops) === '["delete","insert"]' && caKept.history && JSON.stringify(caUndone.ops) === '["delete"]' && !caUndone.history
         && caUndone.stats === caStatsBefore && caUndone.pill === 'COOKED ✓', JSON.stringify([caKept, caUndone, caStatsBefore]));
 
   /* PRE-MADE over COOK AHEAD clears it, and a removed dish takes its slot with it (the lists stay in step). */
@@ -7228,8 +7217,10 @@ const check = (name, pass, detail) => {
   await ff.setViewportSize({ width: 800, height: 1280 });
   const ffTablet = await ffRow();
   await ff.setViewportSize({ width: 412, height: 915 });
+  /* The tablet's dish is the first, with four pills: the second has five (TO COOK and COOKED ✓ too), and Modernist's pills, in Archivo's capitals,
+     are 546px of an 684px row, so they go under its name, as they do on a phone (10 Dec 2026, when Classic went). */
   check('    on a phone each dish keeps a readable name (the pills wrap under it); on the tablet a short one still has its pills beside it',
-        ffPhone.length === 2 && ffPhone.every(r => r.title >= 150) && ffTablet.length === 2 && Math.abs(ffTablet[1].pillTop - ffTablet[1].titleTop) < 12,
+        ffPhone.length === 2 && ffPhone.every(r => r.title >= 150) && ffTablet.length === 2 && Math.abs(ffTablet[0].pillTop - ffTablet[0].titleTop) < 12,
         JSON.stringify({ ffPhone, ffTablet }));
   const ffFreezerId = await ff.evaluate(([today, r1]) => premadeLogId(HOUSEHOLD_ID, today, r1, 1), [PM_TODAY, PM_R1]);
   const ffDrain = () => pmDrain(ff);
@@ -7352,7 +7343,7 @@ const check = (name, pass, detail) => {
         JSON.stringify(iaTicks));
   const iaOpts = await ia.evaluate(() => ({ select: [...document.querySelectorAll('#f-course option')].map(o => o.value) }));
   await ia.evaluate(() => { const o = document.getElementById('addModalOverlay'); o.classList.remove('open'); document.body.style.overflow = ''; showView('recipes'); renderHome(); });
-  const iaChips = await ia.evaluate(() => !!document.querySelector('#filterRows .chip[data-cat="course"][data-val="Drink"]'));
+  const iaChips = await ia.evaluate(() => { openFilterSheet(); const on = !!document.querySelector('#filterSheetBody [data-cat="course"][data-val="Drink"]'); closeFilterSheet({ now: true, noFocus: true }); return on; });
   const iaLabels = await ia.evaluate(() => [...document.querySelectorAll('.keep-awake-toggle')].map(t => (t.closest('label') || t.parentElement).textContent.trim()));
   check('    Drink is a course: in the edit form\'s list after Dessert, and among the COURSE filters',
         iaOpts.select.indexOf('Drink') === iaOpts.select.indexOf('Dessert') + 1 && iaChips, JSON.stringify({ iaOpts, iaChips }));
@@ -7586,8 +7577,8 @@ const check = (name, pass, detail) => {
   /* Writes held back for the import, so the cache is read as the import set it, before its history write lands and
      rebuilds it from the rows it sent: each holds a gap of its own, and the two are checked apart. */
   const [lxM2, lxL2] = await lx.evaluate(() => { window.__WRITE_DELAY__ = 1500; return [window.__WRITES__.length, window.__LOG__.length]; });
-  lx.once('dialog', d => d.accept());
   await lx.setInputFiles('#importFileInput', { name: 'lx-backup.json', mimeType: 'application/json', buffer: Buffer.from(lxBackup) });
+  await answerAsk(lx, true);
   await lx.waitForTimeout(500);
   const lxImpEarly = await lx.evaluate(([missing, l]) => ({ cache: loadDiary().some(e => e.recipeId === missing), total: loadDiary().length,
     sentYet: window.__LOG__.slice(l).includes('write-done:recipe_logs') }), [LC_MISSING, lxL2]);
@@ -7694,8 +7685,8 @@ const check = (name, pass, detail) => {
   await lx.evaluate(y => { state.historySelectedDate = y; showView('history'); }, LC_YESTERDAY);
   await lx.waitForTimeout(250);
   let lxConfirm = '';
-  lx.once('dialog', d => { lxConfirm = d.message(); d.accept(); });
   await lx.click(`[data-delete-log="${lxEntry}"]`);
+  lxConfirm = await answerAsk(lx, true);
   await lx.waitForTimeout(250);
   await lxDrain();
   const lxBack = await lx.evaluate(([y, id, entry]) => {
@@ -7934,11 +7925,20 @@ const check = (name, pass, detail) => {
 
   // F42: one setting sends its own column, nothing else from this tab's copy.
   const hhM1 = await hhNo.evaluate(() => window.__WRITES__.length);
-  await hhNo.evaluate(() => setSetting('darkMode', 'dark'));
+  await hhNo.evaluate(() => setSetting('weekStartDay', 4));
   await hhDrain(hhNo);
   const hhSet = await hhNo.evaluate(m => window.__WRITES__.slice(m).filter(w => w.table === 'household_settings').map(w => Object.keys(w.rows || {}).sort().join(',')), hhM1);
-  check('    changing DARK MODE sends that column only, not the week\'s first day this tab last saw (F42)',
-        JSON.stringify(hhSet) === JSON.stringify(['dark_mode,household_id,updated_at']), JSON.stringify(hhSet));
+  check('    changing the week\'s first day sends that column only, nothing else this tab last saw (F42)',
+        JSON.stringify(hhSet) === JSON.stringify(['household_id,updated_at,week_start_day']), JSON.stringify(hhSet));
+
+  /* APPEARANCE is this device's own (Dec 2026, PLAN-MODERNIST-ONLY §1.4): choosing it writes nothing to the household. */
+  const hhMTheme = await hhNo.evaluate(() => window.__WRITES__.length);
+  await hhNo.evaluate(() => { renderSettings(); const el = document.getElementById('setDarkMode'); el.value = 'dark'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await hhDrain(hhNo);
+  const hhDark = await hhNo.evaluate(m => ({ theme: document.documentElement.getAttribute('data-theme'), mirror: localStorage.getItem('kitchen.darkMode'),
+    writes: window.__WRITES__.slice(m).filter(w => w.table === 'household_settings').length }), hhMTheme);
+  check('    choosing APPEARANCE paints this device and writes nothing to the household\'s settings',
+        hhDark.theme === 'dark' && hhDark.mirror === 'dark' && hhDark.writes === 0, JSON.stringify(hhDark));
 
   // F25: a recipe save names no favourite; a source merge updates three columns of each recipe it touches.
   const hhM2 = await hhNo.evaluate(() => window.__WRITES__.length);
@@ -7986,6 +7986,18 @@ const check = (name, pass, detail) => {
         hhCopy === 'Test Soup', String(hhCopy));
   await hhNo.close();
 
+  /* A device that has never stored an APPEARANCE starts from the household's old shared choice, so nothing changes on the
+     day; one that has its own keeps it, whatever the household row says. */
+  const hhSeedRow = { household_settings: [{ household_id: HH_HOUSE, week_start_day: 5, dark_mode: 'dark' }] };
+  const hhSeed = await hhOpen('appearance seed', hhSeedRow);
+  const seedOut = await hhSeed.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), mirror: localStorage.getItem('kitchen.darkMode') }));
+  await hhSeed.close();
+  const hhOwn = await hhOpen('appearance own', hhSeedRow, () => { try { localStorage.setItem('kitchen.darkMode', 'light'); } catch (e) {} });
+  const ownOut = await hhOwn.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), mirror: localStorage.getItem('kitchen.darkMode') }));
+  await hhOwn.close();
+  check('    a new device starts from the household\'s dark_mode; a device with its own APPEARANCE keeps it',
+        seedOut.theme === 'dark' && seedOut.mirror === 'dark' && ownOut.theme === 'light' && ownOut.mirror === 'light', JSON.stringify([seedOut, ownOut]));
+
   // F40: changing the week's first day asks, then clears the ticks it would strand; cancelling changes nothing.
   const hhWeek = await hhOpen('week start');
   const hhTick = await hhWeek.evaluate(() => {
@@ -7996,14 +8008,14 @@ const check = (name, pass, detail) => {
   });
   await hhDrain(hhWeek);
   let hhAsk = '';
-  hhWeek.once('dialog', d => { hhAsk = d.message(); d.dismiss(); });
   await hhWeek.evaluate(to => { const s = document.getElementById('setWeekStart'); s.value = String(to); s.dispatchEvent(new Event('change')); }, hhTick.to);
+  hhAsk = await answerAsk(hhWeek, false);
   await hhWeek.waitForTimeout(200);
   const hhKept = await hhWeek.evaluate(t => ({ start: weekStartDay(), select: document.getElementById('setWeekStart').value,
     ticked: !!(loadShoppingChecked()[t.week] || {})['made-up item'] }), hhTick);
   const hhM4 = await hhWeek.evaluate(() => window.__WRITES__.length);
-  hhWeek.once('dialog', d => d.accept());
   await hhWeek.evaluate(to => { const s = document.getElementById('setWeekStart'); s.value = String(to); s.dispatchEvent(new Event('change')); }, hhTick.to);
+  await answerAsk(hhWeek, true);
   await hhWeek.waitForTimeout(200);
   await hhDrain(hhWeek);
   const hhMoved = await hhWeek.evaluate(([m, t]) => ({ start: weekStartDay(), ticked: !!(loadShoppingChecked()[t.week] || {})['made-up item'],
@@ -8121,7 +8133,7 @@ const check = (name, pass, detail) => {
     const label = s.closest('.shop-row').querySelector('.shop-item');
     return { key: s.dataset.aisleKey, tickKey: label.dataset.key, from: s.value };
   });
-  await au.locator(`.shop-item[data-key="${auRow.tickKey}"] input`).check();
+  await au.locator(`.shop-item[data-key="${auRow.tickKey}"] input`).check({ force: true });
   await au.waitForTimeout(200);
   await hhDrain(au);
   const auM1 = await au.evaluate(() => window.__WRITES__.length);
@@ -8163,7 +8175,7 @@ const check = (name, pass, detail) => {
   check('    UNDO where the household had its own aisle puts that aisle back',
         JSON.stringify(auPrior) === '["aisle_overrides:upsert:Pantry"]', JSON.stringify(auPrior));
   await au.evaluate(k => { const o = loadAisleOverrides().find(x => x.name === k); if(o) removeAisleOverride(o.id); }, auRow.key);
-  await au.locator(`.shop-item[data-key="${auRow.tickKey}"] input`).uncheck();
+  await au.locator(`.shop-item[data-key="${auRow.tickKey}"] input`).uncheck({ force: true });
   await au.waitForTimeout(200);
   await hhDrain(au);
 
@@ -8174,7 +8186,7 @@ const check = (name, pass, detail) => {
     const labels = [...document.querySelectorAll('#shopBody .shop-item')];
     return { from: labels[0].dataset.key, to: labels[1].dataset.key, toName: labels[1].dataset.name };
   });
-  await au.locator(`.shop-item[data-key="${auPair.to}"] input`).check();
+  await au.locator(`.shop-item[data-key="${auPair.to}"] input`).check({ force: true });
   await au.waitForTimeout(200);
   await hhDrain(au);
   await au.click(`[data-merge-with="${auPair.from}"]`);
@@ -8650,137 +8662,95 @@ const check = (name, pass, detail) => {
         && JSON.stringify(owTap.groups) === '[["ow-main","ow-cake"]]' && !owTap.often.includes('ow-cake'), JSON.stringify(owTap));
   await ow.close();
 
-  /* ---- The second style, Modernist (docs/PLAN-MODERNIST.md, step 1: the switch) ----
-     Modernist is what every device has until it chooses (#200; it was Classic), and the choice, either style, is this device's alone: localStorage,
-     never the database. What is proved here is the mechanism: the attribute is set before the page body exists, it survives a
-     reload, Archivo is asked for only once Modernist is on, and Style and Appearance move independently. What each screen
-     looks like in Modernist is checked screen by screen as they are built. */
+  /* ---- One style, Modernist (docs/PLAN-MODERNIST-ONLY.md, stage 1, 10 Dec 2026) ----
+     Classic is retired. Every device opens in Modernist, set before the page body exists, whatever an older version stored on it: the old
+     STYLE choice ("kitchen.style") is cleared and never read. Archivo is the app's own file in fonts/, so no page asks another site for a
+     font. Appearance (light or dark) is still the one choice, and moving it leaves the style alone. Since stage 3 there is no attribute to
+     read: what is measured is the house stylesheet's ground, --color-bg, as the page body comes into being. */
   const watchStyle = () => {
     window.__styleAtBody = null;
-    new MutationObserver((m, o) => { if (document.body) { window.__styleAtBody = document.documentElement.getAttribute('data-style'); o.disconnect(); } })
+    new MutationObserver((m, o) => { if (document.body) { window.__styleAtBody = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim(); o.disconnect(); } })
       .observe(document, { childList: true, subtree: true });
   };
-  const archivoAsked = label => net.seen.filter(x => x.page === label && /family=Archivo/.test(x.url)).length;
+  const fontAsked = label => net.seen.filter(x => x.page === label && /fonts\.googleapis|fonts\.gstatic|Archivo|Plex/i.test(x.url)).length;
   const look = pg => pg.evaluate(() => ({
-    style: document.documentElement.getAttribute('data-style'), theme: document.documentElement.getAttribute('data-theme'),
+    style: getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim(), theme: document.documentElement.getAttribute('data-theme'),
     stored: (() => { try { return localStorage.getItem('kitchen.style'); } catch (e) { return 'BLOCKED'; } })(),
     bodyFont: getComputedStyle(document.body).fontFamily, monoFont: getComputedStyle(document.getElementById('sideCount')).fontFamily,
     radius: getComputedStyle(document.querySelector('.new-recipe')).borderTopLeftRadius, bg: getComputedStyle(document.body).backgroundColor,
     chrome: document.querySelector('meta[name="theme-color"]').getAttribute('content'), writes: window.__WRITES__.length,
-    optionsText: [...document.querySelectorAll('#setStyle option')].map(o => o.textContent).join(','), chosen: document.getElementById('setStyle').value
+    styleSelect: !!document.getElementById('setStyle'),
+    archivo: [...document.fonts].filter(f => /Archivo/.test(f.family)).map(f => f.status)
   }));
 
-  const sty = await browser.newPage({ __defaultStyle: true });
+  /* A device that chose Classic under an older version: the stored choice is cleared on the first load and the page is Modernist anyway. */
+  const sty = await browser.newPage();
   sty.__label = 'style';
   await sty.addInitScript(watchStyle);
+  await sty.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('kitchen.style', 'classic'); } } catch (e) {} });
   await sty.clock.setFixedTime(FIXTURE_NOW);
   await sty.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await sty.waitForTimeout(1200);
   await sty.click('.navlink[data-view="settings"]');
   await sty.click('[data-settings-tab-btn="app"]');
+  await sty.evaluate(() => document.fonts.ready);
   const s0 = await look(sty);
-  check('a device that has never chosen is Modernist (the default since #200): the attribute says so, set before the body existed, in Archivo with square corners, and nothing is stored',
-        s0.style === 'modernist' && (await sty.evaluate(() => window.__styleAtBody)) === 'modernist' && s0.stored === null &&
+  check('a device that had chosen Classic opens in Modernist: its ground there before the body existed, the old choice cleared, Archivo with square corners on the Modernist ground',
+        s0.style === '#f3f2f2' && (await sty.evaluate(() => window.__styleAtBody)) === '#f3f2f2' && s0.stored === null &&
         /^"?Archivo/.test(s0.bodyFont) && /^"?Archivo/.test(s0.monoFont) && s0.radius === '0px' && s0.bg === 'rgb(243, 242, 242)', JSON.stringify(s0));
-  check('    and has asked for Archivo, once, as a Modernist start does', archivoAsked('style') === 1, String(archivoAsked('style')));
-  check('Settings → APP has a STYLE select beside APPEARANCE, MODERNIST first and chosen',
-        s0.optionsText === 'MODERNIST,CLASSIC' && s0.chosen === 'modernist' &&
-        (await sty.evaluate(() => { const a = document.getElementById('setDarkMode').closest('.settings-block'), b = document.getElementById('setStyle').closest('.settings-block'); return a.nextElementSibling === b && b.dataset.settingsTab === 'app'; })));
+  check('    Archivo is the app\'s own file and has loaded, and no font was asked of another site',
+        s0.archivo.includes('loaded') && fontAsked('style') === 0, JSON.stringify([s0.archivo, fontAsked('style')]));
+  check('    Settings → APP has APPEARANCE and no STYLE choice', !s0.styleSelect && (await sty.locator('#setDarkMode').count()) === 1, JSON.stringify(s0));
 
-  await sty.selectOption('#setStyle', 'classic');
-  await sty.waitForTimeout(300);
-  const s1 = await look(sty);
-  check('choosing CLASSIC sets the attribute and remembers it on this device: Classic is stored as a choice, not as nothing',
-        s1.style === 'classic' && s1.stored === 'classic' && s1.chosen === 'classic', JSON.stringify(s1));
-  check('    the page is back in Plex with 2px corners and the Classic ground, asks for nothing more, and the browser chrome takes the Classic ground',
-        /IBM Plex Sans/.test(s1.bodyFont) && /IBM Plex Mono/.test(s1.monoFont) && s1.radius === '2px' && s1.bg === 'rgb(234, 228, 213)' && archivoAsked('style') === 1 && s1.chrome !== '#f3f2f2', JSON.stringify(s1));
-  check('    the choice is this device\'s: nothing is written to the database', s1.writes === s0.writes, `${s0.writes} → ${s1.writes} writes`);
-
-  /* All four: Style and Appearance are independent, in either order. */
   await sty.selectOption('#setDarkMode', 'dark');
   await sty.waitForTimeout(300);
   const s2 = await look(sty);
-  check('Classic dark: the theme moved and the style did not, and the ground is the dark one',
-        s2.style === 'classic' && s2.theme === 'dark' && s2.bg === 'rgb(20, 18, 16)' && s2.chrome === '#141210' && s2.stored === 'classic', JSON.stringify(s2));
-  await sty.selectOption('#setStyle', 'modernist');
-  await sty.waitForTimeout(300);
-  const s3 = await look(sty);
-  check('Modernist dark: the style moved and the theme did not, every Modernist value is back, and it is remembered as Modernist',
-        s3.style === 'modernist' && s3.theme === 'dark' && s3.bg === 'rgb(22, 21, 20)' && s3.chrome === '#161514' && s3.stored === 'modernist' &&
-        /^"?Archivo/.test(s3.bodyFont) && s3.radius === '0px', JSON.stringify(s3));
+  check('dark: the theme moved and the style did not, with the Modernist dark ground in the page and in the browser chrome',
+        s2.style === '#161514' && s2.theme === 'dark' && s2.bg === 'rgb(22, 21, 20)' && s2.chrome === '#161514' && s2.stored === null, JSON.stringify(s2));
   await sty.selectOption('#setDarkMode', 'light');
   await sty.waitForTimeout(300);
-  await sty.selectOption('#setStyle', 'classic');
-  await sty.waitForTimeout(300);
-  const s4 = await look(sty);
-  check('Classic light, reached the other way round: Classic light, Classic dark, Modernist dark and Modernist light all work',
-        s4.style === 'classic' && s4.theme === 'light' && s4.bg === 'rgb(234, 228, 213)' && s4.stored === 'classic', JSON.stringify(s4));
+  const s3 = await look(sty);
+  check('    and back to light: the light ground and chrome, still Modernist',
+        s3.style === '#f3f2f2' && s3.theme === 'light' && s3.bg === 'rgb(243, 242, 242)' && s3.chrome === '#f3f2f2', JSON.stringify(s3));
 
-  /* The reload is the proof that the choice outlives the page, and the observer that the first paint is already right: Classic, now a stored choice,
-     must survive it (it used to be the absence of one), and so must Modernist. */
+  /* The reload is the proof the first paint is already right with nothing stored. */
   await sty.reload();
   await sty.waitForTimeout(1200);
-  const s5 = await sty.evaluate(() => ({ atBody: window.__styleAtBody, style: document.documentElement.getAttribute('data-style'), bg: getComputedStyle(document.body).backgroundColor,
+  const s5 = await sty.evaluate(() => ({ atBody: window.__styleAtBody, style: getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim(), bg: getComputedStyle(document.body).backgroundColor,
     stored: localStorage.getItem('kitchen.style') }));
-  check('after a reload a chosen Classic is still Classic before the page body exists, so Modernist never flashes first, and Archivo is not asked for',
-        s5.atBody === 'classic' && s5.style === 'classic' && s5.bg === 'rgb(234, 228, 213)' && s5.stored === 'classic' && archivoAsked('style') === 1, JSON.stringify([s5, archivoAsked('style')]));
-  await sty.click('.navlink[data-view="settings"]');
-  await sty.click('[data-settings-tab-btn="app"]');
-  await sty.selectOption('#setStyle', 'modernist');
-  await sty.waitForTimeout(300);
-  await sty.reload();
-  await sty.waitForTimeout(1200);
-  const s6 = await sty.evaluate(() => ({ atBody: window.__styleAtBody, style: document.documentElement.getAttribute('data-style'), bg: getComputedStyle(document.body).backgroundColor,
-    stored: localStorage.getItem('kitchen.style') }));
-  check('    and a chosen Modernist is Modernist after a reload, before the body exists; Archivo was asked for when it was chosen and again by the reload',
-        s6.atBody === 'modernist' && s6.style === 'modernist' && s6.bg === 'rgb(243, 242, 242)' && s6.stored === 'modernist' && archivoAsked('style') === 3, JSON.stringify([s6, archivoAsked('style')]));
+  check('after a reload it is Modernist before the page body exists, with nothing stored, and still no font asked of another site',
+        s5.atBody === '#f3f2f2' && s5.style === '#f3f2f2' && s5.bg === 'rgb(243, 242, 242)' && s5.stored === null && fontAsked('style') === 0, JSON.stringify([s5, fontAsked('style')]));
   await sty.close();
 
-  /* Storage that will not answer, or holds nothing this app wrote, is the default (Modernist), not an error. */
-  const stb = await browser.newPage({ __defaultStyle: true });
+  /* Storage that will not answer is no error: the page is Modernist and starts. */
+  const stb = await browser.newPage();
   stb.__label = 'style, blocked storage';
   await stb.addInitScript(() => { const bad = () => { throw new Error('blocked'); }; try { Object.defineProperty(window, 'localStorage', { get: bad }); } catch (e) {} });
   await stb.clock.setFixedTime(FIXTURE_NOW);
   await stb.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await stb.waitForTimeout(800);
-  check('with storage blocked the style is Modernist, the default, and the page still starts',
-        (await stb.evaluate(() => document.documentElement.getAttribute('data-style'))) === 'modernist' && (await stb.locator('.rcard').count()) > 0);
+  check('with storage blocked the page is Modernist and still starts',
+        (await stb.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim())) === '#f3f2f2' && (await stb.locator('.rcard').count()) > 0);
   await stb.close();
-  const stg = await browser.newPage({ __defaultStyle: true });
-  stg.__label = 'style, a value that is not a style';
-  await stg.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'sepia'); } catch (e) {} });
-  await stg.clock.setFixedTime(FIXTURE_NOW);
-  await stg.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await stg.waitForTimeout(800);
-  check('a stored value that is neither style is read as the default, Modernist, and the page still starts',
-        (await stg.evaluate(() => document.documentElement.getAttribute('data-style'))) === 'modernist' && (await stg.locator('.rcard').count()) > 0);
-  await stg.close();
 
   /* ---- The app's name on screen (issue #199, 25 Oct 2026) ---- */
-  const nmRun = async look => {
+  {
     const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    p.__label = 'app name, ' + look;
-    await p.addInitScript(l => { try { localStorage.setItem('kitchen.style', l); } catch (e) {} }, look);
+    p.__label = 'app name';
     await p.clock.setFixedTime(FIXTURE_NOW);
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await p.waitForTimeout(1200);
-    const out = await p.evaluate(() => { const vis = e => !!e && e.getClientRects().length > 0; const b = document.querySelector('.brand');
+    const nm = await p.evaluate(() => { const b = document.querySelector('.brand');
       return { title: document.title, login: document.querySelector('#loginForm h1').textContent.trim(), brand: b.innerText.trim(), fits: b.scrollWidth <= b.clientWidth + 1,
-        classicShown: vis(document.querySelector('.brand-classic')), modShown: vis(document.querySelector('.brand-mod')), exportMarker: exportPayload().app }; });
+        exportMarker: exportPayload().app }; });
     await p.close();
-    return out;
-  };
-  for (const look of ['classic', 'modernist']) {
-    const nm = await nmRun(look);
-    check(`${look === 'classic' ? 'Classic' : 'Modernist'}: the app is called Recipe Wrangler on screen: the tab, the sign-in heading and the sidebar (which fits); the backup file\'s format marker is still "Kitchen"`,
-          nm.title === 'Recipe Wrangler' && nm.login === 'Recipe Wrangler' && nm.brand === 'Recipe Wrangler' && nm.fits && (look === 'classic' ? nm.classicShown && !nm.modShown : nm.modShown && !nm.classicShown)
-          && nm.exportMarker === 'Kitchen', JSON.stringify(nm));
+    check('the app is called Recipe Wrangler on screen: the tab, the sign-in heading and the sidebar (which fits); the backup file\'s format marker is still "Kitchen"',
+          nm.title === 'Recipe Wrangler' && nm.login === 'Recipe Wrangler' && nm.brand === 'Recipe Wrangler' && nm.fits && nm.exportMarker === 'Kitchen', JSON.stringify(nm));
   }
 
   /* ---- The Recipes grid in Modernist fits the width (issue #200) ---- */
   const gx = await browser.newPage({ viewport: { width: 1389, height: 900 } });
   gx.__label = 'recipe grid, modernist';
-  await gx.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await gx.clock.setFixedTime(FIXTURE_NOW);
   await gx.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await gx.waitForTimeout(1200);
@@ -8807,7 +8777,7 @@ const check = (name, pass, detail) => {
         && gridW[390].cols === 1 && gridW[700].cols === 2 && gridW[1329].cols === 4 && gridW[1800].cols >= 6 && gridW[1389].cols >= gridW[1100].cols && gridW[1800].cols > gridW[1389].cols, JSON.stringify(gridW));
   check('    each card draws its own 2px rule on all four sides and overlaps its neighbour\'s by 2px, sideways and down, so no line is doubled; nothing scrolls sideways',
         Object.values(gridW).every(g => g.border === '2px 2px 2px 2px solid' && (g.overlapX === null || g.overlapX === -2) && (g.overlapY === null || g.overlapY === -2) && g.scrollX <= 0 && g.pageX <= 0), JSON.stringify(gridW));
-  await gx.evaluate(() => { applyTheme('dark'); rerenderForTheme(); }); await gx.waitForTimeout(300);
+  await gx.evaluate(() => { applyTheme('dark'); }); await gx.waitForTimeout(300);
   const gridDark = await gridAt(1389);
   check('    the rule is one opaque colour, so an overlap is not darker than a single line: light rgb(159, 157, 157) at every width, and in dark rgb(92, 90, 89)',
         Object.values(gridW).every(g => g.colour === 'rgb(159, 157, 157)') && gridDark.colour === 'rgb(92, 90, 89)', JSON.stringify([Object.values(gridW).map(g => g.colour), gridDark.colour]));
@@ -8815,55 +8785,42 @@ const check = (name, pass, detail) => {
 
   /* ---- Modernist, step 2: the sidebar ----
      228px, numbered rows, the brand renamed, the count at the right. It folds to a 56px rail on the Planner and on a viewer
-     in cooking mode (and on any viewer between 861 and 1180px, as Classic does for the width); the rail peeks it, ‹ folds
-     it, and another screen resets it. Widths are read after the 0.22s transition. Classic is checked alongside, unchanged. */
+     in cooking mode (and on any viewer between 861 and 1180px); the rail peeks it, ‹ folds
+     it, and another screen resets it. Widths are read after the 0.22s transition. */
   const navState = pg => pg.evaluate(() => {
     const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     return { w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), rail: vis(document.getElementById('navRailBtn')),
       links: [...document.querySelectorAll('.navlink')].filter(vis).length, hide: vis(document.getElementById('navHideBtn')),
-      peekTab: vis(document.getElementById('sidebarPeekBtn')), focus: document.activeElement && document.activeElement.id };
+      focus: document.activeElement && document.activeElement.id };
   });
   const settle = pg => pg.waitForTimeout(400);
 
-  const nc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  nc.__label = 'sidebar, classic';
-  await nc.clock.setFixedTime(FIXTURE_NOW);
-  await nc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await nc.waitForTimeout(1200);
-  await nc.click('.navlink[data-view="planner"]'); await settle(nc);
-  const c0 = await navState(nc);
-  const cBrand = await nc.evaluate(() => ({ brand: document.querySelector('.brand').innerText.trim(), before: getComputedStyle(document.querySelector('.navlink'), '::before').content }));
-  check('Classic\'s sidebar is as it was on the Planner: 214px, six links, no rail, "Recipe Wrangler" (the name since #199), no numbers',
-        c0.w === 214 && c0.links === 6 && !c0.rail && cBrand.brand === 'Recipe Wrangler' && cBrand.before === 'none', JSON.stringify([c0, cBrand]));
-  await nc.close();
-
   const nv = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   nv.__label = 'sidebar, modernist';
-  await nv.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await nv.clock.setFixedTime(FIXTURE_NOW);
   await nv.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await nv.waitForTimeout(1200);
   const m0 = await navState(nv);
   const mLook = await nv.evaluate(() => {
-    const sb = document.querySelector('.sidebar').getBoundingClientRect(), sl = document.getElementById('navShortlist');
+    const sb = document.querySelector('.sidebar').getBoundingClientRect(), sl = document.getElementById('navPlanner');
     const count = sl.querySelector('.nav-count'), sep = sl.querySelector('.nav-sep');
     return { brand: document.querySelector('.brand').innerText.trim(), before: getComputedStyle(document.querySelector('.navlink'), '::before').content,
-      text: sl.textContent, count: count && count.textContent, sepShown: !!sep && getComputedStyle(sep).display !== 'none',
+      text: sl.textContent, says: sl.getAttribute('aria-label'), shortlistRow: !!document.querySelector('.navlink[data-view="shortlist"]'), count: count && count.textContent, sepShown: !!sep && getComputedStyle(sep).display !== 'none',
       countGap: count ? Math.round(sb.right - count.getBoundingClientRect().right) : null };
   });
-  check('Modernist\'s sidebar on Recipes: 228px, six numbered links, "Recipe Wrangler", ‹ to hide it (on every screen since #200), no rail',
-        m0.w === 228 && m0.links === 6 && !m0.rail && m0.hide && mLook.brand === 'Recipe Wrangler' && /counter\(nav, decimal-leading-zero\)/.test(mLook.before),
+  check('Modernist\'s sidebar on Recipes: 228px, five numbered links, "Recipe Wrangler", ‹ to hide it (on every screen since #200), no rail',
+        m0.w === 228 && m0.links === 5 && !m0.rail && m0.hide && mLook.brand === 'Recipe Wrangler' && /counter\(nav, decimal-leading-zero\)/.test(mLook.before),
         JSON.stringify([m0, mLook.brand, mLook.before]));
-  check('    the shortlist count sits at the right of its row without its " · ", and the row\'s words are unchanged',
-        mLook.text === 'SHORTLIST · 1' && mLook.count === '1' && !mLook.sepShown && mLook.countGap >= 18 && mLook.countGap <= 24, JSON.stringify(mLook));
+  check('    SHORTLIST has no row of its own: its count sits at the right of PLANNER\'s without its " · ", and says what it counts',
+        mLook.text === 'PLANNER · 1' && mLook.says === 'PLANNER, 1 idea on the shortlist' && !mLook.shortlistRow && mLook.count === '1' && !mLook.sepShown && mLook.countGap >= 24 && mLook.countGap <= 28, JSON.stringify(mLook));
 
   await nv.click('.navlink[data-view="planner"]'); await settle(nv);
   const m1 = await navState(nv);
-  check('on the Planner it folds to the 56px rail, and only the rail shows', m1.w === 56 && m1.rail && m1.links === 0 && !m1.peekTab, JSON.stringify(m1));
+  check('on the Planner it folds to the 56px rail, and only the rail shows', m1.w === 56 && m1.rail && m1.links === 0, JSON.stringify(m1));
   await nv.click('#navRailBtn'); await settle(nv);
   const m2 = await navState(nv);
   check('    tapping the rail peeks the whole sidebar, with ‹ in place of the square, and focus on ‹',
-        m2.w === 228 && !m2.rail && m2.links === 6 && m2.hide && m2.focus === 'navHideBtn', JSON.stringify(m2));
+        m2.w === 228 && !m2.rail && m2.links === 5 && m2.hide && m2.focus === 'navHideBtn', JSON.stringify(m2));
   const hit = await nv.evaluate(() => {
     const b = document.getElementById('navHideBtn'), r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const on = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && e.closest('#navHideBtn') === b; };
@@ -8893,42 +8850,40 @@ const check = (name, pass, detail) => {
   await nv.click('#view-viewer .toggle-track'); await settle(nv);
   const v2 = await navState(nv);
   check('on a recipe the sidebar stays open, folds when cooking mode goes on and opens when it goes off',
-        v0.w === 228 && v1.w === 56 && v1.rail && !v1.peekTab && v2.w === 228, JSON.stringify([v0, v1, v2]));
+        v0.w === 228 && v1.w === 56 && v1.rail && v2.w === 228, JSON.stringify([v0, v1, v2]));
   await nv.setViewportSize({ width: 1100, height: 800 }); await settle(nv);
   const v3 = await navState(nv);
-  check('    between 861 and 1180px a recipe has the rail, where Classic folds the sidebar for the width, and no ☰ tab',
-        v3.w === 56 && v3.rail && !v3.peekTab, JSON.stringify(v3));
+  check('    between 861 and 1180px a recipe has the rail, and no ☰ tab',
+        v3.w === 56 && v3.rail, JSON.stringify(v3));
   await nv.setViewportSize({ width: 412, height: 915 }); await settle(nv);
   const v4 = await nv.evaluate(() => ({ w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), vw: window.innerWidth,
     rail: getComputedStyle(document.getElementById('navRailBtn')).display }));
-  check('    on a phone it is Classic\'s bar across the top, with no rail', v4.w === v4.vw && v4.rail === 'none', JSON.stringify(v4));
+  check('    on a phone it is the bar across the top, with no rail', v4.w === v4.vw && v4.rail === 'none', JSON.stringify(v4));
   await nv.close();
 
   /* ---- The menu on every screen, remembered (issue #200, 26 Oct 2026) ----
      ‹ hides the sidebar on every screen and › brings it back on every screen, as the device's own choice (html[data-sb], kitchen.sidebar); Settings → APP →
      MENU gives back AUTOMATIC, which is the folding checked above. From 861px up. */
   /* No init script touches localStorage here: a page that has one and then reloads loses what the page wrote about one time in ten (found 26 Oct 2026 by setting a key with
-     plain setItem, no app code, 9 lost in 40; a read-then-write init script too), and "it is still hidden after a reload" is exactly the check that cannot afford that.
-     Modernist is the default, so it needs no style written; Classic is chosen once the page is up. */
-  const menuPage = async (look, w, label) => {
-    const p = await browser.newPage({ viewport: { width: w, height: 800 }, __defaultStyle: true });
+     plain setItem, no app code, 9 lost in 40; a read-then-write init script too), and "it is still hidden after a reload" is exactly the check that cannot afford that. */
+  const menuPage = async (w, label) => {
+    const p = await browser.newPage({ viewport: { width: w, height: 800 } });
     p.__label = label;
     await p.addInitScript(() => { window.__sbAtBody = null; new MutationObserver((m, o) => { if (document.body) { window.__sbAtBody = document.documentElement.getAttribute('data-sb'); o.disconnect(); } }).observe(document, { childList: true, subtree: true }); });
     await p.clock.setFixedTime(FIXTURE_NOW);
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await p.waitForTimeout(1200);
-    if (look === 'classic') { await p.evaluate(() => applyStyle('classic')); await p.waitForTimeout(300); }
     return p;
   };
   const sbSnap = pg => pg.evaluate(() => { const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     return { w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), rail: vis(document.getElementById('navRailBtn')), hide: vis(document.getElementById('navHideBtn')),
-      classicHide: vis(document.getElementById('sbHideClassic')), tab: vis(document.getElementById('sidebarPeekBtn')), links: [...document.querySelectorAll('.navlink')].filter(vis).length,
+      links: [...document.querySelectorAll('.navlink')].filter(vis).length,
       sb: document.documentElement.getAttribute('data-sb'), stored: (() => { try { return localStorage.getItem('kitchen.sidebar'); } catch (e) { return 'BLOCKED'; } })(),
       select: document.getElementById('setMenu') ? document.getElementById('setMenu').value : null, focus: document.activeElement && document.activeElement.id,
       scrollX: document.documentElement.scrollWidth - innerWidth }; });
   const goView = async (pg, v) => { await pg.evaluate(v => showView(v), v); await settle(pg); };
 
-  const sm = await menuPage('modernist', 1389, 'menu, modernist');
+  const sm = await menuPage(1389, 'menu, modernist');
   const sm0 = await sbSnap(sm);
   await sm.click('#navHideBtn'); await settle(sm);
   const sm1 = await sbSnap(sm);
@@ -8945,7 +8900,7 @@ const check = (name, pass, detail) => {
   await sm.click('#navRailBtn'); await settle(sm);
   const sm3 = await sbSnap(sm);
   check('    › brings it back for good: the full sidebar, "open" in storage, and focus on ‹',
-        sm3.w === 228 && sm3.links === 6 && sm3.sb === 'open' && sm3.stored === 'open' && sm3.focus === 'navHideBtn', JSON.stringify(sm3));
+        sm3.w === 228 && sm3.links === 5 && sm3.sb === 'open' && sm3.stored === 'open' && sm3.focus === 'navHideBtn', JSON.stringify(sm3));
   const smOpen = {};
   for (const v of ['planner', 'shopping']) { await goView(sm, v); smOpen[v] = await sbSnap(sm); }
   await sm.setViewportSize({ width: 900, height: 800 }); await settle(sm);
@@ -8954,11 +8909,11 @@ const check = (name, pass, detail) => {
   smOpen.cooking = await sbSnap(sm);
   await sm.evaluate(() => { document.querySelector('.app').classList.remove('keep-awake', 'viewer-open'); });
   check('    and kept open it stays open where the automatic menu folds: on the Planner, at 900px wide and in cooking mode',
-        Object.values(smOpen).every(x => x.w === 228 && x.links === 6 && !x.rail), JSON.stringify(smOpen));
+        Object.values(smOpen).every(x => x.w === 228 && x.links === 5 && !x.rail), JSON.stringify(smOpen));
   await sm.setViewportSize({ width: 700, height: 800 }); await settle(sm);
   const smPhone = await sm.evaluate(() => ({ w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), vw: innerWidth, rail: getComputedStyle(document.getElementById('navRailBtn')).display,
     links: [...document.querySelectorAll('.navlink')].filter(e => e.getClientRects().length).length, sb: document.documentElement.getAttribute('data-sb') }));
-  check('    below 861px the choice does not apply: it is the bar across the top, with its links, whatever was chosen', smPhone.w === smPhone.vw && smPhone.rail === 'none' && smPhone.links === 6 && smPhone.sb === 'open', JSON.stringify(smPhone));
+  check('    below 861px the choice does not apply: it is the bar across the top, with its links, whatever was chosen', smPhone.w === smPhone.vw && smPhone.rail === 'none' && smPhone.links === 5 && smPhone.sb === 'open', JSON.stringify(smPhone));
   await sm.setViewportSize({ width: 1389, height: 800 }); await settle(sm);
   await goView(sm, 'settings'); await sm.click('[data-settings-tab-btn="app"]');
   const sm4 = await sbSnap(sm);
@@ -8975,9 +8930,9 @@ const check = (name, pass, detail) => {
   const sm8 = await sm.evaluate(() => ({ w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), vw: innerWidth, rail: getComputedStyle(document.getElementById('navRailBtn')).display,
     links: [...document.querySelectorAll('.navlink')].filter(e => e.getClientRects().length).length, sb: document.documentElement.getAttribute('data-sb') }));
   check('    and hidden does not take the phone\'s bar across the top away: below 861px it still has its links, so there is always a way to another screen',
-        sm8.sb === 'hidden' && sm8.w === sm8.vw && sm8.rail === 'none' && sm8.links === 6, JSON.stringify(sm8));
+        sm8.sb === 'hidden' && sm8.w === sm8.vw && sm8.rail === 'none' && sm8.links === 5, JSON.stringify(sm8));
   await sm.close();
-  const sp = await menuPage('modernist', 1389, 'menu, modernist peek');
+  const sp = await menuPage(1389, 'menu, modernist peek');
   await goView(sp, 'planner');
   await sp.click('#navRailBtn'); await settle(sp);
   const sp1 = await sbSnap(sp);
@@ -8985,43 +8940,7 @@ const check = (name, pass, detail) => {
         sp1.w === 228 && sp1.sb === null && sp1.stored === null && sp1.focus === 'navHideBtn', JSON.stringify(sp1));
   await sp.close();
 
-  const sc = await menuPage('classic', 1280, 'menu, classic');
-  const sc0 = await sbSnap(sc);
-  const scBrand = await sc.evaluate(() => { const b = document.querySelector('.brand'), n = document.querySelector('.brand-classic'), h = document.getElementById('sbHideClassic'), r = h.getBoundingClientRect();
-    const on = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && e.closest('#sbHideClassic') === h; };
-    return { fits: b.scrollWidth <= b.clientWidth + 1, size: [Math.round(r.width), Math.round(r.height)],
-      tap: [on(r.left + 4, r.top + r.height / 2), on(r.right - 4, r.top + r.height / 2), on(r.left + r.width / 2, r.top + 4), on(r.left + r.width / 2, r.bottom - 4)],
-      drawn: Math.round(parseFloat(getComputedStyle(h, '::after').width) + 2 * parseFloat(getComputedStyle(h, '::after').borderLeftWidth)) }; });
-  /* The name is on one line where the font is narrow (IBM Plex, which the tablet loads) and wraps onto two where it is wider (CI's fallback font is: the first run of #219 failed on
-     this with the name pushing ‹ out of the menu); either way ‹ is inside the menu, whole, and answers a tap. Letter-spacing makes any font wide, so this does not depend on which one. */
-  const scWide = await sc.evaluate(async () => { const st = document.createElement('style'); st.id = 'wideBrand'; st.textContent = '.brand-classic{ letter-spacing:4px !important; }'; document.head.appendChild(st);
-    await new Promise(r => setTimeout(r, 200));
-    const b = document.querySelector('.brand'), n = document.querySelector('.brand-classic'), h = document.getElementById('sbHideClassic'), sb = document.querySelector('.sidebar').getBoundingClientRect(), r = h.getBoundingClientRect();
-    const on = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && e.closest('#sbHideClassic') === h; };
-    const out = { lines: Math.round(n.getBoundingClientRect().height / 23), fits: b.scrollWidth <= b.clientWidth + 1, inside: r.left >= sb.left && r.right <= sb.right + 0.5,
-      tap: [on(r.left + 4, r.top + r.height / 2), on(r.right - 4, r.top + r.height / 2), on(r.left + r.width / 2, r.top + 4), on(r.left + r.width / 2, r.bottom - 4)] };
-    st.remove(); return out; });
-  check('Classic: ‹ is in the brand row on every screen, "Recipe Wrangler" fits beside it (one line, or two where the font is wider, and never pushing ‹ out of the menu), and the button is 44px square with a 24px square drawn in it',
-        sc0.classicHide && !sc0.tab && sc0.w === 214 && scBrand.fits && scWide.lines >= 2 && scWide.fits && scWide.inside && scWide.tap.every(Boolean) && scBrand.size.join() === '44,44' && scBrand.tap.every(Boolean) && scBrand.drawn === 24, JSON.stringify([sc0, scBrand, scWide]));
-  await sc.click('#sbHideClassic'); await settle(sc);
-  const sc1 = await sbSnap(sc);
-  const scAll = {};
-  for (const v of ['planner', 'shopping', 'history', 'settings', 'recipes']) { await goView(sc, v); scAll[v] = await sbSnap(sc); }
-  check('Classic: ‹ hides the menu on every screen and the device remembers it: no sidebar, the ☰ tab to bring it back, "hidden" in the page and in storage, and focus on the tab',
-        sc1.w === 0 && sc1.tab && sc1.sb === 'hidden' && sc1.stored === 'hidden' && sc1.focus === 'sidebarPeekBtn' && Object.values(scAll).every(x => x.w === 0 && x.tab && x.scrollX <= 0), JSON.stringify([sc1, scAll]));
-  await sc.click('#sidebarPeekBtn'); await settle(sc);
-  const sc2 = await sbSnap(sc);
-  check('    ☰ brings it back for good: 214px, no tab, "open" in storage, and focus on ‹', sc2.w === 214 && !sc2.tab && sc2.sb === 'open' && sc2.stored === 'open' && sc2.focus === 'sbHideClassic', JSON.stringify(sc2));
-  await sc.setViewportSize({ width: 1000, height: 800 }); await settle(sc);
-  await sc.evaluate(() => { document.querySelector('.app').classList.add('viewer-open'); }); await settle(sc);
-  const sc3 = await sbSnap(sc);
-  await sc.evaluate(() => setSidebarPref('auto')); await settle(sc);
-  const sc4 = await sbSnap(sc);
-  check('    kept open it is not folded on a recipe at 1000px, where the automatic Classic menu is (no sidebar, a ☰ tab); AUTOMATIC folds it again',
-        sc3.w === 214 && !sc3.tab && sc4.w === 0 && sc4.tab, JSON.stringify([sc3, sc4]));
-  await sc.close();
-
-  const sb2 = await browser.newPage({ viewport: { width: 1389, height: 800 }, __defaultStyle: true });
+  const sb2 = await browser.newPage({ viewport: { width: 1389, height: 800 } });
   sb2.__label = 'menu, blocked storage';
   await sb2.addInitScript(() => { const bad = () => { throw new Error('blocked'); }; try { Object.defineProperty(window, 'localStorage', { get: bad }); } catch (e) {} });
   await sb2.clock.setFixedTime(FIXTURE_NOW);
@@ -9035,46 +8954,29 @@ const check = (name, pass, detail) => {
 
   /* ---- Modernist, step 3: Recipes ----
      The title and its count beside the search; SOURCE beside SORT on the KEYWORD row; three cards to a row sharing 2px rules;
-     the card's ✓ takes a recipe off the shortlist (Modernist only). Classic is checked alongside, as it was. */
+     the card's ✓ takes a recipe off the shortlist. */
   const recipesLook = pg => pg.evaluate(() => {
     const vis = el => !!el && el.getClientRects().length > 0;
     const r = el => el.getBoundingClientRect(), h1 = document.querySelector('.recipes-titleblock h1'), sb = document.querySelector('#view-recipes .searchbar');
-    const src = document.getElementById('sourceFilterSelect'), row = src && src.closest('.filter-row');
     const cards = [...document.querySelectorAll('#recipeGrid .rcard')].slice(0, 3).map(c => { const b = r(c), s = getComputedStyle(c);
       return { top: Math.round(b.top), left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width), bt: s.borderTopWidth, bl: s.borderLeftWidth, br: s.borderRightWidth, bb: s.borderBottomWidth }; });
     const grid = document.getElementById('recipeGrid'), gridRight = Math.round(r(grid).right - parseFloat(getComputedStyle(grid).paddingRight));
     return { title: vis(h1) ? h1.textContent : null, count: vis(document.getElementById('recipesCountMod')) ? document.getElementById('recipesCountMod').textContent : null,
       inBar: vis(document.getElementById('resultCount')) ? document.getElementById('resultCount').textContent : null,
       beside: vis(h1) ? (r(sb).left > r(h1).right && r(sb).top < r(h1).bottom && r(sb).bottom > r(h1).top) : null, barH: Math.round(r(sb).height),
-      sources: document.querySelectorAll('#sourceFilterSelect').length, sourceRow: row ? row.querySelector('.filter-row-label').textContent : null,
+      sources: document.querySelectorAll('#sourceFilterSelect').length,
       filters: vis(document.getElementById('filtersBtn')) ? document.getElementById('filtersBtn').firstChild.textContent : null,
       cards, gridRight, photoH: Math.round(r(document.querySelector('#recipeGrid .rcard-photo')).height) };
   });
-  const rcc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  rcc.__label = 'recipes, classic';
-  await rcc.clock.setFixedTime(FIXTURE_NOW);
-  await rcc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await rcc.waitForTimeout(1200);
-  const k0 = await recipesLook(rcc);
-  check('Classic\'s Recipes is as it was: no title, "3 OF 3" in the search bar, SOURCE on a row of its own',
-        k0.title === null && k0.count === null && k0.inBar === '3 OF 3' && k0.sources === 1 && k0.sourceRow === 'SOURCE', JSON.stringify(k0));
-  const cId = await rcc.evaluate(() => document.querySelector('#recipeGrid .rcard').dataset.id);
-  await rcc.click(`#recipeGrid [data-shortlist="${cId}"]`); await rcc.waitForTimeout(200);
-  await rcc.click(`#recipeGrid [data-shortlist="${cId}"]`); await rcc.waitForTimeout(200);
-  const k1 = await rcc.evaluate(id => ({ on: loadShortlist().some(i => i.recipeId === id), label: document.querySelector(`[data-shortlist="${id}"]`).getAttribute('aria-label') }), cId);
-  check('    and in Classic the card\'s ✓ only says it is on the shortlist: a second tap leaves it there', k1.on && k1.label === 'On shortlist', JSON.stringify(k1));
-  await rcc.close();
-
   const rc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   rc.__label = 'recipes, modernist';
-  await rc.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await rc.clock.setFixedTime(FIXTURE_NOW);
   await rc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await rc.waitForTimeout(1200);
   const r0 = await recipesLook(rc);
   check('Modernist\'s Recipes: "Recipes" and "3 RECIPES" beside a 48px search bar, and no count inside the bar',
         r0.title === 'Recipes' && r0.count === '3 RECIPES' && r0.inBar === null && r0.beside === true && r0.barH === 48, JSON.stringify(r0));
-  check('    SOURCE is not in the header (20 Oct 2026: its select is in the filter sheet, which is closed), and FILTERS is', r0.sources === 0 && r0.sourceRow === null && r0.filters === 'FILTERS', JSON.stringify(r0));
+  check('    SOURCE is not in the header (20 Oct 2026: its select is in the filter sheet, which is closed), and FILTERS is', r0.sources === 0 && r0.filters === 'FILTERS', JSON.stringify(r0));
   const [ca, cb, cc] = r0.cards;
   check('    three cards in a row (the grid has four columns at this width and a library of three), equal widths, each with its own 2px rule on every side and overlapping the next card\'s by 2px (#200)',
         ca.top === cb.top && cb.top === cc.top && ca.left < cb.left && cb.left < cc.left && Math.abs(ca.w - cb.w) <= 1 && Math.abs(cb.w - cc.w) <= 1 && cc.right - r0.gridRight <= 2 &&
@@ -9112,13 +9014,6 @@ const check = (name, pass, detail) => {
         fav.onColour === 'rgb(236, 48, 19)' && fav.offColour === 'rgb(32, 30, 29)' && fav.textSize === '0px' && fav.onMask && fav.offMask && fav.img === 'none', JSON.stringify(fav));
   check('    the corner buttons are drawn 36px and answer a tap 4px around them (44px)', fav.size === '36x36' && fav.hits.every(Boolean), JSON.stringify(fav));
 
-  /* Switching style redraws the screen: SOURCE goes back to a row of its own without a reload. */
-  await rc.evaluate(() => applyStyle('classic')); await rc.waitForTimeout(200);
-  const r1 = await recipesLook(rc);
-  await rc.evaluate(() => applyStyle('modernist')); await rc.waitForTimeout(200);
-  const r2 = await recipesLook(rc);
-  check('switching style redraws Recipes at once: Classic has SOURCE on a row of its own and no FILTERS button, Modernist the button and no row',
-        r1.sourceRow === 'SOURCE' && r1.sources === 1 && r1.filters === null && r2.sourceRow === null && r2.sources === 0 && r2.filters === 'FILTERS', JSON.stringify([r1, r2].map(r => [r.sourceRow, r.sources, r.filters])));
   await rc.close();
 
   /* ---- Modernist, step 3 again: a library big enough to scroll (19 Oct 2026) ----
@@ -9126,11 +9021,10 @@ const check = (name, pass, detail) => {
      went unseen until the household opened the app on the tablet: above 860px the grid is a scroller of a fixed height, and
      rows that were `auto` were shared out between that height. So this adds 30 recipes (a title of one line, then of two) and
      measures the cards at the sizes the household uses: the tablet held sideways, two other tablets sideways, one upright and
-     a phone, where the page scrolls and the grid never had the fault. Classic is measured as the control: its rows are fixed. */
+     a phone, where the page scrolls and the grid never had the fault. */
   const manyLook = async (look, vp) => {
     const pg = await browser.newPage({ viewport: vp });
     pg.__label = 'recipes, many, ' + look;
-    await pg.addInitScript(l => { try { localStorage.setItem('kitchen.style', l); } catch (e) {} }, look);
     await pg.clock.setFixedTime(FIXTURE_NOW);
     await pg.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await pg.waitForTimeout(1200);
@@ -9163,11 +9057,6 @@ const check = (name, pass, detail) => {
   check('    upright and on a phone the page scrolls instead, and the cards are as full',
         upright.every(m => m.n === 33 && m.min >= 250 && m.clipped === 0 && !m.gridScrolls), JSON.stringify(upright));
   await rbm.close();
-  const rbc = await manyLook('classic', { width: 1280, height: 800 });
-  const kc = await manyMeasure(rbc);
-  check('    Classic, the control: the same library at 1280x800 is 252px rows in a grid that scrolls',
-        kc.n === 33 && kc.min === 252 && kc.max === 252 && kc.gridScrolls, JSON.stringify(kc));
-  await rbc.close();
 
   { // in a block of its own: this file's one scope has more names than it can spare
   /* ---- Modernist, the Recipes filter sheet (20 Oct 2026, docs/PLAN-MODERNIST.md, "The filter sheet") ----
@@ -9179,7 +9068,6 @@ const check = (name, pass, detail) => {
     opts = opts || {};
     const pg = await browser.newPage(Object.assign({ viewport: vp }, opts.touch ? { hasTouch: true, isMobile: true } : {}));
     pg.__label = 'filter sheet, ' + look;
-    await pg.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     if (opts.reduced) await pg.emulateMedia({ reducedMotion: 'reduce' });
     await pg.clock.setFixedTime(FIXTURE_NOW);
     await pg.goto('file://' + path.join(__dirname, 'app-under-test.html'));
@@ -9283,16 +9171,12 @@ const check = (name, pass, detail) => {
   check('    Esc with the sheet up only closes it: choosing a recipe for a day carries on', esc.picking === '2026-10-20' && !esc.shown, JSON.stringify(esc));
   if (esc.shown) await fm.evaluate(() => closeFilterSheet({ now: true }));
   await fm.evaluate(() => { state.pickingForDate = null; renderHome(); });
-  /* Leaving the screen, or the style, closes it. */
+  /* Leaving the screen closes it. */
   await fm.click('#filtersBtn'); await fm.waitForTimeout(300);
   await fm.evaluate(() => showView('planner')); await fm.waitForTimeout(100);
   const gone1 = await fsState(fm);
   await fm.evaluate(() => { closeFilterSheet({ now: true, noFocus: true }); showView('recipes'); });
-  await fm.click('#filtersBtn'); await fm.waitForTimeout(300);
-  await fm.evaluate(() => applyStyle('classic')); await fm.waitForTimeout(100);
-  const gone2 = await fsState(fm);
-  await fm.evaluate(() => closeFilterSheet({ now: true, noFocus: true }));
-  check('    going to another screen, or switching style, closes it at once and leaves the app usable', !gone1.sheetShown && !gone1.inert && !gone2.sheetShown && !gone2.inert, JSON.stringify([gone1, gone2]));
+  check('    going to another screen closes it at once and leaves the app usable', !gone1.sheetShown && !gone1.inert, JSON.stringify(gone1));
   await fm.close();
 
   /* The chips: removing, clearing, a saved view, and the row that never wraps. */
@@ -9377,7 +9261,7 @@ const check = (name, pass, detail) => {
     renderHome();
   };
   const zqCards = pg => pg.evaluate(() => [...document.querySelectorAll('#recipeGrid .rcard')].map(c => c.textContent).filter(t => /Zq (tagged|mention|both)/.test(t)).map(t => t.match(/Zq (tagged|mention|both)/)[1]).sort().join());
-  const zq_kz = await fsPage({ width: 1389, height: 731 }, 'classic');
+  const zq_kz = await fsPage({ width: 1389, height: 731 }, 'modernist');
   await zq_kz.evaluate(zq_kwSeed); await zq_kz.waitForTimeout(200);
   const zq_k0 = await zq_kz.evaluate(() => {
     const ids = q => filterRecipes(loadRecipes(), q).map(r => r.id).filter(i => /^(tagged|mention|both)$/.test(i)).sort().join();
@@ -9398,28 +9282,6 @@ const check = (name, pass, detail) => {
   check('    choosing a recipe for a day filters the same way: the keyword chip shows the two tagged, the kept word all three',
         zq_kpBanner && zq_kp1 === 'both,tagged' && zq_kp2 === 'both,mention,tagged', JSON.stringify([zq_kpBanner, zq_kp1, zq_kp2]));
   await zq_kz.evaluate(() => { state.pickingForDate = null; state.words = []; renderHome(); });
-  await zq_kz.fill('#searchInput', 'zqnut'); await zq_kz.waitForTimeout(150);
-  const zq_ks1 = await zqCards(zq_kz);
-  await zq_kz.press('#searchInput', 'Enter'); await zq_kz.waitForTimeout(200);
-  const zq_ks2 = await zq_kz.evaluate(() => ({ text: state.text, kw: state.keywords.join(), words: state.words.join(), input: document.getElementById('searchInput').value,
-    chip: [...document.querySelectorAll('#filterRows .chip[data-word]')].map(c => c.textContent.trim()).join(), keyChips: document.querySelectorAll('#filterRows .chip[data-kw]').length }));
-  const zq_ks3 = await zqCards(zq_kz);
-  check('Typing in the search box finds the recipe that only mentions the word; Enter keeps it as a quoted chip, not a keyword chip, and the three are still found',
-        zq_ks1 === 'both,mention,tagged' && zq_ks2.text === '' && zq_ks2.kw === '' && zq_ks2.words === 'zqnut' && zq_ks2.input === '' && zq_ks2.chip === '“ZQNUT”×' && zq_ks2.keyChips === 0 && zq_ks3 === 'both,mention,tagged', JSON.stringify([zq_ks1, zq_ks2, zq_ks3]));
-  await zq_kz.click('#filterRows .chip[data-word]'); await zq_kz.waitForTimeout(200);
-  const zq_ks4 = await zq_kz.evaluate(() => ({ words: state.words.length, chips: document.querySelectorAll('#filterRows .chip[data-word]').length }));
-  check('    tapping the quoted chip takes it off', zq_ks4.words === 0 && zq_ks4.chips === 0, JSON.stringify(zq_ks4));
-  await zq_kz.click('#addKwBtn'); await zq_kz.waitForTimeout(150);
-  await zq_kz.fill('#kwInput', 'zqnut'); await zq_kz.press('#kwInput', 'Enter'); await zq_kz.waitForTimeout(200);
-  const zq_ka1 = await zq_kz.evaluate(() => ({ kw: state.keywords.join(), words: state.words.join() })), zq_ka1c = await zqCards(zq_kz);
-  await zq_kz.click('#addKwBtn'); await zq_kz.waitForTimeout(150);
-  await zq_kz.fill('#kwInput', 'zqnotakeyword'); await zq_kz.press('#kwInput', 'Enter'); await zq_kz.waitForTimeout(200);
-  const zq_ka2 = await zq_kz.evaluate(() => ({ kw: state.keywords.join(), words: state.words.join() }));
-  check('+ ADD in the KEYWORD row turns a word the library has as a keyword into that keyword\'s chip, in the library\'s spelling, and any other word into a quoted one',
-        zq_ka1.kw === 'Zqnut' && zq_ka1.words === '' && zq_ka1c === 'both,tagged' && zq_ka2.kw === 'Zqnut' && zq_ka2.words === 'zqnotakeyword', JSON.stringify([zq_ka1, zq_ka1c, zq_ka2]));
-  await zq_kz.click('#clearAllBtn'); await zq_kz.waitForTimeout(200);
-  const zq_kc1 = await zq_kz.evaluate(() => ({ kw: state.keywords.length, words: state.words.length }));
-  check('    CLEAR ALL FILTERS takes both kinds of chip off', zq_kc1.kw === 0 && zq_kc1.words === 0, JSON.stringify(zq_kc1));
   await zq_kz.close();
   const zq_km = await fsPage({ width: 1389, height: 731 }, 'modernist');
   await zq_km.evaluate(zq_kwSeed); await zq_km.waitForTimeout(200);
@@ -9442,7 +9304,7 @@ const check = (name, pass, detail) => {
         !fine && t1.open && t1.focus === 'panel', JSON.stringify([fine, t1]));
   await ft.close();
 
-  /* Reduced motion, dark, and Classic left alone. */
+  /* Reduced motion, and dark. */
   const fr = await fsPage({ width: 1389, height: 731 }, 'modernist', { reduced: true });
   await fr.click('#filtersBtn'); await fr.waitForTimeout(60);
   const rm = await fr.evaluate(() => ({ panel: getComputedStyle(document.querySelector('.filter-sheet-panel')).transitionDuration, back: getComputedStyle(document.getElementById('filterSheetBackdrop')).transitionDuration }));
@@ -9458,14 +9320,6 @@ const check = (name, pass, detail) => {
   check('    in dark the sheet is the dark page colour with a light edge, over the darker scrim, and its red button carries the dark theme\'s own text colour',
         dk.panel === 'rgb(22, 21, 20)' && dk.ink === 'rgb(241, 238, 236)' && dk.scrim === 'rgba(0, 0, 0, 0.6)' && dk.showBg === 'rgb(255, 86, 60)' && dk.showFg === 'rgb(22, 21, 20)', JSON.stringify(dk));
   await fd.close();
-  const fk = await fsPage({ width: 1280, height: 800 }, 'classic');
-  const kc = await fk.evaluate(() => { const vis = e => !!e && e.getClientRects().length > 0; return { btn: vis(document.getElementById('filtersBtn')), chips: vis(document.getElementById('activeChips')), rows: document.querySelectorAll('#filterRows .filter-row').length,
-    sheet: vis(document.getElementById('filterSheet')), ghosts: document.querySelectorAll('#filterRows .chip.ghost[data-suggest-kw]').length, source: !!document.querySelector('#filterRows #sourceFilterSelect') }; });
-  await fk.evaluate(() => openFilterSheet());
-  const kc2 = await fk.evaluate(() => document.getElementById('filterSheet').hidden);
-  check('Classic is as it was: no FILTERS button, no chip row, its three rows of COURSE, SOURCE and KEYWORD in the header, and the sheet cannot be opened',
-        !kc.btn && !kc.chips && kc.rows === 3 && !kc.sheet && kc.ghosts >= 1 && kc.source && kc2, JSON.stringify([kc, kc2]));
-  await fk.close();
   }
 
   {
@@ -9476,7 +9330,6 @@ const check = (name, pass, detail) => {
   const tbPage = async (vp, look) => {
     const pg = await browser.newPage({ viewport: vp, hasTouch: true });
     pg.__label = 'tablet review, ' + look;
-    await pg.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     await pg.clock.setFixedTime(FIXTURE_NOW);
     await pg.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await pg.waitForTimeout(1200);
@@ -9496,38 +9349,48 @@ const check = (name, pass, detail) => {
   const tm = await tbPage({ width: 1389, height: 868 }, 'modernist');
 
   /* F1: the pinned header. The source chip, the SERVE WITH line and the meta line share a row, so the header and COOK FOR bar take
-     about a quarter of the screen, not a third. Measured by what is pinned (down to the foot of the COOK FOR bar). */
-  const pinned = (pg, id) => pg.evaluate(id => { openRecipe(id, 'recipes'); const head = document.querySelector('#view-viewer .viewer-head'), kids = sel => document.querySelector(sel);
+     about a quarter of the screen, not a third. Measured by what is pinned (down to the foot of the COOK FOR bar). Since Stage 6 (Dec 2026)
+     the head is pinned in cooking mode only, with the title at 28px there and 56px elsewhere, so it is measured in cooking mode. */
+  const pinned = (pg, id, cook) => pg.evaluate(async ([id, cook]) => { openRecipe(id, 'recipes');
+    const sw = document.querySelector('#view-viewer .keep-awake-toggle'); if (cook && sw && !sw.checked) { sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); }
+    for (let i = 0; i < 20 && !document.querySelector('.app').classList.contains('keep-awake'); i++) await new Promise(r => setTimeout(r, 50));
+    const head = document.querySelector('#view-viewer .viewer-head'), kids = sel => document.querySelector(sel);
     const top = sel => { const e = kids(sel); return e && !e.hidden && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : null; };
-    return { pinned: Math.round(document.querySelector('#view-viewer .viewer-scale-row').getBoundingClientRect().bottom), vh: innerHeight, head: Math.round(head.getBoundingClientRect().height),
-      meta: top('#viewerMeta'), chip: top('#viewerProvenance'), serve: top('#viewerServeWith') }; }, id);
-  const p0 = await pinned(tm, 'tb-plain'), p1 = await pinned(tm, 'tb-with');
-  check('F1: with the sidebar showing, the pinned header and COOK FOR bar are under 30% of the screen, with or without a SERVE WITH line',
-        p0.pinned / p0.vh < 0.30 && p1.pinned / p1.vh < 0.30 && p1.serve !== null, JSON.stringify([p0, p1]));
+    /* What is pinned: the head down to the foot of the COOK FOR row, or the head itself where cooking mode hides that row. */
+    const scale = document.querySelector('#view-viewer .viewer-scale-row');
+    return { pinned: Math.round((scale.getClientRects().length ? scale : head).getBoundingClientRect().bottom), vh: innerHeight, head: Math.round(head.getBoundingClientRect().height),
+      meta: top('#viewerMeta'), chip: top('#viewerProvenance'), serve: top('#viewerServeWith'), cooking: document.querySelector('.app').classList.contains('keep-awake'),
+      stuck: getComputedStyle(head).position }; }, [id, cook]);
+  const pinnedOff = pg => pg.evaluate(() => { const sw = document.querySelector('#view-viewer .keep-awake-toggle'); if (sw && sw.checked) { sw.checked = false; sw.dispatchEvent(new Event('change', { bubbles: true })); } });
+  const p0 = await pinned(tm, 'tb-plain', true), p1 = await pinned(tm, 'tb-with', true);
+  await pinnedOff(tm);
+  const n0 = await pinned(tm, 'tb-plain'), n1 = await pinned(tm, 'tb-with');
+  check('F1: in cooking mode, with the sidebar showing, the pinned header and COOK FOR bar are under 30% of the screen, with or without a SERVE WITH line',
+        p0.cooking && p0.stuck === 'sticky' && p0.pinned / p0.vh < 0.30 && p1.pinned / p1.vh < 0.30 && p1.serve !== null, JSON.stringify([p0, p1]));
   check('    the source chip sits on the same row as the meta line, and the SERVE WITH line does not need a row to itself',
-        Math.abs(p0.chip - p0.meta) < 30 && p1.head < 200, JSON.stringify([p0, p1]));
+        Math.abs(n0.chip - n0.meta) < 30 && Math.abs(n1.serve - n1.meta) < 30 && p1.head < 240, JSON.stringify([n0, n1, p1.head]));
   await tm.setViewportSize({ width: 820, height: 1000 }); await tm.waitForTimeout(250);
   const pNarrow = await pinned(tm, 'tb-with');
+  await pinnedOff(tm);
   check('    below 861px (the phone layout) the header is as it was: the chip and the SERVE WITH line keep rows of their own',
         pNarrow.chip > pNarrow.meta + 10 && pNarrow.serve > pNarrow.chip + 10, JSON.stringify(pNarrow));
-  /* A button is drawn 34px and its ::before reaches 6px past it to make the 44px tap, so two rows of them must be 10px apart or the upper
-     row loses the overlap (an 8px gap left FAVOURITE answering 42px, and no bounding box shows it). Points 21px above and below the middle
-     of each header button must land on that button. Held upright (868px wide) the buttons wrap onto three rows, which is the worst case. */
+  /* Points 21px above and below the middle of each header button must land on that button. Held upright (868px wide) the buttons wrap onto
+     three rows, which is the worst case. Until 10 Dec 2026 a button was drawn 34px and a ::before reached 6px past it, so the rows' gap had to
+     be twice that reach; now each button is drawn 44px tall, so the measure is the shortest button. */
   const headHits = pg => pg.evaluate(() => { openRecipe('tb-with', 'recipes'); const miss = []; let n = 0;
     for (const b of document.querySelectorAll('#view-viewer .viewer-head .btn')) { const r = b.getBoundingClientRect(); if (r.width < 4 || !b.getClientRects().length) continue; n++;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       for (const dy of [-21, 21]) { const hit = document.elementFromPoint(cx, cy + dy); if (!hit || hit.closest('.btn') !== b) miss.push((b.id || b.textContent.trim().slice(0, 12)) + ' ' + dy); } }
-    /* The probe only sees an overlap where one button sits right above another, which depends on the layout, so the cause is measured too:
-       the rows' gap must be at least twice the ::before's reach less 1px (measured: 10px left 93 of 568 buttons answering 43px). */
-    const head = document.querySelector('#view-viewer .viewer-head'), b0 = head.querySelector('.btn');
-    const reach = -parseFloat(getComputedStyle(b0, '::before').top), gap = parseFloat(getComputedStyle(head).rowGap);
-    return { n, miss, gap, reach, enough: gap >= 2 * reach - 1 }; });
+    /* The probe only sees an overlap where one button sits right above another, which depends on the layout, so the height is measured too. */
+    const hs = [...document.querySelectorAll('#view-viewer .viewer-head .btn')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect().height);
+    const shortest = Math.round(Math.min(...hs));
+    return { n, miss, shortest, enough: shortest >= 44 }; });
   await tm.setViewportSize({ width: 868, height: 1389 }); await tm.waitForTimeout(250);
   const hitsUp = await headHits(tm);
   await tm.setViewportSize({ width: 1389, height: 868 }); await tm.waitForTimeout(250);
   const hitsWide = await headHits(tm);
   check('    every header button still answers a tap 21px above and below its middle (44px), on the tablet held either way',
-        hitsUp.n >= 6 && hitsWide.n >= 6 && hitsUp.miss.length === 0 && hitsWide.miss.length === 0 && hitsUp.enough && hitsWide.enough && hitsWide.reach >= 5, JSON.stringify([hitsUp, hitsWide]));
+        hitsUp.n >= 4 && hitsWide.n >= 4 && hitsUp.miss.length === 0 && hitsWide.miss.length === 0 && hitsUp.enough && hitsWide.enough, JSON.stringify([hitsUp, hitsWide]));
 
   /* F3: SAVE stays in reach in the add / edit dialog, with the save error beside it. A long recipe makes the dialog several screens tall. */
   await tm.evaluate(() => { const g = ['TITLE: Test Long Stew', 'SERVINGS: 4', '']; for (let i = 0; i < 40; i++) g.push('GROUP g' + i + ':', i + ' test onion', ''); g.push('STAGE:', 'MERGE g0 -> z: Cook it [10 min]');
@@ -9597,12 +9460,6 @@ const check = (name, pass, detail) => {
   check('F11: on an empty day the button runs the width of the row (and is 44px or more tall), not only the width of its words', emp && emp.w >= emp.rowW * 0.6 && emp.h >= 44, JSON.stringify(emp));
   await tm.close();
 
-  /* Classic is as it was for the Modernist-only changes: the + is still a +, the header keeps its rows. */
-  const tcl = await tbPage({ width: 1389, height: 868 }, 'classic');
-  const cl = await tcl.evaluate(() => { const b = document.querySelector('#recipeGrid .rcard-shortlist:not(.on)'); const a = getComputedStyle(b, '::after');
-    return { fontSize: getComputedStyle(b).fontSize, text: b.textContent.trim(), after: a.content, saveBar: (sb => sb ? getComputedStyle(sb).position : 'missing')(document.querySelector('.save-bar')) }; });
-  check('Classic is as it was: the shortlist button is still a + at its own size and the save button is not pinned', cl.fontSize === '16px' && cl.text === '+' && (cl.after === 'none' || cl.after === 'normal') && cl.saveBar === 'static', JSON.stringify(cl));
-  await tcl.close();
   }
 
   {
@@ -9613,7 +9470,6 @@ const check = (name, pass, detail) => {
   const t2Page = async (vp, look) => {
     const pg = await browser.newPage({ viewport: vp, hasTouch: true });
     pg.__label = 'tablet review 2, ' + look;
-    await pg.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     await pg.clock.setFixedTime(FIXTURE_NOW);
     await pg.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await pg.waitForTimeout(1200);
@@ -9685,10 +9541,6 @@ const check = (name, pass, detail) => {
   const phoneBar = await tu.evaluate(() => ({ rail: getComputedStyle(document.querySelector('.nav-rail')).display, links: [...document.querySelectorAll('.navlink')].filter(e => e.getClientRects().length).length }));
   check('    on a phone it is the top bar as it was, with no rail', phoneBar.rail === 'none' && phoneBar.links >= 5, JSON.stringify(phoneBar));
   await tu.close();
-  const tuc = await t2Page({ width: 868, height: 1389 }, 'classic');
-  const clUp = await sideOf(tuc);
-  check('    Classic held upright is as it was: no rail, its own sidebar', clUp.rail === 'none' && clUp.w >= 200, JSON.stringify(clUp));
-  await tuc.close();
 
   /* ===== F10: UNDO for the Planner's × ===== */
   const t10 = await t2Page({ width: 1389, height: 868 }, 'modernist');
@@ -9761,14 +9613,6 @@ const check = (name, pass, detail) => {
   const s1 = await dayNow(t10), s2 = await t10.evaluate(() => ({ sel: state.selectedShortlistId, still: loadShortlist().some(i => i.id === 't2-sl') }));
   check('    with a shortlist dish picked to assign, tapping UNDO puts the removed dish back and does not assign the picked one', s1.titles.includes('Test Alpha Bake') && !s1.titles.includes('Test Wide Flow') && s2.sel === 't2-sl' && s2.still, JSON.stringify([s1, s2]));
   await t10.close();
-  const t10c = await t2Page({ width: 1389, height: 868 }, 'classic');
-  await t10c.evaluate(D => { delete loadPlan()[D]; addPlanRecipe(D, 't2-a', 0); addPlanRecipe(D, 't2-b', 0); showView('planner'); renderPlanner(); }, D);
-  await t10c.click(`.day-row[data-date="${D}"] .day-recipe-row:has(.day-recipe-title:text-is("Test Alpha Bake")) .day-recipe-remove`); await t10c.waitForTimeout(200);
-  const k1 = await t10c.evaluate(D => { const u = document.querySelector(`.day-row[data-date="${D}"] .day-undo`); return u ? { h: Math.round(u.querySelector('button').getBoundingClientRect().height), n: planRecipeIds(loadPlan()[D]).length } : null; }, D);
-  await t10c.click(`.day-row[data-date="${D}"] .day-undo button`); await t10c.waitForTimeout(200);
-  const k2 = await t10c.evaluate(D => planRecipeIds(loadPlan()[D]).join(','), D);
-  check('    Classic has it too: the bar, a 44px UNDO, and the dish back in its place', k1 && k1.h >= 44 && k1.n === 1 && k2 === 't2-a,t2-b', JSON.stringify([k1, k2]));
-  await t10c.close();
 
   /* ===== F2: the arrow on the flow table ===== */
   const t2 = await t2Page({ width: 1389, height: 868 }, 'modernist');
@@ -9792,12 +9636,6 @@ const check = (name, pass, detail) => {
   const f4 = await cueOf(t2);
   check('    a recipe that fits (2 steps) has no arrow', f4.cue && !f4.shown && f4.over <= 2, JSON.stringify(f4));
   await t2.close();
-  const t2c = await t2Page({ width: 1389, height: 868 }, 'classic');
-  await t2c.evaluate(() => openRecipe('t2-wide', 'recipes')); await t2c.waitForTimeout(400);
-  const f5 = await t2c.evaluate(() => { const cue = document.querySelector('#flowMount .flow-more'); return { cue: !!cue, display: cue && getComputedStyle(cue).display, over: document.querySelector('#flowMount .tablewrap').scrollWidth - document.querySelector('#flowMount .tablewrap').clientWidth }; });
-  /* Classic drew nothing here until the run-sheet PR 1 (23 Oct 2026); the plan has it draw the same arrow, in its own colours. */
-  check('    Classic draws the arrow too, since its table overflows as well', f5.cue && f5.display === 'block' && f5.over > 0, JSON.stringify(f5));
-  await t2c.close();
   }
 
   /* ---- Modernist, step 4: the recipe viewer ----
@@ -9821,57 +9659,40 @@ const check = (name, pass, detail) => {
       inline: [...m.querySelectorAll('.box-cell')].filter(c => c.getAttribute('style')).length,
       step: (b => b && { bg: cs(b).backgroundColor, bar: cs(b).borderLeftWidth + ' ' + cs(b).borderLeftColor })(box('A')),
       addRaw: box('D') && box('D').className, merge: (b => b && { cls: b.className, bg: cs(b).backgroundColor })(box('E')),
-      final: (b => b && { cls: b.className, bg: cs(b).backgroundColor, size: cs(b).fontSize })(box('F')),
+      final: (b => b && { cls: b.className, bg: cs(b).backgroundColor, size: cs(b).fontSize, label: getComputedStyle(b, '::before').content, rule: cs(b).borderLeftWidth + ' ' + cs(b).borderLeftColor })(box('F')),
       groupTops: [...m.querySelectorAll('.ing-cell')].map((c, i) => c.classList.contains('group-top') ? i : -1).filter(i => i >= 0),
       groupRule: (c => c && cs(c).borderTopWidth + ' ' + cs(c).borderTopColor)(m.querySelector('.ing-cell.group-top')),
       firstCol: Math.round(m.querySelector('.ing-cell').getBoundingClientRect().width),
       /* A last step that is [instant] is a diamond (run-sheet PR 1), whose colour is the diamond's own; any other, the bar's. */
-      lastLane: (l => l && { inline: /background/.test(l.getAttribute('style')), bg: cs(l.classList.contains('timeline-marker') ? l.querySelector('i') : l).backgroundColor })(m.querySelector('.timeline-lane-row:last-child .timeline-lane-abs')) };
+      lastLane: (l => l && { inline: /background/.test(l.getAttribute('style')), bg: cs(l.classList.contains('timeline-marker') ? l.querySelector('i') : l).backgroundColor, edge: cs(l).boxShadow })(m.querySelector('.timeline-lane-row:last-child .timeline-lane-abs')) };
   });
 
-  const vc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  vc.__label = 'viewer, classic';
-  await vc.clock.setFixedTime(FIXTURE_NOW);
-  await vc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await vc.waitForTimeout(1200);
-  await openStew(vc); await vc.waitForTimeout(300);
-  const fc = await flowLook(vc);
-  check('Classic\'s viewer is as it was: no title row or counter, the overview above the title, every box coloured inline, no kinds',
-        !fc.row && fc.serves === null && fc.overviewTop < fc.titleTop && fc.inline === 6 && !/box-(?:merge|final)/.test(fc.merge.cls + ' ' + fc.final.cls) && fc.groupTops.length === 0,
-        JSON.stringify(fc));
-  await vc.close();
 
   const vm = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   vm.__label = 'viewer, modernist';
-  await vm.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await vm.clock.setFixedTime(FIXTURE_NOW);
   await vm.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await vm.waitForTimeout(1200);
   await openStew(vm); await vm.waitForTimeout(300);
   const fm = await flowLook(vm);
-  check('Modernist\'s viewer: a 76px title with "SERVES 4" and "0 / 14 TICKED" beside it, then the set-up notes side by side, then the overview',
-        fm.row && fm.titleSize === '76px' && fm.serves === 'SERVES 4' && fm.ticked === '0 / 14 TICKED' && fm.titleTop < fm.overviewTop &&
+  check('Modernist\'s viewer: a 56px title (the house\'s page title) with "SERVES 4" and "0 / 14 TICKED" beside it, then the set-up notes side by side, then the overview',
+        fm.row && fm.titleSize === '56px' && fm.serves === 'SERVES 4' && fm.ticked === '0 / 14 TICKED' && fm.titleTop < fm.overviewTop &&
         fm.setupTops.length === 2 && fm.setupTops[0] === fm.setupTops[1] && fm.setupTops[0] < fm.overviewTop, JSON.stringify(fm));
-  check('    boxes are drawn by kind, with no inline colours: a step on grey with a 4px ink bar, a merge of two steps in ink, the last column in red',
+  check('    boxes are drawn by kind, with no inline colours: a step on grey with a 4px ink bar, a merge of two steps in ink, the last column on the ground under LAST STEP, ruled off in ink',
         fm.inline === 0 && fm.step.bg === 'rgb(234, 233, 233)' && fm.step.bar === '4px rgb(32, 30, 29)' && !/box-merge/.test(fm.addRaw) &&
-        /box-merge/.test(fm.merge.cls) && fm.merge.bg === 'rgb(32, 30, 29)' && /box-final/.test(fm.final.cls) && fm.final.bg === 'rgb(221, 43, 15)' && fm.final.size === '24px',
+        /box-merge/.test(fm.merge.cls) && fm.merge.bg === 'rgb(32, 30, 29)' && /box-final/.test(fm.final.cls) && fm.final.bg === 'rgb(243, 242, 242)' && fm.final.size === '28px' && fm.final.label === '"LAST STEP"' && fm.final.rule === '2px rgb(32, 30, 29)',
         JSON.stringify([fm.step, fm.addRaw, fm.merge, fm.final]));
   check('    a 4px ink rule across the ingredients where each group starts (rows 4, 6, 7 and 8), and a 270px ingredient column',
         JSON.stringify(fm.groupTops) === '[3,5,6,7]' && fm.groupRule === '2px rgb(32, 30, 29)' && Math.abs(fm.firstCol - 270) <= 1, JSON.stringify([fm.groupTops, fm.groupRule, fm.firstCol]));
-  check('    the overview\'s lanes are ink, the last step red, with no inline colour', fm.lastLane && !fm.lastLane.inline && fm.lastLane.bg === 'rgb(221, 43, 15)', JSON.stringify(fm.lastLane));
+  check('    the overview\'s lanes are ink, the last step outlined in ink on the ground (not red), with no inline colour',
+        fm.lastLane && !fm.lastLane.inline && fm.lastLane.bg === 'rgb(243, 242, 242)' && /rgb\(32, 30, 29\) 0px 0px 0px 1px inset/.test(fm.lastLane.edge), JSON.stringify(fm.lastLane));
   await vm.click('#flowMount .box-cell[data-handle="C"]'); await vm.waitForTimeout(200);
   check('    ticking "Grill" ticks what fed it, and the counter says 5 / 14', (await vm.textContent('#flowMount .recipe-ticked')) === '5 / 14 TICKED');
   await vm.click('#view-viewer .toggle-track'); await vm.waitForTimeout(300);
   const cook = await vm.evaluate(() => ({ bar: getComputedStyle(document.querySelector('#view-viewer .keep-awake-status')).backgroundColor,
     scaleShown: document.querySelector('#view-viewer .viewer-scale-row').getClientRects().length > 0 }));
-  check('    cooking mode shows the red bar and hides COOK FOR', cook.bar === 'rgb(221, 43, 15)' && !cook.scaleShown, JSON.stringify(cook));
+  check('    cooking mode shows the ink bar and hides COOK FOR', cook.bar === 'rgb(32, 30, 29)' && !cook.scaleShown, JSON.stringify(cook));
   await vm.click('#view-viewer .toggle-track'); await vm.waitForTimeout(200);
-  await vm.evaluate(() => applyStyle('classic')); await vm.waitForTimeout(200);
-  const sw1 = await flowLook(vm);
-  await vm.evaluate(() => applyStyle('modernist')); await vm.waitForTimeout(200);
-  const sw2 = await flowLook(vm);
-  check('switching style redraws an open recipe: Classic\'s inline colours and no title row, then Modernist\'s again, ticks kept',
-        !sw1.row && sw1.inline === 6 && sw2.row && sw2.inline === 0 && sw2.ticked === '5 / 14 TICKED', JSON.stringify([sw1.row, sw1.inline, sw2.row, sw2.inline, sw2.ticked]));
   await vm.close();
 
   /* ---- Modernist, step 5: the Planner and the shortlist ----
@@ -9894,7 +9715,7 @@ const check = (name, pass, detail) => {
     const week = v.querySelector('.week-label'), today = v.querySelector('.day-row.today'), panel = v.querySelector('.shortlist-panel');
     const row = today.querySelector('.day-recipe-row'), t = row.querySelector('.day-recipe-title'), x = row.querySelector('.day-recipe-remove');
     const pills = [...row.querySelectorAll('.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked')];
-    return { h1: cs(v.querySelector('.planner-head h1')).fontSize, week: week.textContent.trim(), weekRule: cs(week).borderTopWidth + ' ' + cs(week).borderTopColor,
+    return { h1: v.querySelector('.planner-head h1').textContent + ' ' + cs(v.querySelector('.planner-head h1')).fontSize, sub: v.querySelector('#plannerSub').textContent, week: week.textContent.trim(), weekRule: cs(week).borderTopWidth + ' ' + cs(week).borderTopColor,
       summary: (s => s ? s.textContent : null)(week.querySelector('.week-summary')), num: today.querySelector('.day-num').textContent,
       numW: Math.round(R(today.querySelector('.day-num')).width), date: (d => d && { size: cs(d).fontSize, colour: cs(d).color })(today.querySelector('.day-date')),
       title: { size: cs(t).fontSize, weight: cs(t).fontWeight, top: Math.round(R(t).top), h: Math.round(R(t).height) }, xTop: Math.round(R(x).top),
@@ -9905,21 +9726,25 @@ const check = (name, pass, detail) => {
       railText: document.getElementById('shortlistRailBtn').textContent.trim().replace(/\s+/g, ' '), count: document.getElementById('shortlistCount').textContent,
       handle: vis(panel.querySelector('.sl-handle')), num1: (i => i && { content: getComputedStyle(i, '::before').content, colour: getComputedStyle(i, '::before').color })(panel.querySelector('.sl-item')),
       railLabel: document.getElementById('shortlistRailBtn').getAttribute('aria-label'),
-      preview: (b => ({ bg: cs(b).backgroundColor, shown: vis(b) }))(panel.querySelector('.shopping-preview')),
+      preview: (b => ({ bg: cs(b).backgroundColor, rule: cs(b).borderTopWidth + ' ' + cs(b).borderTopColor, btn: cs(b.querySelector('#viewShoppingLink')).backgroundColor, shown: vis(b) }))(panel.querySelector('.shopping-preview')),
       daysW: Math.round(R(v.querySelector('.planner-days')).width), scroll: document.documentElement.scrollWidth, inner: innerWidth };
   });
   /* Points 21px above and below each visible button's middle (and either side, if it is drawn narrower than 44px), and asks
-     what a tap there lands on. Points off the screen are not asked. */
+     what a tap there lands on. Points off the screen are not asked. Since Stage 6 (Dec 2026) a phone's Planner keeps the shopping
+     bar fixed at the foot of the screen, so its top is the screen's foot for every button not in it: what is under the bar is
+     scrolled to, as what is below the screen is. */
   const hitScan = (pg, scope) => pg.evaluate(scope => {
     const out = { n: 0, miss: [] };
+    const bar = [...document.querySelectorAll('.shopping-preview')].find(e => getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().height > 0);
     for (const b of document.querySelectorAll(scope + ' button')) {
-      const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.top < 0 || r.bottom > innerHeight) continue;
+      const foot = bar && !bar.contains(b) ? bar.getBoundingClientRect().top : innerHeight;
+      const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.top < 0 || r.bottom > foot) continue;
       let hidden = false; for (let x = b; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden') { hidden = true; break; } }
       if (hidden) continue;
       out.n++;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       for (const [dx, dy] of [[0, -21], [0, 21]].concat(r.width < 44 ? [[-21, 0], [21, 0]] : [])) {
-        const px = cx + dx, py = cy + dy; if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue;
+        const px = cx + dx, py = cy + dy; if (px < 0 || py < 0 || px >= innerWidth || py >= foot) continue;
         const h = document.elementFromPoint(px, py);
         if (!h || h.closest('button') !== b) out.miss.push(`${b.className.split(' ')[0]} "${b.textContent.trim().slice(0, 12)}" ${dx},${dy}`);
       }
@@ -9927,22 +9752,9 @@ const check = (name, pass, detail) => {
     return out;
   }, scope);
 
-  const plc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  plc.__label = 'planner, classic';
-  await plc.clock.setFixedTime(FIXTURE_NOW);
-  await plc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await plc.waitForTimeout(1200);
-  await planWeek(plc);
-  await plc.click('.navlink[data-view="planner"]'); await plc.waitForTimeout(400);
-  const q0 = await plannerLook(plc);
-  check('Classic\'s Planner is as it was: "THIS WEEK" with no dates or count, "TUE 22" on one line, the 340px panel with no rail and no collapse',
-        q0.week === 'THIS WEEK' && q0.summary === null && q0.num === 'TUE 22TODAY' && q0.date === null && q0.panelW === 340 && q0.label && !q0.headTitle && !q0.collapseBtn && !q0.rail && q0.handle,
-        JSON.stringify(q0));
-  await plc.close();
 
   const plm = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   plm.__label = 'planner, modernist';
-  await plm.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await plm.clock.setFixedTime(FIXTURE_NOW);
   await plm.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await plm.waitForTimeout(1200);
@@ -9950,15 +9762,15 @@ const check = (name, pass, detail) => {
   await plm.click('.navlink[data-view="planner"]'); await plm.waitForTimeout(400);
   const ideas = await plm.evaluate(() => loadShortlist().length);
   const q1 = await plannerLook(plm);
-  check('Modernist\'s Planner: a 46px title, "THIS WEEK · 22–24 SEP" and "3 PLANNED" under a 2px ink rule, each day a 92px column, today\'s date 24px in red',
-        q1.h1 === '46px' && /^THIS WEEK · 22–24 SEP/.test(q1.week) && q1.summary === '3 PLANNED' && q1.weekRule === '2px rgb(32, 30, 29)' &&
-        q1.num === 'TUE22TODAY' && q1.numW === 92 && q1.date.size === '24px' && q1.date.colour === 'rgb(236, 48, 19)', JSON.stringify(q1));
-  check('    a dish\'s name is 20px/800 and 44px or more to tap, its pills are drawn 28px on one line; ✓ COOKED in ink, SERVES 6 lit in red',
-        q1.title.size === '20px' && q1.title.weight === '800' && q1.title.h >= 44 && q1.pillTops.length === 3 &&
-        q1.pillTops.every(y => y === q1.pillTops[0]) && q1.pillH.every(h => h === 28) && q1.cooked === 'rgb(32, 30, 29)' && q1.servesOn === 'rgb(236, 48, 19)', JSON.stringify(q1));
-  check('    the 330px shortlist: "Shortlist" and its count with a collapse button, numbered rows in red with no ≡, the shopping block in red',
+  check('Modernist\'s Planner: "Planner" at 56px over "Today and the next 13 days, 22 Sep to 5 Oct", "THIS WEEK · 22–24 SEP" and "3 PLANNED" under a 2px ink rule, each day a 92px column, today\'s date 28px in red',
+        q1.h1 === 'Planner 56px' && /^Today and the next 13 days, 22 Sep to 5 Oct\. Rolls forward each morning\.$/.test(q1.sub) && /^THIS WEEK · 22–24 SEP/.test(q1.week) && q1.summary === '3 PLANNED' && q1.weekRule === '2px rgb(32, 30, 29)' &&
+        q1.num === 'TUE22TODAY' && q1.numW === 92 && q1.date.size === '28px' && q1.date.colour === 'rgb(236, 48, 19)', JSON.stringify(q1));
+  check('    a dish\'s name is 18px/600 (the house\'s block title) and 44px or more to tap, its pills are drawn 28px on one line; ✓ COOKED and SERVES 6 lit in ink',
+        q1.title.size === '18px' && q1.title.weight === '600' && q1.title.h >= 44 && q1.pillTops.length === 3 &&
+        q1.pillTops.every(y => y === q1.pillTops[0]) && q1.pillH.every(h => h === 28) && q1.cooked === 'rgb(32, 30, 29)' && q1.servesOn === 'rgb(32, 30, 29)', JSON.stringify(q1));
+  check('    the 330px shortlist: "Shortlist" and its count with a collapse button, numbered rows in red with no ≡, the shopping block a section card whose VIEW THE LIST is the red',
         q1.panelW === 330 && q1.headTitle && !q1.label && q1.collapseBtn && !q1.rail && q1.count === `${ideas} IDEAS` && !q1.handle &&
-        /counter\(sl, decimal-leading-zero\)/.test(q1.num1.content) && q1.num1.colour === 'rgb(174, 24, 0)' && q1.preview.bg === 'rgb(221, 43, 15)', JSON.stringify(q1));
+        /counter\(sl, decimal-leading-zero\)/.test(q1.num1.content) && q1.num1.colour === 'rgb(174, 24, 0)' && q1.preview.bg === 'rgba(0, 0, 0, 0)' && q1.preview.rule === '2px rgb(32, 30, 29)' && q1.preview.btn === 'rgb(221, 43, 15)', JSON.stringify(q1));
   const planHits = await hitScan(plm, '#view-planner');
   check('    every button on the Planner answers a tap 21px above and below its middle (44px), and either side when drawn narrower',
         planHits.n >= 20 && planHits.miss.length === 0, `${planHits.n} buttons` + (planHits.miss.length ? '; missed: ' + planHits.miss.slice(0, 5).join(', ') : ''));
@@ -9978,32 +9790,20 @@ const check = (name, pass, detail) => {
   await plm.click('.navlink[data-view="recipes"]'); await plm.waitForTimeout(300);
   await plm.click('.navlink[data-view="planner"]'); await plm.waitForTimeout(300);
   const q4 = (await plannerLook(plm)).panelW;
-  await plm.click('#navRailBtn'); await plm.waitForTimeout(200);
-  await plm.click('.navlink[data-view="shortlist"]'); await plm.waitForTimeout(300);
+  await plm.click('#shortlistRailBtn'); await plm.waitForTimeout(300);
   const q5 = await plm.evaluate(() => ({ view: state.view, w: Math.round(document.querySelector('#view-planner .shortlist-panel').getBoundingClientRect().width) }));
-  check('    collapsed it stays collapsed between screens, and SHORTLIST in the sidebar opens the Planner with it open',
+  check('    collapsed it stays collapsed between screens, and its rail opens it again',
         q4 === 56 && q5.view === 'planner' && q5.w === 330, JSON.stringify([q4, q5]));
 
   /* The shopping block is one link: a tap on its corner, nowhere near the words, opens the list. */
   const corner = await plm.evaluate(() => { const r = document.querySelector('#view-planner .shopping-preview').getBoundingClientRect(); return [r.left + 6, r.top + 6]; });
   await plm.mouse.click(corner[0], corner[1]); await plm.waitForTimeout(300);
-  check('    a tap anywhere on the red shopping block opens the shopping list', (await plm.evaluate(() => state.view)) === 'shopping');
+  check('    a tap anywhere on the shopping block, not only VIEW THE LIST, opens the shopping list', (await plm.evaluate(() => state.view)) === 'shopping');
 
-  /* Collapsed in Modernist, then Classic: Classic has no collapse and redraws its own days; back in Modernist it is as it was. */
-  await plm.click('.navlink[data-view="planner"]'); await plm.waitForTimeout(300);
-  await plm.click('#shortlistCollapseBtn'); await plm.waitForTimeout(200);
-  await plm.evaluate(() => applyStyle('classic')); await plm.waitForTimeout(300);
-  const q6 = await plannerLook(plm);
-  await plm.evaluate(() => applyStyle('modernist')); await plm.waitForTimeout(300);
-  const q7 = await plannerLook(plm);
-  check('switching style redraws the Planner: Classic\'s "TUE 22" and 340px panel even while Modernist\'s is collapsed, then Modernist\'s again, still collapsed',
-        q6.num === 'TUE 22TODAY' && q6.summary === null && q6.panelW === 340 && q6.label && !q6.rail && q7.num === 'TUE22TODAY' && q7.summary === '3 PLANNED' && q7.panelW === 56,
-        JSON.stringify([q6.num, q6.summary, q6.panelW, q7.num, q7.summary, q7.panelW]));
   await plm.close();
 
   const plp = await browser.newPage({ viewport: { width: 412, height: 915 } });
   plp.__label = 'planner, modernist, phone';
-  await plp.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await plp.clock.setFixedTime(FIXTURE_NOW);
   await plp.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await plp.waitForTimeout(1200);
@@ -10011,8 +9811,8 @@ const check = (name, pass, detail) => {
   await plp.click('.navlink[data-view="planner"]'); await plp.waitForTimeout(400);
   const q8 = await plannerLook(plp);
   const planHitsPhone = await hitScan(plp, '#view-planner');
-  check('Modernist\'s Planner on a phone: nothing runs off the side (a long name is clipped), the shortlist sits under the days with no collapse, buttons answer over 44px',
-        q8.scroll === q8.inner && q8.panelW === 412 && !q8.collapseBtn && !q8.rail && q8.headTitle && planHitsPhone.n >= 10 && planHitsPhone.miss.length === 0,
+  check('Modernist\'s Planner on a phone: nothing runs off the side (a long name is clipped), the shortlist sits above the days with no collapse, buttons answer over 44px',
+        q8.scroll === q8.inner && q8.panelW >= q8.inner - 32 && !q8.collapseBtn && !q8.rail && q8.headTitle && planHitsPhone.n >= 10 && planHitsPhone.miss.length === 0,
         JSON.stringify([q8.scroll, q8.inner, q8.panelW, q8.collapseBtn, q8.rail, planHitsPhone.n, planHitsPhone.miss.slice(0, 4)]));
   await plp.close();
 
@@ -10024,7 +9824,6 @@ const check = (name, pass, detail) => {
   const pdPage = async (vp, look) => {
     const pg = await browser.newPage({ viewport: vp, hasTouch: true });
     pg.__label = 'planner density, ' + look + ' ' + vp.width;
-    await pg.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     await pg.clock.setFixedTime(FIXTURE_NOW);
     await pg.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await pg.waitForTimeout(1200);
@@ -10084,8 +9883,10 @@ const check = (name, pass, detail) => {
       firstTop: Math.round(rows[0].getBoundingClientRect().top - sc.getBoundingClientRect().top),
       bandGap: (ls => { if (ls.length < 2) return null; const t = ls[1].getBoundingClientRect().top, before = rows.filter(r => r.getBoundingClientRect().bottom <= t + 1).pop(); return Math.round(t - before.getBoundingClientRect().bottom); })(document.querySelectorAll('#view-planner .week-label')),
       oneDishH: h(rows[0]), adds: [...document.querySelectorAll('#view-planner .day-add-more')].map(a => Math.round(a.getBoundingClientRect().height)) }; });
-  check('    more days fit: six or more whole days of the fortnight on the screen (three before), a day with nothing planned about 57px (85px before) and all of it a button, the first day 93px from the top (115 before) and 14px between weeks (24 before)',
-        d3.whole >= 6 && d3.days === 14 && d3.emptyH <= 60 && d3.emptyBtnH >= 56 && d3.emptyBtnW >= d3.emptyRowW * 0.6 && d3.firstTop <= 100 && d3.bandGap !== null && d3.bandGap <= 16, JSON.stringify(d3));
+  /* Stage 6 (Dec 2026): an empty day is one line, its button a 44px tap, and the page has its title, "Planner" over the fortnight's dates,
+     above the first week, as the mockups draw it, so the first day starts lower than the 93px it did with no title. */
+  check('    more days fit: six or more whole days of the fortnight on the screen (three before), a day with nothing planned one line (85px before) and most of it a 44px button, the first day under the page title and 16px or less between weeks (24 before)',
+        d3.whole >= 6 && d3.days === 14 && d3.emptyH <= 48 && d3.emptyBtnH >= 44 && d3.emptyBtnW >= d3.emptyRowW * 0.6 && d3.firstTop <= 136 && d3.bandGap !== null && d3.bandGap <= 16, JSON.stringify(d3));
   const pdHits = await hitScan(pd, '#view-planner');
   check('    ADD ANOTHER and GROUP SOME TOGETHER are drawn about 28px, and every button on the Planner still answers a tap 21px above and below its middle (44px)',
         d3.adds.length >= 3 && d3.adds.every(h => h >= 26 && h <= 32) && pdHits.n >= 20 && pdHits.miss.length === 0, `${pdHits.n} buttons, ADD ANOTHER heights ${d3.adds}` + (pdHits.miss.length ? '; missed: ' + pdHits.miss.slice(0, 5).join(', ') : ''));
@@ -10097,13 +9898,8 @@ const check = (name, pass, detail) => {
   await pd.setViewportSize({ width: 412, height: 915 }); await pd.waitForTimeout(400);
   const d5 = await dishLine(pd, 'Test Short Dish'), d5w = await pd.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check('    a phone keeps its two lines: the name with its × beside it, the group under them, and nothing runs off the side',
-        Math.min(...d5.pillTops) >= d5.titleBottom - 10 && Math.abs(d5.xTop - d5.titleTop) <= 1 && d5w <= 0, JSON.stringify([d5, d5w]));
+        Math.min(...d5.pillTops) >= d5.titleBottom - 10 && Math.abs(d5.xTop + 22 - d5.titleMid) <= 1 && d5w <= 0, JSON.stringify([d5, d5w]));
   await pd.close();
-  const pdc = await pdPage({ width: 1389, height: 868 }, 'classic');
-  const d6 = await dishLine(pdc, 'Test Short Dish'), d6e = await pdc.evaluate(() => { const r = document.querySelector('#view-planner .day-row:not(:has(.day-recipe-row)) .day-main'); return r ? Math.round(r.getBoundingClientRect().height) : null; });
-  check('    Classic is as it was: the course, time and pills are the row\'s own items on the name\'s line, and an empty day is as tall as before',
-        d6.metaDisplay === 'contents' && d6.pillMids.every(m => Math.abs(m - d6.titleMid) <= 4) && d6e !== null && d6e > 30, JSON.stringify([d6, d6e]));
-  await pdc.close();
 
   /* With the calendar connected (20 Oct 2026, the next change): IN CALENDAR and REMIND ME share ADD ANOTHER's line, at the right. The checks above all ran with
      the calendar off, and so did not see that ADD ANOTHER's lower tap area overlapped IN CALENDAR's upper one when it had a line of its own beneath. */
@@ -10117,13 +9913,8 @@ const check = (name, pass, detail) => {
     await pg.waitForTimeout(300);
     return pg;
   };
-  const calLine = (pg, which) => pg.evaluate(which => { const R = el => el.getBoundingClientRect();
-    const rows = [...document.querySelectorAll('#view-planner .day-row[data-date]')].filter(r => r.querySelector('.day-cal'));
-    const r = rows[which], main = r.querySelector('.day-main'), add = main.querySelector('.day-add-more'), cal = main.querySelector('.day-cal'), btns = [...cal.querySelectorAll('.day-cal-btn')];
-    return { rows: rows.length, btns: btns.length, addMid: Math.round((R(add).top + R(add).bottom) / 2), calMid: Math.round((R(cal).top + R(cal).bottom) / 2), addBottom: Math.round(R(add).bottom), calTop: Math.round(R(cal).top),
-      calRight: Math.round(R(cal).right), mainRight: Math.round(R(main).right), btnTops: btns.map(b => Math.round(R(b).top)), rowH: Math.round(R(r).height) }; }, which);
   /* Modernist since 12 Nov 2026: the two are icons. The day's IN CALENDAR is under its date and the bell in front of the dish; the day's own box has
-     neither, and its one line under the dishes is + ADD. calLine above is Classic's, which keeps the strip. */
+     neither, and its one line under the dishes is + ADD. */
   const calIcons = (pg, which) => pg.evaluate(which => { const R = el => el.getBoundingClientRect(), mid = el => Math.round((R(el).top + R(el).bottom) / 2);
     const rows = [...document.querySelectorAll('#view-planner .day-row[data-date]')].filter(r => r.querySelector('.day-cal'));
     const r = rows[which], cal = r.querySelector('[data-action="calToggle"]'), bell = r.querySelector('[data-action="calRemind"]'), dishes = [...r.querySelectorAll('.day-recipe-row')];
@@ -10185,14 +9976,6 @@ const check = (name, pass, detail) => {
   check('    a phone has them too, the bell on the name\'s line, and its buttons, ADD THE WEEK among them, answer a tap 44px tall',
         c4.calInNum && c4.bell && c4.bell.left && c4.bell.level && c4w <= 0 && c4h.n >= 10 && c4h.miss.length === 0, JSON.stringify([c4.bell, c4w, c4h.n, c4h.miss.slice(0, 4)]));
   await cp.close();
-  const cpc = await calPage({ width: 1389, height: 868 }, 'classic');
-  const c5 = await calLine(cpc, 0);
-  const c5w = await cpc.evaluate(() => { const r = [...document.querySelectorAll('#view-planner .day-row[data-date]')].filter(r => r.querySelector('.day-cal'))[2];
-    return { strip: [...r.querySelectorAll('.day-main .day-cal .day-cal-btn')].map(b => b.textContent.trim()).join('|'), icons: r.querySelectorAll('.day-ico, .day-bell, svg').length,
-      adds: [...r.querySelectorAll('.day-main > .day-add-more')].map(b => b.dataset.action).join(','), addOpen: r.querySelectorAll('[data-action="addOpen"]').length }; });
-  check('    Classic is as it was: its own line under ADD ANOTHER, the two in words, no icons, and ADD ANOTHER and OTHER side by side',
-        c5.calTop >= c5.addBottom - 2 && c5w.strip === '✓ IN CALENDAR|✓ REMIND ME 20:00 THE EVENING BEFORE' && c5w.icons === 0 && /^choose,addOther/.test(c5w.adds) && c5w.addOpen === 0, JSON.stringify([c5, c5w]));
-  await cpc.close();
 
   /* ---- A calendar reminder per meal (docs/PLAN-CALENDAR-PUSH.md §12, 20 Oct 2026) ----
      Made-up dishes again. The days, in this order from today: one dish (n0); two loose dishes, the first reminded (n1); a group of two with a
@@ -10404,11 +10187,6 @@ const check = (name, pass, detail) => {
   const pr0 = await probe(null), pr1 = await probe(['planner_days.calendar_items']);
   check('The app asks the database whether add-calendar-items.md is in, as it does for PRE-MADE: not before it is, yes once it is, even for a household with no planned day', pr0 === false && pr1 === true, JSON.stringify([pr0, pr1]));
 
-  const mc = await mpPage({ width: 1280, height: 800 }, 'classic', true);
-  const c6 = await mpDay(mc, 1), c7 = await hitScan(mc, '#view-planner'), c8 = await mc.evaluate(() => ({ tag: document.querySelector('#view-planner .group-badge').tagName, nested: document.querySelectorAll('#view-planner button button').length }));
-  check('    Classic has them too: REMIND ME on each of a two-meal day\'s meals, the GROUPED bar as separate controls, and every tap landing',
-        c6.pills.length === 2 && c8.tag === 'DIV' && c8.nested === 0 && c7.n >= 20 && c7.miss.length === 0, JSON.stringify([c6.pills.length, c8, c7.n, c7.miss.slice(0, 4)]));
-  await mc.close();
   }
 
   /* ---- Modernist, step 6: the Shopping List ----
@@ -10420,34 +10198,22 @@ const check = (name, pass, detail) => {
       return { name: t.textContent, count: t.dataset.count || null, after: getComputedStyle(t, '::after').content, rule: cs(t).borderTopWidth + ' ' + cs(t).borderTopColor,
         top: Math.round(R(c).top), left: Math.round(R(c).left) }; });
     const item = document.querySelector('#shopBody .shop-item'), box = item.querySelector('.shop-box'), input = item.querySelector('input');
-    return { h1: cs(document.querySelector('#view-shopping .shop-head h1')).fontSize, meta: document.getElementById('shopMeta').textContent,
+    return { h1: document.querySelector('#view-shopping .shop-head h1').textContent + ' ' + cs(document.querySelector('#view-shopping .shop-head h1')).fontSize, meta: document.getElementById('shopMeta').textContent,
       metaColour: cs(document.getElementById('shopMeta')).color, options: [...document.querySelectorAll('#shopWeekSelect option')].map(o => o.textContent),
       cats, boxes: document.querySelectorAll('#shopBody .shop-box').length, box: box && { size: Math.round(R(box).width) + 'x' + Math.round(R(box).height), border: cs(box).borderTopWidth + ' ' + cs(box).borderTopColor },
       inputOpacity: cs(input).opacity, rows: document.querySelectorAll('#shopBody .shop-item').length,
       scroll: document.documentElement.scrollWidth, inner: innerWidth };
   });
-  const shc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  shc.__label = 'shopping, classic';
-  await shc.clock.setFixedTime(FIXTURE_NOW);
-  await shc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await shc.waitForTimeout(1200);
-  await shc.evaluate(() => showView('shopping')); await shc.waitForTimeout(300);
-  const h0 = await shopLook(shc);
-  check('Classic\'s Shopping List is as it was: "THIS WEEK · 5 items · 2 recipes", no dates in the weeks, the checkbox itself, no square or count',
-        h0.meta === 'THIS WEEK · 5 items · 2 recipes' && h0.options[0] === 'THIS WEEK' && h0.boxes === 0 && h0.inputOpacity === '1' && h0.cats.every(c => c.count === null) &&
-        h0.cats.length === 2 && h0.cats[0].left === h0.cats[1].left, JSON.stringify(h0));
-  await shc.close();
 
   const shm = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   shm.__label = 'shopping, modernist';
-  await shm.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await shm.clock.setFixedTime(FIXTURE_NOW);
   await shm.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await shm.waitForTimeout(1200);
   await shm.evaluate(() => showView('shopping')); await shm.waitForTimeout(300);
   const h1 = await shopLook(shm);
-  check('Modernist\'s Shopping List: a 56px title over "THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED" in red, the weeks dated in the select',
-        h1.h1 === '56px' && h1.meta === 'THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED' && h1.metaColour === 'rgb(174, 24, 0)' && h1.options[0] === 'THIS WEEK · 22–24 SEP',
+  check('Modernist\'s Shopping: "Shopping" at 56px over "THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED" in ink-72, the weeks dated in the select',
+        h1.h1 === 'Shopping 56px' && h1.meta === 'THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED' && h1.metaColour === 'rgba(32, 30, 29, 0.72)' && h1.options[0] === 'THIS WEEK · 22–24 SEP',
         JSON.stringify([h1.h1, h1.meta, h1.metaColour, h1.options]));
   check('    the aisles side by side in two columns, each under a 2px ink rule, its name alone in the title and "ticked / total" drawn beside it',
         h1.cats.length === 2 && h1.cats[0].top === h1.cats[1].top && h1.cats[1].left > h1.cats[0].left + 300 &&
@@ -10464,8 +10230,8 @@ const check = (name, pass, detail) => {
     return { checked: it.classList.contains('checked') && it.querySelector('input').checked, box: cs(it.querySelector('.shop-box')).backgroundColor,
       fade: cs(it.querySelector('.shop-item-main')).opacity, strike: cs(it.querySelector('.shop-item-name')).textDecorationLine,
       meta: document.getElementById('shopMeta').textContent, count: it.closest('.shop-category').querySelector('.shop-category-title').dataset.count, writes: window.__WRITES__.length }; });
-  check('    a tap on the square ticks the row (one write): the square goes red, the row fades and is struck through, and the counts say 1',
-        sht1.checked && sht1.box === 'rgb(221, 43, 15)' && sht1.fade === '0.45' && sht1.strike === 'line-through' && /· 1 TICKED$/.test(sht1.meta) && sht1.count === '1 / 3' && sht1.writes === shw0 + 1,
+  check('    a tap on the square ticks the row (one write): the square goes ink, the row fades and is struck through, and the counts say 1',
+        sht1.checked && sht1.box === 'rgb(32, 30, 29)' && sht1.fade === '0.45' && sht1.strike === 'line-through' && /· 1 TICKED$/.test(sht1.meta) && sht1.count === '1 / 3' && sht1.writes === shw0 + 1,
         JSON.stringify(sht1));
   /* Onto the third row's checkbox by Tab, as a keyboard user arrives: the ring is drawn on its square. Space then ticks it.
      (The list is redrawn on every tick, so focus is lost after it, in both styles: a follow-up, D13.) */
@@ -10481,17 +10247,10 @@ const check = (name, pass, detail) => {
   check('    HIDE TICKED leaves the rows still to buy, and the aisle still counts the whole of it ("2 / 3")',
         shh.rows === 3 && shh.cats[0].count === '2 / 3', JSON.stringify([shh.rows, shh.cats.map(c => c.count)]));
   await shm.click('#shopHideCheckedBtn'); await shm.waitForTimeout(200);
-  await shm.evaluate(() => applyStyle('classic')); await shm.waitForTimeout(300);
-  const h2 = await shopLook(shm);
-  await shm.evaluate(() => applyStyle('modernist')); await shm.waitForTimeout(300);
-  const h3 = await shopLook(shm);
-  check('switching style redraws the Shopping List: Classic\'s words and checkboxes, then Modernist\'s again, ticks kept',
-        h2.meta === 'THIS WEEK · 5 items · 2 recipes' && h2.boxes === 0 && /· 2 TICKED$/.test(h3.meta) && h3.boxes === 5, JSON.stringify([h2.meta, h2.boxes, h3.meta, h3.boxes]));
   await shm.close();
 
   const shp = await browser.newPage({ viewport: { width: 412, height: 915 } });
   shp.__label = 'shopping, modernist, phone';
-  await shp.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await shp.clock.setFixedTime(FIXTURE_NOW);
   await shp.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await shp.waitForTimeout(1200);
@@ -10509,7 +10268,7 @@ const check = (name, pass, detail) => {
     const panel = document.querySelector('#view-history .shortlist-panel'), h1 = document.getElementById('historyMonthLabel');
     const prev = document.getElementById('historyPrevMonth'), next = document.getElementById('historyNextMonth'), today = document.getElementById('historyTodayBtn');
     const other = document.querySelector('.history-day.other-month'), grid = document.getElementById('historyGrid');
-    return { h1: cs(h1).fontSize, arrows: [prev, next].map(b => Math.round(R(b).width) + 'x' + Math.round(R(b).height) + ' ' + cs(b).fontSize),
+    return { h1: cs(h1).fontSize, title: (t => t && t.textContent + ' ' + cs(t).fontSize)(document.querySelector('#view-history h1')), arrows: [prev, next].map(b => Math.round(R(b).width) + 'x' + Math.round(R(b).height) + ' ' + cs(b).fontSize),
       oneLine: Math.abs(R(prev).top - R(next).top) < 2 && R(next).left > R(h1).right, buttonsBelow: R(today).top >= R(h1).bottom - 4,
       grid: cs(grid).borderTopWidth + ' ' + cs(grid).borderTopColor + ' gap ' + cs(grid).rowGap, cellH: Math.round(R(cell('2026-09-08')).height),
       tags: ['2026-09-15', '2026-09-19', '2026-09-20', '2026-09-22', '2026-09-08'].map(tag),
@@ -10526,42 +10285,30 @@ const check = (name, pass, detail) => {
     const bg = d => getComputedStyle(document.querySelector(`.history-day[data-date="${d}"]`)).backgroundColor;
     return { day: bg('2026-09-08'), end: bg('2026-09-12'), dayCooked: bg('2026-09-15'), endCooked: bg('2026-09-19') };
   });
-  const hc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  hc.__label = 'history, classic';
-  await hc.clock.setFixedTime(FIXTURE_NOW);
-  await hc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await hc.waitForTimeout(1200);
-  await hc.evaluate(() => showView('history')); await hc.waitForTimeout(300);
-  const y0 = await histLook(hc);
-  check('Classic\'s History is as it was: no word at the foot of a cell, the two pies, ← and → as words, nothing in the panel until a day is picked',
-        y0.tags.every(t => t === null) && y0.pies === 2 && y0.bars.length === 0 && y0.detail === '' && y0.arrows.every(a => / 16px$/.test(a)), JSON.stringify(y0));
-  const w0 = await weekendLook(hc);
-  await hc.evaluate(() => { applyTheme('dark'); rerenderForTheme(); }); await hc.waitForTimeout(300);
-  const w1 = await weekendLook(hc);
-  await hc.evaluate(() => { applyTheme('light'); rerenderForTheme(); }); await hc.waitForTimeout(200);
-  await hc.click('.history-day[data-date="2026-09-19"]'); await hc.waitForTimeout(300);
-  const w2 = await hc.evaluate(() => getComputedStyle(document.querySelector('.history-day[data-date="2026-09-19"]')).backgroundColor);
-  check('Classic\'s History shades Saturday and Sunday, empty or cooked, in light and dark, and a picked weekend day still reads as picked',
-        w0.day === 'rgb(251, 248, 240)' && w0.end === 'rgb(241, 238, 230)' && w0.dayCooked === 'rgba(124, 148, 115, 0.1)' && w0.endCooked === 'rgba(99, 114, 90, 0.145)' &&
-        w1.day === 'rgb(35, 32, 25)' && w1.end === 'rgb(28, 26, 20)' && w1.dayCooked === 'rgba(157, 190, 146, 0.06)' && w1.endCooked === 'rgba(38, 46, 35, 0.247)' &&
-        w2 === 'rgba(91, 42, 74, 0.06)', JSON.stringify([w0, w1, w2]));
-  await hc.close();
 
   const hm = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   hm.__label = 'history, modernist';
-  await hm.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await hm.clock.setFixedTime(FIXTURE_NOW);
   await hm.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await hm.waitForTimeout(1200);
   await hm.evaluate(() => showView('history')); await hm.waitForTimeout(300);
   const y1 = await histLook(hm);
-  check('Modernist\'s History: the month at 56px between 40px ‹ and › squares, TODAY, + ENTRY and CSV on the line below, the grid in a 2px ink frame, cells 92px',
-        y1.h1 === '56px' && y1.arrows.every(a => /^40x40 0px$/.test(a)) && y1.oneLine && y1.buttonsBelow && y1.grid === '2px rgb(32, 30, 29) gap 2px' && y1.cellH >= 92,
+  check('Modernist\'s History: "History" at 56px, the month at 28px between 40px ‹ and › squares, TODAY, + ENTRY and CSV on the line below, the grid in a 2px ink frame, cells 92px',
+        y1.title === 'History 56px' && y1.h1 === '28px' && y1.arrows.every(a => /^40x40 0px$/.test(a)) && y1.oneLine && y1.buttonsBelow && y1.grid === '2px rgb(32, 30, 29) gap 2px' && y1.cellH >= 92,
         JSON.stringify([y1.h1, y1.arrows, y1.oneLine, y1.buttonsBelow, y1.grid, y1.cellH]));
   check('    each cell says COOKED, AD HOC or TODAY at its foot; today is ringed in red with a red date; other months\' days are faint on the same ground',
         JSON.stringify(y1.tags) === '["COOKED","COOKED","AD HOC","TODAY",null]' && y1.ring === 'rgb(236, 48, 19) 0px 0px 0px 3px inset' && y1.todayNum === 'rgb(236, 48, 19)' &&
         y1.other.cell === '1' && y1.other.num === '0.4' && y1.other.bg === 'rgb(243, 242, 242)', JSON.stringify([y1.tags, y1.ring, y1.todayNum, y1.other]));
   check('    the panel says "Pick a day" until one is picked, and does not scroll sideways', y1.detail === 'Pick a day' && y1.panelScroll === 0, JSON.stringify([y1.detail, y1.panelScroll]));
+  /* A phone's cell is 38px inside: COOKED at 11px was cut to "COOKE" (10 Dec 2026), so there it is a square, its word kept: ink, as a done mark is. */
+  await hm.setViewportSize({ width: 412, height: 915 }); await hm.waitForTimeout(300);
+  const yPhone = await hm.evaluate(() => { const t = d => document.querySelector(`.history-day[data-date="${d}"] .history-day-tag`), R = el => el.getBoundingClientRect();
+    const fits = el => el.scrollWidth <= el.clientWidth + 1 && R(el).right <= R(el.closest('.history-day')).right;
+    return { cooked: t('2026-09-15').textContent, square: Math.round(R(t('2026-09-15')).width) + 'x' + Math.round(R(t('2026-09-15')).height), fill: getComputedStyle(t('2026-09-15')).backgroundColor,
+      today: fits(t('2026-09-22')), adhoc: fits(t('2026-09-20')) }; });
+  await hm.setViewportSize({ width: 1280, height: 800 }); await hm.waitForTimeout(300);
+  check('    on a phone COOKED is an 8px ink square in its cell, the word kept for a screen reader, and TODAY and AD HOC fit theirs',
+        yPhone.cooked === 'COOKED' && yPhone.square === '8x8' && yPhone.fill === 'rgb(32, 30, 29)' && yPhone.today && yPhone.adhoc, JSON.stringify(yPhone));
   const w3 = await weekendLook(hm);
   check('    Saturday and Sunday are a shade darker than the weekdays, cooked or not (#212)',
         w3.day === 'rgb(243, 242, 242)' && w3.dayCooked === w3.day && w3.end === 'rgb(236, 235, 235)' && w3.endCooked === w3.end, JSON.stringify(w3));
@@ -10577,30 +10324,22 @@ const check = (name, pass, detail) => {
       entries: document.querySelectorAll('.history-day-recipe').length, mealFirst: R(meal).left < R(kind).left && Math.abs(R(meal).top - R(kind).top) < 2,
       below: R(meal).top > R(adhoc.querySelector('span > :first-child')).bottom - 2, sep: getComputedStyle(kind, '::before').content, colour: cs(meal).color };
   });
-  check('    picking a day fills it with ink; the panel\'s day title is 26px over a 2px ink rule; an entry reads "LUNCH · AD HOC" in red under its name',
-        y2.cell === 'rgb(32, 30, 29) / rgb(243, 242, 242)' && y2.title === '26px 2px rgb(32, 30, 29)' && y2.entries === 2 && y2.mealFirst && y2.below && /·/.test(y2.sep) && y2.colour === 'rgb(174, 24, 0)',
+  check('    picking a day fills it with ink; the panel\'s day title is 28px over a 2px ink rule; an entry reads "LUNCH · AD HOC" in ink-72 under its name',
+        y2.cell === 'rgb(32, 30, 29) / rgb(243, 242, 242)' && y2.title === '28px 2px rgb(32, 30, 29)' && y2.entries === 2 && y2.mealFirst && y2.below && /·/.test(y2.sep) && y2.colour === 'rgba(32, 30, 29, 0.72)',
         JSON.stringify(y2));
   const histHits = await hitScan(hm, '#view-history .history-head');
   check('    ‹, › and the buttons beside them answer a tap over 44px', histHits.n === 5 && histHits.miss.length === 0, JSON.stringify(histHits));
-  await hm.evaluate(() => { applyTheme('dark'); rerenderForTheme(); }); await hm.waitForTimeout(300);
+  await hm.evaluate(() => { applyTheme('dark'); }); await hm.waitForTimeout(300);
   const y3 = await histLook(hm);
   check('    in dark the bars take the dark colours without a redraw, and the five are all different (the spec\'s dark accent-300 and accent-800 are one colour)',
         y3.bars[0].segs[0] === 'rgb(255, 86, 60)' && y3.bars[0].segs[1] === 'rgb(241, 238, 236)' && new Set(y3.mix).size === 5, JSON.stringify([y3.bars, y3.mix]));
   const w4 = await weekendLook(hm);
   check('    in dark the weekend is a shade lighter than the weekdays', w4.end === 'rgb(31, 30, 29)' && w4.day !== w4.end, JSON.stringify(w4));
-  await hm.evaluate(() => { applyTheme('light'); rerenderForTheme(); }); await hm.waitForTimeout(200);
-  await hm.evaluate(() => applyStyle('classic')); await hm.waitForTimeout(300);
-  const y4 = await histLook(hm);
-  await hm.evaluate(() => applyStyle('modernist')); await hm.waitForTimeout(300);
-  const y5 = await histLook(hm);
-  check('switching style redraws History: Classic\'s pies and plain cells, then Modernist\'s bars and words again',
-        y4.pies === 2 && y4.bars.length === 0 && y4.tags.every(t => t === null) && y5.pies === 0 && y5.bars.length === 2 && y5.tags[3] === 'TODAY',
-        JSON.stringify([y4.pies, y4.bars.length, y4.tags, y5.pies, y5.bars.length, y5.tags]));
+  await hm.evaluate(() => { applyTheme('light'); }); await hm.waitForTimeout(200);
   await hm.close();
 
   const hp = await browser.newPage({ viewport: { width: 412, height: 915 } });
   hp.__label = 'history, modernist, phone';
-  await hp.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await hp.clock.setFixedTime(FIXTURE_NOW);
   await hp.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await hp.waitForTimeout(1200);
@@ -10633,23 +10372,9 @@ const check = (name, pass, detail) => {
       scroll: Math.max(document.documentElement.scrollWidth - innerWidth, (b => b.scrollWidth - b.clientWidth)(document.querySelector('.settings-body'))) };
   });
   const setTab = async (pg, t) => { await pg.click(`[data-settings-tab-btn="${t}"]`); await pg.waitForTimeout(200); };
-  const gc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  gc.__label = 'settings, classic';
-  await gc.clock.setFixedTime(FIXTURE_NOW);
-  await gc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await gc.waitForTimeout(1200);
-  await gc.evaluate(() => showView('settings')); await gc.waitForTimeout(300);
-  await setTab(gc, 'library');
-  const g0 = await setLook(gc);
-  await setTab(gc, 'help');
-  const g0h = await setLook(gc);
-  check('Classic\'s Settings is as it was: boxed tabs with the open one filled, list rows as cards, the quick answers a bulleted list',
-        g0.on.bg !== 'rgba(0, 0, 0, 0)' && g0.row.left === '1px' && g0.block.max === 'none' && g0h.answer.list === 'disc' && !/OPEN/.test(g0h.answer.open), JSON.stringify([g0.on, g0.row, g0.block, g0h.answer]));
-  await gc.close();
 
   const gm = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   gm.__label = 'settings, modernist';
-  await gm.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await gm.clock.setFixedTime(FIXTURE_NOW);
   await gm.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await gm.waitForTimeout(1200);
@@ -10659,9 +10384,9 @@ const check = (name, pass, detail) => {
   check('Modernist\'s Settings: a 56px title; the tabs are words, the open one with a 4px red rule standing on the 2px rule beneath, 44px to tap',
         g1.h1 === '56px' && g1.on.rule === '4px rgb(236, 48, 19)' && g1.on.bg === 'rgba(0, 0, 0, 0)' && g1.on.onRule && g1.on.h >= 44 && g1.off === 'rgba(0, 0, 0, 0)' && /^2px /.test(g1.bar),
         JSON.stringify([g1.h1, g1.on, g1.off, g1.bar]));
-  check('    blocks up to 860px between 2px rules with 11px labels; boxes and selects 44px with a 2px rule on grey; the lookup 48px in red',
-        g1.block.max === '860px' && g1.block.rule === '2px' && g1.block.label === '11px' && g1.box.h === 44 && g1.box.border === '2px' && g1.box.bg === 'rgb(234, 233, 233)' &&
-        g1.lookup.h === 48 && g1.lookup.border === 'rgb(236, 48, 19)', JSON.stringify([g1.block, g1.box, g1.lookup]));
+  check('    blocks up to 860px between 2px rules with 11px labels; boxes and selects 44px with a 1px rule on the page\'s ground; the lookup 48px, ruled as the rest',
+        g1.block.max === '860px' && g1.block.rule === '2px' && g1.block.label === '11px' && g1.box.h === 44 && g1.box.border === '1px' && g1.box.bg === 'rgb(243, 242, 242)' &&
+        g1.lookup.h === 48 && g1.lookup.border === 'rgb(32, 30, 29)', JSON.stringify([g1.block, g1.box, g1.lookup]));
   await setTab(gm, 'library');
   await gm.click('#libraryCheckRunBtn'); await gm.waitForTimeout(200);
   const g2 = await setLook(gm);
@@ -10680,7 +10405,6 @@ const check = (name, pass, detail) => {
 
   const gp = await browser.newPage({ viewport: { width: 412, height: 915 } });
   gp.__label = 'settings, modernist, phone';
-  await gp.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await gp.clock.setFixedTime(FIXTURE_NOW);
   await gp.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await gp.waitForTimeout(1200);
@@ -10702,37 +10426,20 @@ const check = (name, pass, detail) => {
   });
   const openGroup = async pg => { await pg.evaluate(() => showView('planner')); await pg.waitForTimeout(300);
     await pg.locator('.group-badge').first().click({ position: { x: 20, y: 10 } }); await pg.waitForTimeout(500); };
-  const ec = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  ec.__label = 'everything else, classic';
-  await ec.clock.setFixedTime(FIXTURE_NOW);
-  await ec.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await ec.waitForTimeout(1200);
-  await openGroup(ec);
-  const e0 = await groupLook(ec);
-  check('Classic\'s Group Viewer keeps its own colours: gold and sage for the two dishes',
-        e0.swatches.join() === 'rgb(176, 138, 46),rgb(124, 148, 115)' && e0.lanes.length === 2 && e0.lanes[0] === 'rgb(176, 138, 46)'
-        && e0.marks.length > 0 && e0.marks.every(c => e0.lanes.includes(c)), JSON.stringify(e0));
-  await ec.close();
 
   const em = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   em.__label = 'everything else, modernist';
-  await em.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await em.clock.setFixedTime(FIXTURE_NOW);
   await em.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await em.waitForTimeout(1200);
   await openGroup(em);
   const e1 = await groupLook(em);
-  await em.evaluate(() => { applyTheme('dark'); rerenderForTheme(); }); await em.waitForTimeout(300);
+  await em.evaluate(() => { applyTheme('dark'); }); await em.waitForTimeout(300);
   const e2 = await groupLook(em);
-  await em.evaluate(() => { applyTheme('light'); rerenderForTheme(); }); await em.waitForTimeout(200);
+  await em.evaluate(() => { applyTheme('light'); }); await em.waitForTimeout(200);
   check('Modernist\'s Group Viewer draws the dishes in ink and red, white words on the lanes; in dark, light ink and red with dark words',
         e1.swatches.join() === 'rgb(32, 30, 29),rgb(221, 43, 15)' && e1.lanes.join() === 'rgb(32, 30, 29),rgb(221, 43, 15)' && e1.laneText === 'rgb(255, 255, 255)' && e1.marks.length > 0 && e1.marks.every(c => e1.lanes.includes(c)) &&
         e2.swatches.join() === 'rgb(241, 238, 236),rgb(255, 86, 60)' && e2.laneText === 'rgb(22, 21, 20)', JSON.stringify([e1, e2]));
-  await em.evaluate(() => applyStyle('classic')); await em.waitForTimeout(300);
-  const e3 = await groupLook(em);
-  await em.evaluate(() => applyStyle('modernist')); await em.waitForTimeout(300);
-  check('    switching style redraws it in Classic\'s gold and sage', e3.swatches.join() === 'rgb(176, 138, 46),rgb(124, 148, 115)', JSON.stringify(e3));
-
   await em.evaluate(() => { showView('history'); }); await em.waitForTimeout(200);
   await em.click('#historyAddEntryBtn'); await em.waitForTimeout(300);
   await em.click('#adHocMealChoices .meal-type-btn[data-meal="lunch"]'); await em.waitForTimeout(200);
@@ -10740,8 +10447,8 @@ const check = (name, pass, detail) => {
     return { frame: cs(panel).borderTopWidth + ' ' + cs(panel).borderTopColor, h2: cs(panel.querySelector('h2')).fontSize + ' ' + cs(panel.querySelector('h2')).fontWeight,
       on: cs(panel.querySelector('.meal-type-btn.on')).backgroundColor, cancel: (b => cs(b).textDecorationLine + ' ' + cs(b).color)(document.getElementById('adHocCancel')),
       input: Math.round(document.getElementById('adHocTitle').getBoundingClientRect().height) }; });
-  check('    a dialog has a 2px ink frame, a 24px heading, the chosen meal in red, 44px boxes and CANCEL as red words',
-        e4.frame === '2px rgb(32, 30, 29)' && e4.h2 === '24px 800' && e4.on === 'rgb(221, 43, 15)' && e4.cancel === 'none rgb(174, 24, 0)' && e4.input >= 44, JSON.stringify(e4));
+  check('    a dialog has a 2px ink frame, a 28px heading, the chosen meal in ink, 44px boxes and CANCEL as underlined ink words (its one red is ADD)',
+        e4.frame === '2px rgb(32, 30, 29)' && e4.h2 === '28px 800' && e4.on === 'rgb(32, 30, 29)' && e4.cancel === 'underline rgb(32, 30, 29)' && e4.input >= 44, JSON.stringify(e4));
   await em.click('#adHocCancel'); await em.waitForTimeout(200);
   await em.evaluate(() => { document.getElementById('offlineBar').hidden = false; }); await em.waitForTimeout(100);
   const e5 = await em.evaluate(() => { const bar = document.getElementById('offlineBar'), cs = el => getComputedStyle(el);
@@ -10760,7 +10467,6 @@ const check = (name, pass, detail) => {
      labels say SEP on a British browser; and Enter on a card's own buttons does their job rather than opening the recipe. */
   const fx = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   fx.__label = 'fixes of 18 Oct, modernist';
-  await fx.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await fx.clock.setFixedTime(FIXTURE_NOW);
   await fx.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await fx.waitForTimeout(1200);
@@ -10810,10 +10516,9 @@ const check = (name, pass, detail) => {
   /* An estimated TIME (18 Oct 2026, converter 2026-10-18.2). "est. 25 min" shows an EST. tag beside the figure on the card, in
      the recipe's line, on the Planner and on the Shortlist; "35 min" shows none; the Weeknight, under 30 min view still counts
      an estimated recipe. In both looks, and on the Planner the time must not run into the SERVES button beside it. */
-  for (const look of ['classic', 'modernist']) {
+  for (const look of ['modernist']) {
     const es = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     es.__label = 'estimated TIME, ' + look;
-    await es.addInitScript(l => { try { localStorage.setItem('kitchen.style', l); } catch (e) {} }, look);
     await es.clock.setFixedTime(FIXTURE_NOW);
     await es.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await es.waitForTimeout(1200);
@@ -10859,7 +10564,6 @@ const check = (name, pass, detail) => {
   /* A British browser: the week labels still read SEP, as the design's three letters do. */
   const fg = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
   fg.__label = 'fixes of 18 Oct, en-GB';
-  await fg.addInitScript(() => { try { localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} });
   await fg.clock.setFixedTime(FIXTURE_NOW);
   await fg.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await fg.waitForTimeout(1200);
@@ -10872,18 +10576,6 @@ const check = (name, pass, detail) => {
         fgBand === 'THIS WEEK · 22–24 SEP' && fgOpt === 'THIS WEEK · 22–24 SEP' && fgSays === 'Sept', JSON.stringify([fgBand, fgOpt, fgSays]));
   await fg.close();
 
-  /* Classic's cards too: Enter on + adds to the shortlist rather than opening the recipe. */
-  const fxc = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  fxc.__label = 'fixes of 18 Oct, classic';
-  await fxc.clock.setFixedTime(FIXTURE_NOW);
-  await fxc.goto('file://' + path.join(__dirname, 'app-under-test.html'));
-  await fxc.waitForTimeout(1200);
-  const fxcId = await fxc.evaluate(() => document.querySelector('#recipeGrid .rcard').dataset.id);
-  await fxc.focus(`#recipeGrid [data-shortlist="${fxcId}"]`); await fxc.keyboard.press('Enter'); await fxc.waitForTimeout(300);
-  const fxc1 = await fxc.evaluate(id => ({ on: loadShortlist().filter(i => i.recipeId === id).length, view: state.view }), fxcId);
-  check('Classic: Enter on a card\'s + puts it on the shortlist and leaves the recipe closed', fxc1.on === 1 && fxc1.view === 'recipes', JSON.stringify(fxc1));
-  await fxc.close();
-
   /* TL-BEGIN */
   /* ---- The timeline (run sheet PR 1, 23 Oct 2026, docs/PLAN-RUN-SHEET.md §7) ----
      The 22 Oct review's fixes and the ticks driving the bars, each at a tablet and a phone width in both looks, in the single viewer and in the
@@ -10893,7 +10585,6 @@ const check = (name, pass, detail) => {
   const tlRun = async (look, w) => {
     const p = await browser.newPage({ viewport: { width: w, height: 900 } });
     p.__label = `timeline ${look} ${w}`;
-    await p.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     await p.clock.setFixedTime(FIXTURE_NOW);
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await p.waitForTimeout(1200);
@@ -10944,7 +10635,7 @@ const check = (name, pass, detail) => {
       const boxOf = (root, recipe, handle, carried) => (recipe ? root.querySelector(`.stacked-recipe[data-recipe-id="${recipe}"]`) : root).querySelector(`.box-cell${carried ? '.passthrough' : ':not(.passthrough)'}[data-handle="${handle}"]`);
       const scrolls = () => [window.scrollY, ...[...document.querySelectorAll('.viewer-body')].map(e => e.scrollTop)].join(',');
       const paint = (root, id) => { const b = [...root.querySelectorAll('.timeline-lane-abs')].find(x => (x.dataset.recipeId || '') + ':' + x.dataset.handle === id);
-        const probe = document.createElement('i'); probe.style.background = 'var(--well)'; document.body.appendChild(probe); const well = getComputedStyle(probe).backgroundColor; probe.remove();
+        const probe = document.createElement('i'); probe.style.background = 'var(--color-surface)'; document.body.appendChild(probe); const well = getComputedStyle(probe).backgroundColor; probe.remove();
         const lab = b.querySelector('span'); return { bg: getComputedStyle(b).backgroundColor, well, tick: getComputedStyle(lab, '::before').content }; };
 
       /* The same walk in both viewers: tick the instant step's box (which ticks what fed it), tick the carried box, untick the first, redraw, reset. */
@@ -11010,10 +10701,10 @@ const check = (name, pass, detail) => {
       swatch: getComputedStyle(document.querySelector(`#groupFlowMount .stacked-recipe[data-recipe-id="${m.dataset.recipeId}"] .recipe-swatch`)).backgroundColor })));
     out.diamonds = await diamonds();
     if (look === 'modernist') {
-      await p.evaluate(() => { applyTheme('dark'); rerenderForTheme(); });
+      await p.evaluate(() => { applyTheme('dark'); });
       await p.waitForTimeout(300);
       out.diamondsDark = await diamonds();
-      await p.evaluate(() => { applyTheme('light'); rerenderForTheme(); });
+      await p.evaluate(() => { applyTheme('light'); });
       await p.waitForTimeout(200);
     }
     /* The arrow in print: the page is asked for its print styles. */
@@ -11025,7 +10716,7 @@ const check = (name, pass, detail) => {
     return out;
   };
   const tl = {};
-  for (const look of ['classic', 'modernist']) for (const w of [1280, 412]) tl[`${look} ${w}`] = await tlRun(look, w);
+  for (const look of ['modernist']) for (const w of [1280, 412]) tl[`${look} ${w}`] = await tlRun(look, w);
   const tlAll = (name, pass, detail) => {   // one check over the four looks and widths: it fails if any one does, and says which
     const bad = Object.keys(tl).filter(k => !pass(tl[k], k));
     check(name, bad.length === 0, bad.length ? 'fails at ' + bad.map(k => k + ': ' + JSON.stringify(detail(tl[k]))).join(' | ').slice(0, 600) : '');
@@ -11062,10 +10753,10 @@ const check = (name, pass, detail) => {
   const dishColours = d => d && d.length === 4 && sameSet(d.map(x => x.id).sort(), ['tl-d1', 'tl-d2', 'tl-d3', 'tl-d4']) && d.every(x => x.mark === x.swatch) && new Set(d.map(x => x.swatch)).size === 4;
   tlAll('Group Viewer: each dish\'s [instant] diamond is its own dish\'s colour (Modernist in dark too), in a group of four',
         t => dishColours(t.diamonds) && (t.diamondsDark === undefined || dishColours(t.diamondsDark)), t => [t.diamonds, t.diamondsDark]);
-  tlAll('Classic and Modernist both draw the arrow when the table runs on to the right, not when it fits, not at its end, and not in print',
+  tlAll('the arrow is drawn when the table runs on to the right, not when it fits, not at its end, and not in print',
         (t, k) => t.cue.over > 2 ? t.cue.display === 'block' && t.cue.atEnd === 'none' && t.cuePrint === 'none' : t.cue.display === 'none' && t.cuePrint === 'none', t => [t.cue, t.cuePrint]);
   check('    and the arrow is wanted at a phone\'s width and not at a tablet\'s (the made-up dishes\' table is wider than 412px, narrower than 1280px)',
-        tl['classic 412'].cue.over > 2 && tl['modernist 412'].cue.over > 2 && tl['classic 1280'].cue.over <= 2 && tl['modernist 1280'].cue.over <= 2, J(Object.keys(tl).map(k => [k, tl[k].cue.over])));
+        tl['modernist 412'].cue.over > 2 && tl['modernist 1280'].cue.over <= 2, J(Object.keys(tl).map(k => [k, tl[k].cue.over])));
   tlAll('none of it wrote anything: no tick, tap or redraw reached the stub', t => t.writes1 === t.writes0, t => [t.writes0, t.writes1]);
   /* TL-END */
 
@@ -11078,7 +10769,6 @@ const check = (name, pass, detail) => {
   const hoRun = async (look, w) => {
     const p = await browser.newPage({ viewport: { width: w, height: 900 } });
     p.__label = `hands off ${look} ${w}`;
-    await p.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     await p.clock.setFixedTime(FIXTURE_NOW);
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await p.waitForTimeout(1200);
@@ -11107,9 +10797,9 @@ const check = (name, pass, detail) => {
       res.writes0 = window.__WRITES__.length;
       openRecipe('ho-main', 'recipes'); await wait(350);
       res.single = drawn(document.getElementById('flowMount')); res.tokenLight = token();
-      applyTheme('dark'); rerenderForTheme(); await wait(300);
+      applyTheme('dark'); await wait(300);
       res.singleDark = drawn(document.getElementById('flowMount')); res.tokenDark = token();
-      applyTheme('light'); rerenderForTheme(); await wait(200);
+      applyTheme('light'); await wait(200);
       openGroup(gid, 'planner'); await wait(350);
       res.group = drawn(document.getElementById('groupFlowMount'));
       await (async () => { let t; do { t = writeQueue; await t; } while (t !== writeQueue); })();
@@ -11121,7 +10811,7 @@ const check = (name, pass, detail) => {
     return out;
   };
   const ho = {};
-  for (const look of ['classic', 'modernist']) for (const w of [1280, 412]) ho[`${look} ${w}`] = await hoRun(look, w);
+  for (const look of ['modernist']) for (const w of [1280, 412]) ho[`${look} ${w}`] = await hoRun(look, w);
   const hoAll = (name, pass, detail) => {
     const bad = Object.keys(ho).filter(k => !pass(ho[k], k));
     check(name, bad.length === 0, bad.length ? 'fails at ' + bad.map(k => k + ': ' + JSON.stringify(detail(ho[k]))).join(' | ').slice(0, 900) : '');
@@ -11157,7 +10847,7 @@ const check = (name, pass, detail) => {
     const p = await browser.newPage({ viewport: { width: w, height: 1000 } });
     p.__label = `run sheet ${look} ${w}`;
     /* AVOID THE CLASH opens on since #209; these checks are about the button that is off until pressed, so this device is set off (the default has its own checks below). */
-    await p.addInitScript(l => { try { localStorage.setItem('kitchen.clashDefault', 'off'); if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
+    await p.addInitScript(l => { try { localStorage.setItem('kitchen.clashDefault', 'off'); } catch (e) {} }, look);
     await p.clock.setFixedTime(FIXTURE_NOW);
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await p.waitForTimeout(1200);
@@ -11262,7 +10952,7 @@ const check = (name, pass, detail) => {
     return out;
   };
   const rs = {};
-  for (const look of ['classic', 'modernist']) for (const w of [1280, 412]) rs[`${look} ${w}`] = await rsRun(look, w);
+  for (const look of ['modernist']) for (const w of [1280, 412]) rs[`${look} ${w}`] = await rsRun(look, w);
   const rsAll = (name, pass, detail) => {
     const bad = Object.keys(rs).filter(k => !pass(rs[k], k));
     check(name, bad.length === 0, bad.length ? 'fails at ' + bad.map(k => k + ': ' + JSON.stringify(detail(rs[k]))).join(' | ').slice(0, 900) : '');
@@ -11397,11 +11087,10 @@ const check = (name, pass, detail) => {
 
   /* ---- A dish's name once in the Group Viewer (issue #192, 25 Oct 2026) ----
      Its header names it (colour, name, SERVES, buttons), and it used to be named again above its diagram. Both looks; the single viewer keeps its one title;
-     Modernist's "n / N TICKED" sits in the header, follows a tick and RESET TICKS, and Classic does not show it. */
+     Modernist's "n / N TICKED" sits in the header and follows a tick and RESET TICKS. */
   const tiRun = async look => {
     const p = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
     p.__label = 'dish titles, ' + look;
-    await p.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     await p.clock.setFixedTime(FIXTURE_NOW);
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
     await p.waitForTimeout(1200);
@@ -11434,19 +11123,17 @@ const check = (name, pass, detail) => {
     await p.close();
     return out;
   };
-  for (const look of ['classic', 'modernist']) {
-    const ti = await tiRun(look), cap = look === 'classic' ? 'Classic' : 'Modernist';
-    check(`${cap}: in the Group Viewer each dish's name is shown once, in its header, and not again above its diagram`,
+  for (const look of ['modernist']) {
+    const ti = await tiRun(look);
+    check(`in the Group Viewer each dish's name is shown once, in its header, and not again above its diagram`,
           ti.before.length === 2 && ti.before.every(d => d.once === 1 && d.flowTitles === 0 && d.cells > 0) && ti.before[0].head === 'Test Ti Alpha Dish' && ti.before[1].head === 'Test Ti Beta Dish', JSON.stringify(ti.before));
-    check(`    and a recipe opened on its own still has its one title${look === 'modernist' ? ' with its "n / N TICKED" beside it' : ''}`,
-          ti.single.titles === 1 && ti.single.text === 'Test Ti Alpha Dish' && (look === 'classic' ? true : /^0 \/ \d+ TICKED$/.test(ti.single.ticked || '')), JSON.stringify(ti.single));
-    if (look === 'modernist') {
+    check('    and a recipe opened on its own still has its one title with its "n / N TICKED" beside it',
+          ti.single.titles === 1 && ti.single.text === 'Test Ti Alpha Dish' && /^0 \/ \d+ TICKED$/.test(ti.single.ticked || ''), JSON.stringify(ti.single));
+    {
       const n = ti.before[0].cells;
       check('    the dish\'s "0 / N TICKED" is in its header, counts a tick in that dish only, and RESET TICKS brings it back to 0',
             ti.before.every(d => d.tickedShown) && ti.before[0].ticked === `0 / ${n} TICKED` && /^[1-9]\d* \/ \d+ TICKED$/.test(ti.ticked[0].ticked) && ti.ticked[1].ticked === ti.before[1].ticked
             && ti.reset[0].ticked === `0 / ${n} TICKED`, JSON.stringify([ti.before.map(d => d.ticked), ti.ticked.map(d => d.ticked), ti.reset.map(d => d.ticked)]));
-    } else {
-      check('    the tick count is Modernist\'s: Classic draws none in a dish\'s header', ti.before.every(d => !d.tickedShown), JSON.stringify(ti.before.map(d => d.tickedShown)));
     }
   }
 
@@ -11459,7 +11146,6 @@ const check = (name, pass, detail) => {
     const p = await browser.newPage({ viewport: { width, height: 900 } });
     p.__label = `sign-in ${look} ${width}`;
     await p.addInitScript(l => {
-      try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {}
       window.__CREDS__ = [];
       window.PasswordCredential = class { constructor(o) { this.id = o.id; this.password = o.password; this.name = o.name; this.type = 'password'; } };
       try { Object.defineProperty(navigator, 'credentials', { value: { store(c) { window.__CREDS__.push({ id: c.id, password: c.password, name: c.name }); return Promise.resolve(c); } }, configurable: true }); } catch (e) {}
@@ -11507,8 +11193,8 @@ const check = (name, pass, detail) => {
     await p.close();
     return out;
   };
-  for (const [look, width] of [['classic', 1280], ['modernist', 390]]) {
-    const lg = await lgRun(look, width), cap = `${look === 'classic' ? 'Classic' : 'Modernist'} at ${width}px`;
+  for (const [look, width] of [['modernist', 1280], ['modernist', 390]]) {
+    const lg = await lgRun(look, width), cap = `At ${width}px`;
     check(`${cap}: the sign-in form is one a password manager reads (post; the email is type email, name email, autocomplete username; the password is name password, autocomplete current-password), and a first visit has the cursor in the email box and no NOT YOU? link`,
           lg.fresh.method === 'post' && lg.fresh.emailName === 'email' && lg.fresh.emailAuto === 'username' && lg.fresh.emailType === 'email' && lg.fresh.passName === 'password' && lg.fresh.passAuto === 'current-password'
           && lg.fresh.passType === 'password' && lg.fresh.focus === 'loginEmail' && lg.fresh.email === '' && !lg.fresh.forgetShown && lg.fresh.stored === null, JSON.stringify(lg.fresh));
@@ -11557,7 +11243,6 @@ const check = (name, pass, detail) => {
     const p = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
     p.__label = `timers ${look}${reduced ? ' reduced motion' : ''}`;
     await p.addInitScript(l => {
-      try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {}
       window.__chime = { made: 0, resumed: 0, starts: 0 }; window.__vib = [];
       class FakeAudio {
         constructor() { window.__chime.made++; this.state = 'suspended'; this.currentTime = 0; this.destination = {}; }
@@ -11638,8 +11323,8 @@ const check = (name, pass, detail) => {
     return out;
   };
   const ots = {};
-  for (const look of ['classic', 'modernist']) ots[look] = await otRun(look, false);
-  ots['classic reduced'] = await otRun('classic', true);
+  for (const look of ['modernist']) ots[look] = await otRun(look, false);
+  ots['modernist reduced'] = await otRun('modernist', true);
   ots['modernist reduced'] = await otRun('modernist', true);
   const otAll = (name, pass, detail) => {
     const ok = k => { try { return pass(ots[k], k); } catch (e) { return false; } };
@@ -11694,7 +11379,7 @@ const check = (name, pass, detail) => {
     const p = await browser.newPage({ viewport: { width: w, height: 1000 } });
     p.__label = `cooking ${look} ${w}`;
     /* The clash is left in at the start, as these checks follow it from there (AVOID THE CLASH opens on since #209). */
-    await p.addInitScript(l => { try { localStorage.setItem('kitchen.clashDefault', 'off'); if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
+    await p.addInitScript(l => { try { localStorage.setItem('kitchen.clashDefault', 'off'); } catch (e) {} }, look);
     const at = m => new Date(+FIXTURE_NOW + m * 60000);
     await p.clock.setFixedTime(at(0));
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
@@ -11780,7 +11465,7 @@ const check = (name, pass, detail) => {
     return out;
   };
   const rcs = {};
-  for (const look of ['classic', 'modernist']) for (const w of [1280, 412]) rcs[`${look} ${w}`] = await rcRun(look, w);
+  for (const look of ['modernist']) for (const w of [1280, 412]) rcs[`${look} ${w}`] = await rcRun(look, w);
   const rcAll = (name, pass, detail) => {
     const ok = k => { try { return pass(rcs[k], k); } catch (e) { return false; } };
     const bad = Object.keys(rcs).filter(k => !ok(k));
@@ -11831,7 +11516,6 @@ const check = (name, pass, detail) => {
   const rdRun = async (look, w) => {
     const p = await browser.newPage({ viewport: { width: w, height: 1000 } });
     p.__label = `start and done ${look} ${w}`;
-    await p.addInitScript(l => { try { if (l === 'modernist') localStorage.setItem('kitchen.style', 'modernist'); } catch (e) {} }, look);
     const at = m => new Date(+FIXTURE_NOW + m * 60000);
     await p.clock.setFixedTime(at(0));
     await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
@@ -11896,7 +11580,7 @@ const check = (name, pass, detail) => {
     return out;
   };
   const rds = {};
-  for (const look of ['classic', 'modernist']) for (const w of [1280, 412]) rds[`${look} ${w}`] = await rdRun(look, w);
+  for (const look of ['modernist']) for (const w of [1280, 412]) rds[`${look} ${w}`] = await rdRun(look, w);
   const rdAll = (name, pass, detail) => {
     const ok = k => { try { return pass(rds[k], k); } catch (e) { return false; } };
     const bad = Object.keys(rds).filter(k => !ok(k));
@@ -12107,8 +11791,7 @@ const check = (name, pass, detail) => {
   xtM = await xtMark();
   /* The fixture's own tick for this week (it names nothing on the list) is counted in the question with the one made above. */
   let xtAsked = '';
-  xt.once('dialog', d => { xtAsked = d.message(); d.accept(); });
-  await xt.click('#shopClearBtn'); await xt.waitForTimeout(200); await xtDrain();
+  await xt.click('#shopClearBtn'); xtAsked = await answerAsk(xt, true); await xt.waitForTimeout(200); await xtDrain();
   const xtClear = await xtWrites(xtM), xtAfterClear = await xtList();
   check('    CLEAR TICKS says the ticked extra will be taken off, deletes that one row by its id, and unticks the recipe row',
         /Untick all \d+ items? on this list\?/.test(xtAsked) && /1 ticked item you added will be taken off/.test(xtAsked)
@@ -12123,8 +11806,8 @@ const check = (name, pass, detail) => {
         xtGone.length === 1 && xtGone[0].op === 'delete' && xtGone[0].ins === 'id:1' && !(await xtList()).some(r => r.name === 'Zq washing powder'), JSON.stringify(xtGone));
 
   xtM = await xtMark();
-  xt.once('dialog', d => d.accept());
   await xt.setInputFiles('#importFileInput', { name: 'kitchen-backup-xt.json', mimeType: 'application/json', buffer: Buffer.from(xtFile) });
+  await answerAsk(xt, true);
   await xt.waitForTimeout(1200); await xtDrain();
   const xtIn = (await xtWrites(xtM)).filter(w => w.table === 'shopping_extras' && w.op === 'upsert').flatMap(w => w.rows).map(r => [r.name, r.aisle, r.amount || '', !!r.ticked].join('|')).sort();
   const xtBack = (await xt.evaluate(() => loadShoppingExtras().map(x => x.name))).sort();
@@ -12188,8 +11871,7 @@ const check = (name, pass, detail) => {
   await xr.click('.shop-extra[data-name="Zq washing powder"] input', { force: true }); await xr.click('.shop-extra[data-name="Zq tea"] input', { force: true });
   await xr.waitForTimeout(150); await xrDrain();
   xrM = await xrMark();
-  xr.once('dialog', d => d.accept());
-  await xr.click('#shopClearBtn'); await xr.waitForTimeout(200); await xrDrain();
+  await xr.click('#shopClearBtn'); await answerAsk(xr, true); await xr.waitForTimeout(200); await xrDrain();
   const xrW3 = await xrWrites(xrM);
   await xr.click('#shopRegularsBtn'); await xr.waitForTimeout(150);
   const xr3 = await xrState();
@@ -12326,8 +12008,8 @@ const check = (name, pass, detail) => {
   const xaFile = await xa.evaluate(() => JSON.stringify(exportPayload()));
   const xaOut = (JSON.parse(xaFile).shoppingExtraAisles || []).map(m => [m.name, m.label, m.aisle].join('|')).sort();
   xaM = await xaMark();
-  xa.once('dialog', d => d.accept());
   await xa.setInputFiles('#importFileInput', { name: 'kitchen-backup-xa.json', mimeType: 'application/json', buffer: Buffer.from(xaFile) });
+  await answerAsk(xa, true);
   await xa.waitForTimeout(1200); await xaDrain();
   const xaIn = (await xaWrites(xaM)).filter(w => /^shopping_extra_aisles:upsert/.test(w));
   check('    EXPORT DATA carries the remembered aisles and IMPORT DATA puts them back, upserted on the household and the name',
@@ -12353,6 +12035,97 @@ const check = (name, pass, detail) => {
   })();
   check('    without the shopping_extra_aisles table an item is still added, and nothing is remembered, written there or exported',
         !xaOld.on && JSON.stringify(xaOld.tables) === JSON.stringify(['shopping_extras']) && !xaOld.exported && xaOld.row, JSON.stringify(xaOld));
+
+  /* THE HOUSE RULES ON SCREEN (docs/PLAN-MODERNIST-ONLY.md, Stage 4, 11 Dec 2026). core.test.js holds the stylesheets to the type
+     scale and the spaces; these are the rules a lint cannot see, read from what the browser draws on a tablet: every field on the
+     page's ground with a 1px ink border, every chip with a solid edge, the × buttons in ink-72, the brand square before the name,
+     long instructions as meta lines, and nothing to tap under 44px on the screens the design review measured. */
+  const hr = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+  hr.__label = 'house rules';
+  await hr.clock.setFixedTime(FIXTURE_NOW);
+  await hr.goto('file://' + path.join(__dirname, 'app-under-test.html'));
+  await hr.waitForTimeout(1200);
+  const hrScreens = {
+    planner: () => hr.evaluate(() => showView('planner')),
+    viewer: async () => { await hr.evaluate(() => showView('recipes')); await hr.locator('.rcard').first().click(); },
+    newRecipe: async () => { await hr.evaluate(() => showView('recipes')); await hr.evaluate(() => openAddModal()); },
+    diary: async () => { await hr.evaluate(() => showView('history')); await hr.getByRole('button', { name: '+ ENTRY' }).click(); },
+    filters: async () => { await hr.evaluate(() => showView('recipes')); await hr.click('#filtersBtn'); },
+    ingredients: async () => { await hr.evaluate(() => showView('settings')); await hr.click('[data-settings-tab-btn="ingredients"]'); },
+    library: async () => { await hr.evaluate(() => showView('settings')); await hr.click('[data-settings-tab-btn="library"]'); },
+    help: async () => { await hr.evaluate(() => showView('settings')); await hr.click('[data-settings-tab-btn="help"]'); }
+  };
+  const hrSeen = { fields: [], chips: [], xs: [], short: [], nFields: 0, nChips: 0, nXs: 0, fills: {} };
+  for (const [name, reach] of Object.entries(hrScreens)) {
+    await hr.evaluate(() => { document.querySelectorAll('.modal-overlay.open .modal-close, .filter-sheet-close').forEach(b => b.click()); });
+    await reach(); await hr.waitForTimeout(300);
+    await hr.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+    const r = await hr.evaluate(name => {
+      const out = { fields: [], chips: [], xs: [], short: [], nFields: 0, nChips: 0, nXs: 0, fills: {} };
+      const seen = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+      const id = e => name + ' ' + e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '');
+      /* Red fills behind words (Stage 5): counted in the dialog or sheet that is open, else on the page. The brand square and a
+         chart's swatches and bars have no words and are not counted. */
+      const top = document.querySelector('.modal-overlay.open, .filter-sheet.open') || document.body;
+      out.fills[name] = [...top.querySelectorAll('*')].filter(e => seen(e) && getComputedStyle(e).backgroundColor === 'rgb(221, 43, 15)' && e.innerText.trim())
+        .map(e => e.innerText.trim().replace(/\s+/g, ' ').slice(0, 20));
+      const bg = getComputedStyle(document.body).backgroundColor, ink = getComputedStyle(document.body).color;
+      for (const f of document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]), select, textarea')) {
+        if (!seen(f) || f.closest('.searchbar')) continue; out.nFields++;
+        const c = getComputedStyle(f);
+        if (c.backgroundColor !== bg || c.borderTopWidth !== '1px' || c.borderTopStyle !== 'solid' || c.borderTopColor !== ink) out.fields.push(id(f) + ' ' + c.backgroundColor + ' ' + c.borderTopWidth + ' ' + c.borderTopStyle + ' ' + c.borderTopColor);
+      }
+      for (const ch of document.querySelectorAll('.chip, .fs-pill, .day-side-add')) {
+        if (!seen(ch)) continue; out.nChips++;
+        const c = getComputedStyle(ch);
+        if (c.borderTopStyle !== 'solid' || c.borderTopWidth !== '1px') out.chips.push(id(ch) + ' ' + c.borderTopWidth + ' ' + c.borderTopStyle);
+      }
+      for (const x of document.querySelectorAll('button')) {
+        if (!seen(x) || x.textContent.trim() !== '×' || x.closest('.modal-head, .filter-sheet-head') || x.classList.contains('modal-close')) continue; out.nXs++;
+        const c = getComputedStyle(x);
+        if (c.color !== 'rgba(32, 30, 29, 0.72)' || c.opacity !== '1') out.xs.push(id(x) + ' ' + c.color + ' ' + c.opacity);
+      }
+      for (const e of document.querySelectorAll('a[href], button, select, textarea, input:not([type=hidden]), label:has(input[type=checkbox])')) {
+        if (!seen(e) || (e.matches('input[type=checkbox], input[type=radio]') && e.closest('label'))) continue;
+        const b = e.getBoundingClientRect(), bf = getComputedStyle(e, '::before');
+        let w = b.width, h = b.height;
+        if (bf.content !== 'none' && bf.position === 'absolute') {
+          const n = v => parseFloat(v), t = n(bf.top), bo = n(bf.bottom), l = n(bf.left), ri = n(bf.right);
+          if (!isNaN(t) && !isNaN(bo)) h = Math.max(h, b.height - t - bo); if (!isNaN(l) && !isNaN(ri)) w = Math.max(w, b.width - l - ri);
+        }
+        if (h < 43.5 || w < 43.5) out.short.push(id(e) + ' "' + (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 20) + '" ' + Math.round(w) + 'x' + Math.round(h));
+      }
+      return out;
+    }, name);
+    for (const k of Object.keys(hrSeen)) hrSeen[k] = Array.isArray(hrSeen[k]) ? hrSeen[k].concat(r[k]) : typeof hrSeen[k] === 'object' ? Object.assign(hrSeen[k], r[k]) : hrSeen[k] + r[k];
+  }
+  check('house rules: every field is on the page\'s ground with a 1px solid ink border (planner, viewer, NEW RECIPE, + ENTRY, filters, three Settings tabs)',
+        hrSeen.nFields >= 20 && hrSeen.fields.length === 0, `${hrSeen.nFields} fields; ` + [...new Set(hrSeen.fields)].slice(0, 6).join(' | '));
+  check('    every chip, keyword pill and side chip has a 1px solid edge, none dashed',
+        hrSeen.nChips >= 5 && hrSeen.chips.length === 0, `${hrSeen.nChips} chips; ` + [...new Set(hrSeen.chips)].slice(0, 6).join(' | '));
+  check('    the × that removes a dish, a side or a shortlist idea is ink-72 at full strength, not faded',
+        hrSeen.nXs >= 3 && hrSeen.xs.length === 0, `${hrSeen.nXs} ×; ` + [...new Set(hrSeen.xs)].slice(0, 6).join(' | '));
+  check('    nothing on those screens answers a tap under 44px (VIEW THE LIST, WRITE ONE BY HAND, CANCEL, Library\'s two ticks, What\'s new\'s issue numbers, THE WHOLE LIST, the notes box)',
+        hrSeen.short.length === 0, [...new Set(hrSeen.short)].slice(0, 8).join(' | '));
+  const hrF = hrSeen.fills;
+  check('    one red fill a screen at most: VIEW THE LIST on the Planner, START COOKING on a recipe, a dialog\'s primary in a dialog',
+        Object.values(hrF).every(f => f.length <= 1) && JSON.stringify(hrF.planner) === '["VIEW THE LIST"]' && JSON.stringify(hrF.viewer) === '["START COOKING"]' &&
+        JSON.stringify(hrF.diary) === '["ADD"]', JSON.stringify(hrF));
+  await hr.evaluate(() => { document.querySelectorAll('.filter-sheet-close').forEach(b => b.click()); showView('recipes'); }); await hr.waitForTimeout(300);
+  const hrNew = await hr.evaluate(() => { const b = document.querySelector('.new-recipe'), bg = () => getComputedStyle(b).backgroundColor, out = [bg()]; showView('shopping'); out.push(bg()); showView('recipes'); return out; });
+  check('    NEW RECIPE is the red fill on Recipes, and an ordinary button on any other screen', JSON.stringify(hrNew) === '["rgb(221, 43, 15)","rgba(0, 0, 0, 0)"]', JSON.stringify(hrNew));
+  const hrBrand = await hr.evaluate(() => { const b = document.querySelector('.brand'), sq = b.querySelector('.brand-square'), nm = b.querySelector('.brand-mod'), R = e => e.getBoundingClientRect();
+    return { first: b.firstElementChild === sq, sq: Math.round(R(sq).width) + 'x' + Math.round(R(sq).height) + ' ' + getComputedStyle(sq).backgroundColor,
+      before: R(sq).right <= R(nm).left, inside: R(nm).right <= R(document.querySelector('.sidebar')).right }; });
+  check('    the brand row is the house\'s: a 16px square in the decorative red, then the name, inside the menu',
+        hrBrand.first && hrBrand.sq === '16x16 rgb(236, 48, 19)' && hrBrand.before && hrBrand.inside, JSON.stringify(hrBrand));
+  await hr.locator('.rcard').first().click(); await hr.waitForTimeout(300);
+  const hrHint = await hr.evaluate(() => { const h = document.querySelector('#flowMount > p.hint'), m = document.querySelector('.timeline-strip-head .meta-hint'), c = e => getComputedStyle(e);
+    return h && m && { hint: [c(h).fontSize, c(h).fontWeight, c(h).letterSpacing, c(h).textTransform].join(' '), upper: h.textContent === h.textContent.toUpperCase(),
+      meta: [c(m).fontSize, c(m).fontWeight, c(m).textTransform].join(' ') }; });
+  check('    a long instruction is a meta line (13px, 400, sentence case), not spaced capitals: the step table\'s, and the overview\'s after its label',
+        !!hrHint && hrHint.hint === '13px 400 normal none' && !hrHint.upper && hrHint.meta === '13px 400 none', JSON.stringify(hrHint));
+  await hr.close();
 
   /* Nothing reached the network (F30): every http(s) request any page made was refused by the catch-all above or
      answered by the test's own route. A request is intercepted before it is sent, so one the catch-all had not got to
@@ -12380,6 +12153,7 @@ const check = (name, pass, detail) => {
   process.exit(failed || errors.length ? 1 : 0);
 })().catch(e => {
   /* A crash is a failure with a location, not a silent exit 1. */
-  console.log(`\nCRASH after ${checks.length} checks: ${e && e.message ? e.message.split('\n')[0] : e}`);
+  /* The first lines of Playwright's call log name the element it was waiting for, which the first line alone does not. */
+  console.log(`\nCRASH after ${checks.length} checks: ${e && e.message ? e.message.split('\n').slice(0, 4).join(' | ') : e}`);
   process.exit(1);
 });

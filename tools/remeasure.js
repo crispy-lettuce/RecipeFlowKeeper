@@ -29,8 +29,6 @@ const fs = require('fs');
 const path = require('path');
 const REPO = path.resolve(__dirname, '..');
 
-globalThis.PALETTE = globalThis.PALETTE || ['#111'];
-globalThis.MERGE_COLOR = globalThis.MERGE_COLOR || '#999';
 const core = require(path.join(REPO, 'core.js'));
 
 function remeasure(exp){

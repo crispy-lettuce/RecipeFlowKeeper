@@ -4,21 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecipeWrangler privacy policy</title>
-<style>
-  :root{ --bg:#faf8f4; --ink:#222; --muted:#666; --link:#2f5d8a; }
-  @media (prefers-color-scheme: dark){ :root{ --bg:#1b1b1b; --ink:#e8e6e1; --muted:#a8a49c; --link:#8fb8e0; } }
-  body{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui, sans-serif; }
-  main{ max-width:42rem; margin:0 auto; padding:2.5rem 1rem 4rem; }
-  h1{ font-size:1.6rem; margin:0 0 .25rem; }
-  .meta{ color:var(--muted); font-size:.9rem; margin:0 0 2rem; }
-  h2{ font-size:1.1rem; margin:1.75rem 0 .5rem; }
-  a{ color:var(--link); }
-</style>
+<!-- The app's own look (styles/pages.css). Light or dark follows this device's APPEARANCE, which the app keeps in localStorage on
+     this same origin; with none, the device's own. -->
+<script>
+  (function(){
+    var mode = 'system';
+    try { mode = localStorage.getItem('kitchen.darkMode') || 'system'; } catch(e){}
+    var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/pages.css?v=2026-12-11.1">
 </head>
 <body>
 <main>
-<h1>RecipeWrangler privacy policy</h1>
-<p class="meta">Last updated 10 October 2026</p>
+<header>
+  <div class="brand">RECIPE WRANGLER</div>
+  <h1>RecipeWrangler privacy policy</h1>
+  <p class="meta">Last updated 10 October 2026</p>
+</header>
 <p>RecipeWrangler is a private recipe and meal-planning app used by a few households of one family; each sees only its own data, plus any recipes another household chooses to share with it. If you connect Google Calendar, it asks
 Google only for your account's email address (to show which account is connected) and for permission to manage a calendar
 it creates itself, called "RecipeWrangler", and for permission to keep files it creates itself in your Google Drive, used only
