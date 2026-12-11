@@ -9610,12 +9610,12 @@ const check = (name, pass, detail) => {
       inline: [...m.querySelectorAll('.box-cell')].filter(c => c.getAttribute('style')).length,
       step: (b => b && { bg: cs(b).backgroundColor, bar: cs(b).borderLeftWidth + ' ' + cs(b).borderLeftColor })(box('A')),
       addRaw: box('D') && box('D').className, merge: (b => b && { cls: b.className, bg: cs(b).backgroundColor })(box('E')),
-      final: (b => b && { cls: b.className, bg: cs(b).backgroundColor, size: cs(b).fontSize })(box('F')),
+      final: (b => b && { cls: b.className, bg: cs(b).backgroundColor, size: cs(b).fontSize, label: getComputedStyle(b, '::before').content, rule: cs(b).borderLeftWidth + ' ' + cs(b).borderLeftColor })(box('F')),
       groupTops: [...m.querySelectorAll('.ing-cell')].map((c, i) => c.classList.contains('group-top') ? i : -1).filter(i => i >= 0),
       groupRule: (c => c && cs(c).borderTopWidth + ' ' + cs(c).borderTopColor)(m.querySelector('.ing-cell.group-top')),
       firstCol: Math.round(m.querySelector('.ing-cell').getBoundingClientRect().width),
       /* A last step that is [instant] is a diamond (run-sheet PR 1), whose colour is the diamond's own; any other, the bar's. */
-      lastLane: (l => l && { inline: /background/.test(l.getAttribute('style')), bg: cs(l.classList.contains('timeline-marker') ? l.querySelector('i') : l).backgroundColor })(m.querySelector('.timeline-lane-row:last-child .timeline-lane-abs')) };
+      lastLane: (l => l && { inline: /background/.test(l.getAttribute('style')), bg: cs(l.classList.contains('timeline-marker') ? l.querySelector('i') : l).backgroundColor, edge: cs(l).boxShadow })(m.querySelector('.timeline-lane-row:last-child .timeline-lane-abs')) };
   });
 
 
@@ -9626,22 +9626,23 @@ const check = (name, pass, detail) => {
   await vm.waitForTimeout(1200);
   await openStew(vm); await vm.waitForTimeout(300);
   const fm = await flowLook(vm);
-  check('Modernist\'s viewer: a 76px title with "SERVES 4" and "0 / 14 TICKED" beside it, then the set-up notes side by side, then the overview',
-        fm.row && fm.titleSize === '76px' && fm.serves === 'SERVES 4' && fm.ticked === '0 / 14 TICKED' && fm.titleTop < fm.overviewTop &&
+  check('Modernist\'s viewer: a 56px title (the house\'s page title) with "SERVES 4" and "0 / 14 TICKED" beside it, then the set-up notes side by side, then the overview',
+        fm.row && fm.titleSize === '56px' && fm.serves === 'SERVES 4' && fm.ticked === '0 / 14 TICKED' && fm.titleTop < fm.overviewTop &&
         fm.setupTops.length === 2 && fm.setupTops[0] === fm.setupTops[1] && fm.setupTops[0] < fm.overviewTop, JSON.stringify(fm));
-  check('    boxes are drawn by kind, with no inline colours: a step on grey with a 4px ink bar, a merge of two steps in ink, the last column in red',
+  check('    boxes are drawn by kind, with no inline colours: a step on grey with a 4px ink bar, a merge of two steps in ink, the last column on the ground under LAST STEP, ruled off in ink',
         fm.inline === 0 && fm.step.bg === 'rgb(234, 233, 233)' && fm.step.bar === '4px rgb(32, 30, 29)' && !/box-merge/.test(fm.addRaw) &&
-        /box-merge/.test(fm.merge.cls) && fm.merge.bg === 'rgb(32, 30, 29)' && /box-final/.test(fm.final.cls) && fm.final.bg === 'rgb(221, 43, 15)' && fm.final.size === '24px',
+        /box-merge/.test(fm.merge.cls) && fm.merge.bg === 'rgb(32, 30, 29)' && /box-final/.test(fm.final.cls) && fm.final.bg === 'rgb(243, 242, 242)' && fm.final.size === '28px' && fm.final.label === '"LAST STEP"' && fm.final.rule === '2px rgb(32, 30, 29)',
         JSON.stringify([fm.step, fm.addRaw, fm.merge, fm.final]));
   check('    a 4px ink rule across the ingredients where each group starts (rows 4, 6, 7 and 8), and a 270px ingredient column',
         JSON.stringify(fm.groupTops) === '[3,5,6,7]' && fm.groupRule === '2px rgb(32, 30, 29)' && Math.abs(fm.firstCol - 270) <= 1, JSON.stringify([fm.groupTops, fm.groupRule, fm.firstCol]));
-  check('    the overview\'s lanes are ink, the last step red, with no inline colour', fm.lastLane && !fm.lastLane.inline && fm.lastLane.bg === 'rgb(221, 43, 15)', JSON.stringify(fm.lastLane));
+  check('    the overview\'s lanes are ink, the last step outlined in ink on the ground (not red), with no inline colour',
+        fm.lastLane && !fm.lastLane.inline && fm.lastLane.bg === 'rgb(243, 242, 242)' && /rgb\(32, 30, 29\) 0px 0px 0px 1px inset/.test(fm.lastLane.edge), JSON.stringify(fm.lastLane));
   await vm.click('#flowMount .box-cell[data-handle="C"]'); await vm.waitForTimeout(200);
   check('    ticking "Grill" ticks what fed it, and the counter says 5 / 14', (await vm.textContent('#flowMount .recipe-ticked')) === '5 / 14 TICKED');
   await vm.click('#view-viewer .toggle-track'); await vm.waitForTimeout(300);
   const cook = await vm.evaluate(() => ({ bar: getComputedStyle(document.querySelector('#view-viewer .keep-awake-status')).backgroundColor,
     scaleShown: document.querySelector('#view-viewer .viewer-scale-row').getClientRects().length > 0 }));
-  check('    cooking mode shows the red bar and hides COOK FOR', cook.bar === 'rgb(221, 43, 15)' && !cook.scaleShown, JSON.stringify(cook));
+  check('    cooking mode shows the ink bar and hides COOK FOR', cook.bar === 'rgb(32, 30, 29)' && !cook.scaleShown, JSON.stringify(cook));
   await vm.click('#view-viewer .toggle-track'); await vm.waitForTimeout(200);
   await vm.close();
 
@@ -9676,7 +9677,7 @@ const check = (name, pass, detail) => {
       railText: document.getElementById('shortlistRailBtn').textContent.trim().replace(/\s+/g, ' '), count: document.getElementById('shortlistCount').textContent,
       handle: vis(panel.querySelector('.sl-handle')), num1: (i => i && { content: getComputedStyle(i, '::before').content, colour: getComputedStyle(i, '::before').color })(panel.querySelector('.sl-item')),
       railLabel: document.getElementById('shortlistRailBtn').getAttribute('aria-label'),
-      preview: (b => ({ bg: cs(b).backgroundColor, shown: vis(b) }))(panel.querySelector('.shopping-preview')),
+      preview: (b => ({ bg: cs(b).backgroundColor, rule: cs(b).borderTopWidth + ' ' + cs(b).borderTopColor, btn: cs(b.querySelector('#viewShoppingLink')).backgroundColor, shown: vis(b) }))(panel.querySelector('.shopping-preview')),
       daysW: Math.round(R(v.querySelector('.planner-days')).width), scroll: document.documentElement.scrollWidth, inner: innerWidth };
   });
   /* Points 21px above and below each visible button's middle (and either side, if it is drawn narrower than 44px), and asks
@@ -9708,15 +9709,15 @@ const check = (name, pass, detail) => {
   await plm.click('.navlink[data-view="planner"]'); await plm.waitForTimeout(400);
   const ideas = await plm.evaluate(() => loadShortlist().length);
   const q1 = await plannerLook(plm);
-  check('Modernist\'s Planner: a 46px title, "THIS WEEK · 22–24 SEP" and "3 PLANNED" under a 2px ink rule, each day a 92px column, today\'s date 24px in red',
-        q1.h1 === '46px' && /^THIS WEEK · 22–24 SEP/.test(q1.week) && q1.summary === '3 PLANNED' && q1.weekRule === '2px rgb(32, 30, 29)' &&
-        q1.num === 'TUE22TODAY' && q1.numW === 92 && q1.date.size === '24px' && q1.date.colour === 'rgb(236, 48, 19)', JSON.stringify(q1));
-  check('    a dish\'s name is 20px/800 and 44px or more to tap, its pills are drawn 28px on one line; ✓ COOKED in ink, SERVES 6 lit in red',
-        q1.title.size === '20px' && q1.title.weight === '800' && q1.title.h >= 44 && q1.pillTops.length === 3 &&
-        q1.pillTops.every(y => y === q1.pillTops[0]) && q1.pillH.every(h => h === 28) && q1.cooked === 'rgb(32, 30, 29)' && q1.servesOn === 'rgb(236, 48, 19)', JSON.stringify(q1));
-  check('    the 330px shortlist: "Shortlist" and its count with a collapse button, numbered rows in red with no ≡, the shopping block in red',
+  check('Modernist\'s Planner: a 44px title, "THIS WEEK · 22–24 SEP" and "3 PLANNED" under a 2px ink rule, each day a 92px column, today\'s date 28px in red',
+        q1.h1 === '44px' && /^THIS WEEK · 22–24 SEP/.test(q1.week) && q1.summary === '3 PLANNED' && q1.weekRule === '2px rgb(32, 30, 29)' &&
+        q1.num === 'TUE22TODAY' && q1.numW === 92 && q1.date.size === '28px' && q1.date.colour === 'rgb(236, 48, 19)', JSON.stringify(q1));
+  check('    a dish\'s name is 18px/600 (the house\'s block title) and 44px or more to tap, its pills are drawn 28px on one line; ✓ COOKED and SERVES 6 lit in ink',
+        q1.title.size === '18px' && q1.title.weight === '600' && q1.title.h >= 44 && q1.pillTops.length === 3 &&
+        q1.pillTops.every(y => y === q1.pillTops[0]) && q1.pillH.every(h => h === 28) && q1.cooked === 'rgb(32, 30, 29)' && q1.servesOn === 'rgb(32, 30, 29)', JSON.stringify(q1));
+  check('    the 330px shortlist: "Shortlist" and its count with a collapse button, numbered rows in red with no ≡, the shopping block a section card whose VIEW THE LIST is the red',
         q1.panelW === 330 && q1.headTitle && !q1.label && q1.collapseBtn && !q1.rail && q1.count === `${ideas} IDEAS` && !q1.handle &&
-        /counter\(sl, decimal-leading-zero\)/.test(q1.num1.content) && q1.num1.colour === 'rgb(174, 24, 0)' && q1.preview.bg === 'rgb(221, 43, 15)', JSON.stringify(q1));
+        /counter\(sl, decimal-leading-zero\)/.test(q1.num1.content) && q1.num1.colour === 'rgb(174, 24, 0)' && q1.preview.bg === 'rgba(0, 0, 0, 0)' && q1.preview.rule === '2px rgb(32, 30, 29)' && q1.preview.btn === 'rgb(221, 43, 15)', JSON.stringify(q1));
   const planHits = await hitScan(plm, '#view-planner');
   check('    every button on the Planner answers a tap 21px above and below its middle (44px), and either side when drawn narrower',
         planHits.n >= 20 && planHits.miss.length === 0, `${planHits.n} buttons` + (planHits.miss.length ? '; missed: ' + planHits.miss.slice(0, 5).join(', ') : ''));
@@ -9745,7 +9746,7 @@ const check = (name, pass, detail) => {
   /* The shopping block is one link: a tap on its corner, nowhere near the words, opens the list. */
   const corner = await plm.evaluate(() => { const r = document.querySelector('#view-planner .shopping-preview').getBoundingClientRect(); return [r.left + 6, r.top + 6]; });
   await plm.mouse.click(corner[0], corner[1]); await plm.waitForTimeout(300);
-  check('    a tap anywhere on the red shopping block opens the shopping list', (await plm.evaluate(() => state.view)) === 'shopping');
+  check('    a tap anywhere on the shopping block, not only VIEW THE LIST, opens the shopping list', (await plm.evaluate(() => state.view)) === 'shopping');
 
   await plm.close();
 
@@ -10157,8 +10158,8 @@ const check = (name, pass, detail) => {
   await shm.waitForTimeout(1200);
   await shm.evaluate(() => showView('shopping')); await shm.waitForTimeout(300);
   const h1 = await shopLook(shm);
-  check('Modernist\'s Shopping List: a 56px title over "THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED" in red, the weeks dated in the select',
-        h1.h1 === '56px' && h1.meta === 'THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED' && h1.metaColour === 'rgb(174, 24, 0)' && h1.options[0] === 'THIS WEEK · 22–24 SEP',
+  check('Modernist\'s Shopping List: a 56px title over "THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED" in ink-72, the weeks dated in the select',
+        h1.h1 === '56px' && h1.meta === 'THIS WEEK · 22–24 SEP · 5 ITEMS · 2 RECIPES · 0 TICKED' && h1.metaColour === 'rgba(32, 30, 29, 0.72)' && h1.options[0] === 'THIS WEEK · 22–24 SEP',
         JSON.stringify([h1.h1, h1.meta, h1.metaColour, h1.options]));
   check('    the aisles side by side in two columns, each under a 2px ink rule, its name alone in the title and "ticked / total" drawn beside it',
         h1.cats.length === 2 && h1.cats[0].top === h1.cats[1].top && h1.cats[1].left > h1.cats[0].left + 300 &&
@@ -10175,8 +10176,8 @@ const check = (name, pass, detail) => {
     return { checked: it.classList.contains('checked') && it.querySelector('input').checked, box: cs(it.querySelector('.shop-box')).backgroundColor,
       fade: cs(it.querySelector('.shop-item-main')).opacity, strike: cs(it.querySelector('.shop-item-name')).textDecorationLine,
       meta: document.getElementById('shopMeta').textContent, count: it.closest('.shop-category').querySelector('.shop-category-title').dataset.count, writes: window.__WRITES__.length }; });
-  check('    a tap on the square ticks the row (one write): the square goes red, the row fades and is struck through, and the counts say 1',
-        sht1.checked && sht1.box === 'rgb(221, 43, 15)' && sht1.fade === '0.45' && sht1.strike === 'line-through' && /· 1 TICKED$/.test(sht1.meta) && sht1.count === '1 / 3' && sht1.writes === shw0 + 1,
+  check('    a tap on the square ticks the row (one write): the square goes ink, the row fades and is struck through, and the counts say 1',
+        sht1.checked && sht1.box === 'rgb(32, 30, 29)' && sht1.fade === '0.45' && sht1.strike === 'line-through' && /· 1 TICKED$/.test(sht1.meta) && sht1.count === '1 / 3' && sht1.writes === shw0 + 1,
         JSON.stringify(sht1));
   /* Onto the third row's checkbox by Tab, as a keyboard user arrives: the ring is drawn on its square. Space then ticks it.
      (The list is redrawn on every tick, so focus is lost after it, in both styles: a follow-up, D13.) */
@@ -10245,15 +10246,15 @@ const check = (name, pass, detail) => {
         JSON.stringify(y1.tags) === '["COOKED","COOKED","AD HOC","TODAY",null]' && y1.ring === 'rgb(236, 48, 19) 0px 0px 0px 3px inset' && y1.todayNum === 'rgb(236, 48, 19)' &&
         y1.other.cell === '1' && y1.other.num === '0.4' && y1.other.bg === 'rgb(243, 242, 242)', JSON.stringify([y1.tags, y1.ring, y1.todayNum, y1.other]));
   check('    the panel says "Pick a day" until one is picked, and does not scroll sideways', y1.detail === 'Pick a day' && y1.panelScroll === 0, JSON.stringify([y1.detail, y1.panelScroll]));
-  /* A phone's cell is 38px inside: COOKED at 11px was cut to "COOKE" (10 Dec 2026), so there it is the brand's red square, its word kept. */
+  /* A phone's cell is 38px inside: COOKED at 11px was cut to "COOKE" (10 Dec 2026), so there it is a square, its word kept: ink, as a done mark is. */
   await hm.setViewportSize({ width: 412, height: 915 }); await hm.waitForTimeout(300);
   const yPhone = await hm.evaluate(() => { const t = d => document.querySelector(`.history-day[data-date="${d}"] .history-day-tag`), R = el => el.getBoundingClientRect();
     const fits = el => el.scrollWidth <= el.clientWidth + 1 && R(el).right <= R(el.closest('.history-day')).right;
     return { cooked: t('2026-09-15').textContent, square: Math.round(R(t('2026-09-15')).width) + 'x' + Math.round(R(t('2026-09-15')).height), fill: getComputedStyle(t('2026-09-15')).backgroundColor,
       today: fits(t('2026-09-22')), adhoc: fits(t('2026-09-20')) }; });
   await hm.setViewportSize({ width: 1280, height: 800 }); await hm.waitForTimeout(300);
-  check('    on a phone COOKED is an 8px red square in its cell, the word kept for a screen reader, and TODAY and AD HOC fit theirs',
-        yPhone.cooked === 'COOKED' && yPhone.square === '8x8' && yPhone.fill === 'rgb(236, 48, 19)' && yPhone.today && yPhone.adhoc, JSON.stringify(yPhone));
+  check('    on a phone COOKED is an 8px ink square in its cell, the word kept for a screen reader, and TODAY and AD HOC fit theirs',
+        yPhone.cooked === 'COOKED' && yPhone.square === '8x8' && yPhone.fill === 'rgb(32, 30, 29)' && yPhone.today && yPhone.adhoc, JSON.stringify(yPhone));
   const w3 = await weekendLook(hm);
   check('    Saturday and Sunday are a shade darker than the weekdays, cooked or not (#212)',
         w3.day === 'rgb(243, 242, 242)' && w3.dayCooked === w3.day && w3.end === 'rgb(236, 235, 235)' && w3.endCooked === w3.end, JSON.stringify(w3));
@@ -10269,8 +10270,8 @@ const check = (name, pass, detail) => {
       entries: document.querySelectorAll('.history-day-recipe').length, mealFirst: R(meal).left < R(kind).left && Math.abs(R(meal).top - R(kind).top) < 2,
       below: R(meal).top > R(adhoc.querySelector('span > :first-child')).bottom - 2, sep: getComputedStyle(kind, '::before').content, colour: cs(meal).color };
   });
-  check('    picking a day fills it with ink; the panel\'s day title is 26px over a 2px ink rule; an entry reads "LUNCH · AD HOC" in red under its name',
-        y2.cell === 'rgb(32, 30, 29) / rgb(243, 242, 242)' && y2.title === '26px 2px rgb(32, 30, 29)' && y2.entries === 2 && y2.mealFirst && y2.below && /·/.test(y2.sep) && y2.colour === 'rgb(174, 24, 0)',
+  check('    picking a day fills it with ink; the panel\'s day title is 28px over a 2px ink rule; an entry reads "LUNCH · AD HOC" in ink-72 under its name',
+        y2.cell === 'rgb(32, 30, 29) / rgb(243, 242, 242)' && y2.title === '28px 2px rgb(32, 30, 29)' && y2.entries === 2 && y2.mealFirst && y2.below && /·/.test(y2.sep) && y2.colour === 'rgba(32, 30, 29, 0.72)',
         JSON.stringify(y2));
   const histHits = await hitScan(hm, '#view-history .history-head');
   check('    ‹, › and the buttons beside them answer a tap over 44px', histHits.n === 5 && histHits.miss.length === 0, JSON.stringify(histHits));
@@ -10329,9 +10330,9 @@ const check = (name, pass, detail) => {
   check('Modernist\'s Settings: a 56px title; the tabs are words, the open one with a 4px red rule standing on the 2px rule beneath, 44px to tap',
         g1.h1 === '56px' && g1.on.rule === '4px rgb(236, 48, 19)' && g1.on.bg === 'rgba(0, 0, 0, 0)' && g1.on.onRule && g1.on.h >= 44 && g1.off === 'rgba(0, 0, 0, 0)' && /^2px /.test(g1.bar),
         JSON.stringify([g1.h1, g1.on, g1.off, g1.bar]));
-  check('    blocks up to 860px between 2px rules with 11px labels; boxes and selects 44px with a 2px rule on grey; the lookup 48px in red',
-        g1.block.max === '860px' && g1.block.rule === '2px' && g1.block.label === '11px' && g1.box.h === 44 && g1.box.border === '2px' && g1.box.bg === 'rgb(234, 233, 233)' &&
-        g1.lookup.h === 48 && g1.lookup.border === 'rgb(236, 48, 19)', JSON.stringify([g1.block, g1.box, g1.lookup]));
+  check('    blocks up to 860px between 2px rules with 11px labels; boxes and selects 44px with a 1px rule on the page\'s ground; the lookup 48px, ruled as the rest',
+        g1.block.max === '860px' && g1.block.rule === '2px' && g1.block.label === '11px' && g1.box.h === 44 && g1.box.border === '1px' && g1.box.bg === 'rgb(243, 242, 242)' &&
+        g1.lookup.h === 48 && g1.lookup.border === 'rgb(32, 30, 29)', JSON.stringify([g1.block, g1.box, g1.lookup]));
   await setTab(gm, 'library');
   await gm.click('#libraryCheckRunBtn'); await gm.waitForTimeout(200);
   const g2 = await setLook(gm);
@@ -10392,8 +10393,8 @@ const check = (name, pass, detail) => {
     return { frame: cs(panel).borderTopWidth + ' ' + cs(panel).borderTopColor, h2: cs(panel.querySelector('h2')).fontSize + ' ' + cs(panel.querySelector('h2')).fontWeight,
       on: cs(panel.querySelector('.meal-type-btn.on')).backgroundColor, cancel: (b => cs(b).textDecorationLine + ' ' + cs(b).color)(document.getElementById('adHocCancel')),
       input: Math.round(document.getElementById('adHocTitle').getBoundingClientRect().height) }; });
-  check('    a dialog has a 2px ink frame, a 24px heading, the chosen meal in red, 44px boxes and CANCEL as red words',
-        e4.frame === '2px rgb(32, 30, 29)' && e4.h2 === '24px 800' && e4.on === 'rgb(221, 43, 15)' && e4.cancel === 'none rgb(174, 24, 0)' && e4.input >= 44, JSON.stringify(e4));
+  check('    a dialog has a 2px ink frame, a 28px heading, the chosen meal in ink, 44px boxes and CANCEL as underlined ink words (its one red is ADD)',
+        e4.frame === '2px rgb(32, 30, 29)' && e4.h2 === '28px 800' && e4.on === 'rgb(32, 30, 29)' && e4.cancel === 'underline rgb(32, 30, 29)' && e4.input >= 44, JSON.stringify(e4));
   await em.click('#adHocCancel'); await em.waitForTimeout(200);
   await em.evaluate(() => { document.getElementById('offlineBar').hidden = false; }); await em.waitForTimeout(100);
   const e5 = await em.evaluate(() => { const bar = document.getElementById('offlineBar'), cs = el => getComputedStyle(el);
@@ -12002,15 +12003,20 @@ const check = (name, pass, detail) => {
     library: async () => { await hr.evaluate(() => showView('settings')); await hr.click('[data-settings-tab-btn="library"]'); },
     help: async () => { await hr.evaluate(() => showView('settings')); await hr.click('[data-settings-tab-btn="help"]'); }
   };
-  const hrSeen = { fields: [], chips: [], xs: [], short: [], nFields: 0, nChips: 0, nXs: 0 };
+  const hrSeen = { fields: [], chips: [], xs: [], short: [], nFields: 0, nChips: 0, nXs: 0, fills: {} };
   for (const [name, reach] of Object.entries(hrScreens)) {
     await hr.evaluate(() => { document.querySelectorAll('.modal-overlay.open .modal-close, .filter-sheet-close').forEach(b => b.click()); });
     await reach(); await hr.waitForTimeout(300);
     await hr.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
     const r = await hr.evaluate(name => {
-      const out = { fields: [], chips: [], xs: [], short: [], nFields: 0, nChips: 0, nXs: 0 };
+      const out = { fields: [], chips: [], xs: [], short: [], nFields: 0, nChips: 0, nXs: 0, fills: {} };
       const seen = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
       const id = e => name + ' ' + e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '');
+      /* Red fills behind words (Stage 5): counted in the dialog or sheet that is open, else on the page. The brand square and a
+         chart's swatches and bars have no words and are not counted. */
+      const top = document.querySelector('.modal-overlay.open, .filter-sheet.open') || document.body;
+      out.fills[name] = [...top.querySelectorAll('*')].filter(e => seen(e) && getComputedStyle(e).backgroundColor === 'rgb(221, 43, 15)' && e.innerText.trim())
+        .map(e => e.innerText.trim().replace(/\s+/g, ' ').slice(0, 20));
       const bg = getComputedStyle(document.body).backgroundColor, ink = getComputedStyle(document.body).color;
       for (const f of document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]), select, textarea')) {
         if (!seen(f) || f.closest('.searchbar')) continue; out.nFields++;
@@ -12039,7 +12045,7 @@ const check = (name, pass, detail) => {
       }
       return out;
     }, name);
-    for (const k of Object.keys(hrSeen)) hrSeen[k] = Array.isArray(hrSeen[k]) ? hrSeen[k].concat(r[k]) : hrSeen[k] + r[k];
+    for (const k of Object.keys(hrSeen)) hrSeen[k] = Array.isArray(hrSeen[k]) ? hrSeen[k].concat(r[k]) : typeof hrSeen[k] === 'object' ? Object.assign(hrSeen[k], r[k]) : hrSeen[k] + r[k];
   }
   check('house rules: every field is on the page\'s ground with a 1px solid ink border (planner, viewer, NEW RECIPE, + ENTRY, filters, three Settings tabs)',
         hrSeen.nFields >= 20 && hrSeen.fields.length === 0, `${hrSeen.nFields} fields; ` + [...new Set(hrSeen.fields)].slice(0, 6).join(' | '));
@@ -12047,9 +12053,15 @@ const check = (name, pass, detail) => {
         hrSeen.nChips >= 5 && hrSeen.chips.length === 0, `${hrSeen.nChips} chips; ` + [...new Set(hrSeen.chips)].slice(0, 6).join(' | '));
   check('    the × that removes a dish, a side or a shortlist idea is ink-72 at full strength, not faded',
         hrSeen.nXs >= 3 && hrSeen.xs.length === 0, `${hrSeen.nXs} ×; ` + [...new Set(hrSeen.xs)].slice(0, 6).join(' | '));
-  check('    nothing on those screens answers a tap under 44px (VIEW LIST, WRITE ONE BY HAND, CANCEL, Library\'s two ticks, What\'s new\'s issue numbers, THE WHOLE LIST, the notes box)',
+  check('    nothing on those screens answers a tap under 44px (VIEW THE LIST, WRITE ONE BY HAND, CANCEL, Library\'s two ticks, What\'s new\'s issue numbers, THE WHOLE LIST, the notes box)',
         hrSeen.short.length === 0, [...new Set(hrSeen.short)].slice(0, 8).join(' | '));
+  const hrF = hrSeen.fills;
+  check('    one red fill a screen at most: VIEW THE LIST on the Planner, START COOKING on a recipe, a dialog\'s primary in a dialog',
+        Object.values(hrF).every(f => f.length <= 1) && JSON.stringify(hrF.planner) === '["VIEW THE LIST"]' && JSON.stringify(hrF.viewer) === '["START COOKING"]' &&
+        JSON.stringify(hrF.diary) === '["ADD"]', JSON.stringify(hrF));
   await hr.evaluate(() => { document.querySelectorAll('.filter-sheet-close').forEach(b => b.click()); showView('recipes'); }); await hr.waitForTimeout(300);
+  const hrNew = await hr.evaluate(() => { const b = document.querySelector('.new-recipe'), bg = () => getComputedStyle(b).backgroundColor, out = [bg()]; showView('shopping'); out.push(bg()); showView('recipes'); return out; });
+  check('    NEW RECIPE is the red fill on Recipes, and an ordinary button on any other screen', JSON.stringify(hrNew) === '["rgb(221, 43, 15)","rgba(0, 0, 0, 0)"]', JSON.stringify(hrNew));
   const hrBrand = await hr.evaluate(() => { const b = document.querySelector('.brand'), sq = b.querySelector('.brand-square'), nm = b.querySelector('.brand-mod'), R = e => e.getBoundingClientRect();
     return { first: b.firstElementChild === sq, sq: Math.round(R(sq).width) + 'x' + Math.round(R(sq).height) + ' ' + getComputedStyle(sq).backgroundColor,
       before: R(sq).right <= R(nm).left, inside: R(nm).right <= R(document.querySelector('.sidebar')).right }; });

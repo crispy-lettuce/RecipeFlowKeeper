@@ -1907,7 +1907,7 @@
           <div class="shopping-preview">
             <div class="side-label">SHOPPING LIST</div>
             <div id="shoppingPreviewText" class="shopping-preview-text"></div>
-            <button class="backlink" id="viewShoppingLink">VIEW LIST →</button>
+            <button class="btn primary" id="viewShoppingLink">VIEW THE LIST</button>
           </div>
         </aside>
       </div>
@@ -2743,7 +2743,7 @@ function runControlsHTML(run){
     <span class="eat-start">${run.plan.about ? 'ABOUT ' : ''}START AT ${formatClock(run.plan.startAt)}</span>
     ${late > 1 ? '<span class="eat-late">THAT TIME HAS PASSED: TAP NOW</span>' : ''}
     ${clash ? `<button type="button" class="btn" data-avoid-clash aria-pressed="${run.avoid}">${run.avoid ? '✓ CLASH AVOIDED · TAP TO UNDO' : 'AVOID THE CLASH'}</button>` : ''}
-    <button type="button" class="btn" data-cook-toggle aria-pressed="${run.cooking}">${run.cooking ? 'STOP COOKING' : 'START COOKING'}</button>
+    <button type="button" class="btn${run.cooking ? '' : ' primary'}" data-cook-toggle aria-pressed="${run.cooking}">${run.cooking ? 'STOP COOKING' : 'START COOKING'}</button>
   </div>${modeNoteHTML(run)}${runStatusHTML(run)}`;
 }
 /* Once cooking has started: whether the meal is on time (the plan re-drawn from what has happened, projectRun), and what is going now and
