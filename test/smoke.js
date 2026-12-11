@@ -8627,15 +8627,16 @@ const check = (name, pass, detail) => {
   /* ---- One style, Modernist (docs/PLAN-MODERNIST-ONLY.md, stage 1, 10 Dec 2026) ----
      Classic is retired. Every device opens in Modernist, set before the page body exists, whatever an older version stored on it: the old
      STYLE choice ("kitchen.style") is cleared and never read. Archivo is the app's own file in fonts/, so no page asks another site for a
-     font. Appearance (light or dark) is still the one choice, and moving it leaves the style alone. */
+     font. Appearance (light or dark) is still the one choice, and moving it leaves the style alone. Since stage 3 there is no attribute to
+     read: what is measured is the house stylesheet's ground, --color-bg, as the page body comes into being. */
   const watchStyle = () => {
     window.__styleAtBody = null;
-    new MutationObserver((m, o) => { if (document.body) { window.__styleAtBody = document.documentElement.getAttribute('data-style'); o.disconnect(); } })
+    new MutationObserver((m, o) => { if (document.body) { window.__styleAtBody = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim(); o.disconnect(); } })
       .observe(document, { childList: true, subtree: true });
   };
   const fontAsked = label => net.seen.filter(x => x.page === label && /fonts\.googleapis|fonts\.gstatic|Archivo|Plex/i.test(x.url)).length;
   const look = pg => pg.evaluate(() => ({
-    style: document.documentElement.getAttribute('data-style'), theme: document.documentElement.getAttribute('data-theme'),
+    style: getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim(), theme: document.documentElement.getAttribute('data-theme'),
     stored: (() => { try { return localStorage.getItem('kitchen.style'); } catch (e) { return 'BLOCKED'; } })(),
     bodyFont: getComputedStyle(document.body).fontFamily, monoFont: getComputedStyle(document.getElementById('sideCount')).fontFamily,
     radius: getComputedStyle(document.querySelector('.new-recipe')).borderTopLeftRadius, bg: getComputedStyle(document.body).backgroundColor,
@@ -8656,8 +8657,8 @@ const check = (name, pass, detail) => {
   await sty.click('[data-settings-tab-btn="app"]');
   await sty.evaluate(() => document.fonts.ready);
   const s0 = await look(sty);
-  check('a device that had chosen Classic opens in Modernist: the attribute set before the body existed, the old choice cleared, Archivo with square corners on the Modernist ground',
-        s0.style === 'modernist' && (await sty.evaluate(() => window.__styleAtBody)) === 'modernist' && s0.stored === null &&
+  check('a device that had chosen Classic opens in Modernist: its ground there before the body existed, the old choice cleared, Archivo with square corners on the Modernist ground',
+        s0.style === '#f3f2f2' && (await sty.evaluate(() => window.__styleAtBody)) === '#f3f2f2' && s0.stored === null &&
         /^"?Archivo/.test(s0.bodyFont) && /^"?Archivo/.test(s0.monoFont) && s0.radius === '0px' && s0.bg === 'rgb(243, 242, 242)', JSON.stringify(s0));
   check('    Archivo is the app\'s own file and has loaded, and no font was asked of another site',
         s0.archivo.includes('loaded') && fontAsked('style') === 0, JSON.stringify([s0.archivo, fontAsked('style')]));
@@ -8667,20 +8668,20 @@ const check = (name, pass, detail) => {
   await sty.waitForTimeout(300);
   const s2 = await look(sty);
   check('dark: the theme moved and the style did not, with the Modernist dark ground in the page and in the browser chrome',
-        s2.style === 'modernist' && s2.theme === 'dark' && s2.bg === 'rgb(22, 21, 20)' && s2.chrome === '#161514' && s2.stored === null, JSON.stringify(s2));
+        s2.style === '#161514' && s2.theme === 'dark' && s2.bg === 'rgb(22, 21, 20)' && s2.chrome === '#161514' && s2.stored === null, JSON.stringify(s2));
   await sty.selectOption('#setDarkMode', 'light');
   await sty.waitForTimeout(300);
   const s3 = await look(sty);
   check('    and back to light: the light ground and chrome, still Modernist',
-        s3.style === 'modernist' && s3.theme === 'light' && s3.bg === 'rgb(243, 242, 242)' && s3.chrome === '#f3f2f2', JSON.stringify(s3));
+        s3.style === '#f3f2f2' && s3.theme === 'light' && s3.bg === 'rgb(243, 242, 242)' && s3.chrome === '#f3f2f2', JSON.stringify(s3));
 
   /* The reload is the proof the first paint is already right with nothing stored. */
   await sty.reload();
   await sty.waitForTimeout(1200);
-  const s5 = await sty.evaluate(() => ({ atBody: window.__styleAtBody, style: document.documentElement.getAttribute('data-style'), bg: getComputedStyle(document.body).backgroundColor,
+  const s5 = await sty.evaluate(() => ({ atBody: window.__styleAtBody, style: getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim(), bg: getComputedStyle(document.body).backgroundColor,
     stored: localStorage.getItem('kitchen.style') }));
   check('after a reload it is Modernist before the page body exists, with nothing stored, and still no font asked of another site',
-        s5.atBody === 'modernist' && s5.style === 'modernist' && s5.bg === 'rgb(243, 242, 242)' && s5.stored === null && fontAsked('style') === 0, JSON.stringify([s5, fontAsked('style')]));
+        s5.atBody === '#f3f2f2' && s5.style === '#f3f2f2' && s5.bg === 'rgb(243, 242, 242)' && s5.stored === null && fontAsked('style') === 0, JSON.stringify([s5, fontAsked('style')]));
   await sty.close();
 
   /* Storage that will not answer is no error: the page is Modernist and starts. */
@@ -8691,7 +8692,7 @@ const check = (name, pass, detail) => {
   await stb.goto('file://' + path.join(__dirname, 'app-under-test.html'));
   await stb.waitForTimeout(800);
   check('with storage blocked the page is Modernist and still starts',
-        (await stb.evaluate(() => document.documentElement.getAttribute('data-style'))) === 'modernist' && (await stb.locator('.rcard').count()) > 0);
+        (await stb.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim())) === '#f3f2f2' && (await stb.locator('.rcard').count()) > 0);
   await stb.close();
 
   /* ---- The app's name on screen (issue #199, 25 Oct 2026) ---- */

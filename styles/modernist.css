@@ -1,19 +1,18 @@
-/* MODERNIST: the second visual style (docs/PLAN-MODERNIST.md). Classic stays in index.html's <style> and is not touched.
+/* THE HOUSE STYLE, "Modernist" (docs/PLAN-MODERNIST.md; the only style since 10 Dec 2026, docs/PLAN-MODERNIST-ONLY.md).
 
    HOW THIS FILE IS ORGANISED
-   - Every selector begins [data-style="modernist"] (or html[data-style="modernist"]), so nothing here can reach Classic.
-     test/core.test.js fails on a selector that does not, on a border-radius that is not 0, and on a font that is not
-     Archivo. Dark mode is [data-style="modernist"][data-theme="dark"]; Style and Appearance are independent.
-   - It is linked after Classic's <style>, and must stay after it: the variable blocks below tie Classic's dark block
-     on one specificity level, and the later rule wins.
-   - Tokens come from the design handoff's modernist-styles.css; its component classes (.btn, .card, .input, .table...)
-     are NOT brought over because they share names with Classic's. The font is not @imported here: the boot script
-     in index.html adds the Archivo <link> only when this style is on, so Classic never requests it.
+   - It is drawn over index.html's own <style>, which is all one @layer base: the layout every screen started from. This file is
+     unlayered, so it wins wherever the two set the same thing, whatever either selector's weight. A !important in the base layer
+     outranks one here, so the base keeps very few, and test/core.test.js lists them.
+   - test/core.test.js fails on a border-radius that is not 0, a font that is not Archivo, and a color-mix(). Dark mode is
+     html[data-theme="dark"].
+   - Tokens come from the design handoff's modernist-styles.css; its component classes (.btn, .card, .input, .table...) are not
+     brought over, because the app's own classes have those names. The typeface is served from fonts/ (index.html's style-base).
    - The prototype is the source of truth for look and behaviour; the README beside it is the spec. Where this file
      departs from either, the reason is written next to the rule. */
 
 /* ============================== TOKENS ============================== */
-html[data-style="modernist"]{
+html{
   --color-bg:#f3f2f2;
   --color-surface:#eae9e9;
   --color-text:#201e1d;
@@ -66,7 +65,7 @@ html[data-style="modernist"]{
   --radius-sm:0px; --radius-md:0px; --radius-lg:0px;
   color-scheme:light;
 }
-html[data-style="modernist"][data-theme="dark"]{
+html[data-theme="dark"]{
   --color-bg:#161514;
   --color-surface:#22201f;
   --color-text:#f1eeec;
@@ -103,8 +102,8 @@ html[data-style="modernist"][data-theme="dark"]{
    --plum is the accent as TEXT (nav, links, chip labels), so it is accent-700, the red that reaches 4.5:1 on the
    ground in both themes (--color-accent itself is 3.8:1 on #f3f2f2: the README says to keep it for fills and large
    type). A rule that wants the vivid red as a fill names --color-accent itself. */
-html[data-style="modernist"],
-html[data-style="modernist"][data-theme="dark"]{
+html,
+html[data-theme="dark"]{
   --paper:var(--color-bg);
   --shell:var(--color-bg);
   --card:var(--color-bg);
@@ -145,13 +144,18 @@ html[data-style="modernist"][data-theme="dark"]{
   --r:0px;
 }
 
+/* Hidden until a rule below shows it, with its own display: the rails that only a folded menu or shortlist shows, and the parts
+   of a row that only some widths draw. Here, before every rule that shows one, so that each of those wins at the same weight.
+   (It was .mod-only, in the page's style-base, until Classic went on 10 Dec 2026.) */
+.off-by-default{ display:none; }
+
 /* ============================== TYPE AND FOCUS ============================== */
 /* One font. Classic names IBM Plex Mono on a number of rules, some of them more specific than anything here, so this is
    !important: it is the one place the "Archivo only" rule is enforced, rather than a rule per component. */
-html[data-style="modernist"] *, html[data-style="modernist"] *::before, html[data-style="modernist"] *::after{ font-family:var(--font-body) !important; }
+*, *::before, *::after{ font-family:var(--font-body) !important; }
 
 /* The ring is Classic's (2px, offset 2px, and the sidebar's inward offset); only its colour is the accent proper. */
-html[data-style="modernist"] :focus-visible{ outline-color:var(--color-accent); }
+:focus-visible{ outline-color:var(--color-accent); }
 
 /* ============================== APP SHELL: THE SIDEBAR ==============================
    228px with a 2px rule; the brand row; numbered rows with the count on the right; the active row on a red wash with a
@@ -169,7 +173,7 @@ html[data-style="modernist"] :focus-visible{ outline-color:var(--color-accent); 
    Classic's own folding rules (width:0, the peek at 214px) are more specific than anything sensible here, so the width,
    rule and padding are !important, and the width itself comes from --mod-nav-w, set on .app by state. */
 @media (min-width: 861px){
-  html[data-style="modernist"] .app .sidebar{
+  .app .sidebar{
     width:var(--mod-nav-w, 228px) !important;
     border-right:2px solid var(--color-divider) !important;
     padding:0 !important;
@@ -180,89 +184,89 @@ html[data-style="modernist"] :focus-visible{ outline-color:var(--color-accent); 
 
   /* Folded: the planner, or a viewer while cooking, unless peeked. Only while the menu is automatic (no html[data-sb]): a device that has
      chosen ALWAYS SHOWN or ALWAYS HIDDEN (#200, 26 Oct 2026) is not folded by the screen. */
-  html[data-style="modernist"]:not([data-sb]) .app:is([data-view="planner"], .keep-awake.viewer-open):not(.sidebar-peek){ --mod-nav-w:56px; }
-  html[data-style="modernist"]:not([data-sb]) .app:is([data-view="planner"], .keep-awake.viewer-open):not(.sidebar-peek) .sidebar > :not(.nav-rail){ display:none; }
-  html[data-style="modernist"]:not([data-sb]) .app:is([data-view="planner"], .keep-awake.viewer-open):not(.sidebar-peek) .nav-rail{ display:flex; }
+  html:not([data-sb]) .app:is([data-view="planner"], .keep-awake.viewer-open):not(.sidebar-peek){ --mod-nav-w:56px; }
+  html:not([data-sb]) .app:is([data-view="planner"], .keep-awake.viewer-open):not(.sidebar-peek) .sidebar > :not(.nav-rail){ display:none; }
+  html:not([data-sb]) .app:is([data-view="planner"], .keep-awake.viewer-open):not(.sidebar-peek) .nav-rail{ display:flex; }
   /* Hidden on purpose, on every screen: the rail, and › on it brings the menu back for good. */
-  html[data-style="modernist"][data-sb="hidden"] .app{ --mod-nav-w:56px; }
-  html[data-style="modernist"][data-sb="hidden"] .app .sidebar > :not(.nav-rail){ display:none; }
-  html[data-style="modernist"][data-sb="hidden"] .app .nav-rail{ display:flex; }
+  html[data-sb="hidden"] .app{ --mod-nav-w:56px; }
+  html[data-sb="hidden"] .app .sidebar > :not(.nav-rail){ display:none; }
+  html[data-sb="hidden"] .app .nav-rail{ display:flex; }
   /* The brand row offers ‹ instead of the square on every screen, to hide the menu. */
-  html[data-style="modernist"] .app .brand .brand-square{ display:none; }
-  html[data-style="modernist"] .app .nav-hide-btn{ display:flex; }
+  .app .brand .brand-square{ display:none; }
+  .app .nav-hide-btn{ display:flex; }
 
-  html[data-style="modernist"] .nav-rail{
+  .nav-rail{
     flex:1; flex-direction:column; align-items:center; gap:16px;
     padding:22px 0; background:none; border:0; cursor:pointer; color:var(--color-text);
   }
-  html[data-style="modernist"] .nav-rail:hover{ background:var(--color-surface); }
-  html[data-style="modernist"] .nav-rail-name{
+  .nav-rail:hover{ background:var(--color-surface); }
+  .nav-rail-name{
     writing-mode:vertical-rl; transform:rotate(180deg);
     font-size:18px; font-weight:800; letter-spacing:-0.01em; line-height:1;
   }
-  html[data-style="modernist"] .brand-square{ display:inline-block; width:12px; height:12px; flex:none; background:var(--color-accent); }
+  .brand-square{ display:inline-block; width:12px; height:12px; flex:none; background:var(--color-accent); }
 
-  html[data-style="modernist"] .brand{
+  .brand{
     display:flex; align-items:baseline; justify-content:space-between; gap:12px;
     padding:22px 20px 18px; border-bottom:2px solid var(--color-divider);
     font-size:28px; font-weight:800; letter-spacing:-0.02em; line-height:1;
   }
-  html[data-style="modernist"] .brand-mod{ display:inline; }
-  html[data-style="modernist"] .nav-hide-btn{
+  .brand-mod{ display:inline; }
+  .nav-hide-btn{
     position:relative; width:32px; height:32px; flex:none; align-self:center;
     align-items:center; justify-content:center; padding:0;
     background:none; border:2px solid var(--color-divider); color:var(--color-text); cursor:pointer;
   }
-  html[data-style="modernist"] .nav-hide-btn:hover{ background:var(--color-surface); }
+  .nav-hide-btn:hover{ background:var(--color-surface); }
   /* 32px to see, 44px to tap (decision 10): the inset is from the padding box, inside the 2px border, so 28 + 2×8. */
-  html[data-style="modernist"] .nav-hide-btn::before{ content:''; position:absolute; inset:-8px; }
+  .nav-hide-btn::before{ content:''; position:absolute; inset:-8px; }
 
-  html[data-style="modernist"] .navlink{
+  .navlink{
     display:flex; align-items:baseline; gap:12px;
     padding:13px 20px 13px 16px; border:0; border-left:4px solid transparent; border-bottom:1px solid var(--color-divider);
     font-size:14px; font-weight:600; letter-spacing:.04em; line-height:normal; color:var(--color-text);
     counter-increment:nav;
   }
-  html[data-style="modernist"] .navlink::before{
+  .navlink::before{
     content:counter(nav, decimal-leading-zero);
     font-size:11px; opacity:.6; font-variant-numeric:tabular-nums;
   }
-  html[data-style="modernist"] .navlink:hover{ background:var(--km-ink-6); }
-  html[data-style="modernist"] .navlink.active{
+  .navlink:hover{ background:var(--km-ink-6); }
+  .navlink.active{
     border-left-color:var(--color-accent); background:var(--color-accent-100);
     color:var(--color-accent-700); font-weight:800;
   }
-  html[data-style="modernist"] .navlink.active::before{ opacity:1; }
-  html[data-style="modernist"] .nav-sep{ display:none; }
-  html[data-style="modernist"] .nav-count{ margin-left:auto; opacity:.7; font-variant-numeric:tabular-nums; }
-  html[data-style="modernist"] .navlink.active .nav-count{ opacity:1; }
+  .navlink.active::before{ opacity:1; }
+  .nav-sep{ display:none; }
+  .nav-count{ margin-left:auto; opacity:.7; font-variant-numeric:tabular-nums; }
+  .navlink.active .nav-count{ opacity:1; }
 
   /* SAVED VIEWS. Each keeps Classic's 44px row (decision 10), so the list is taller than the prototype's. */
-  html[data-style="modernist"] .side-rule{ display:none; }
-  html[data-style="modernist"] .side-block{ padding:22px 20px 0; }
-  html[data-style="modernist"] .side-block .side-label{ margin-bottom:2px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-  html[data-style="modernist"] .saved-view{ font-size:14px; font-weight:400; color:var(--color-text); }
-  html[data-style="modernist"] .saved-view:hover{ color:var(--color-accent); }
-  html[data-style="modernist"] .saved-view.active{ color:var(--color-accent-700); font-weight:800; }
+  .side-rule{ display:none; }
+  .side-block{ padding:22px 20px 0; }
+  .side-block .side-label{ margin-bottom:2px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+  .saved-view{ font-size:14px; font-weight:400; color:var(--color-text); }
+  .saved-view:hover{ color:var(--color-accent); }
+  .saved-view.active{ color:var(--color-accent-700); font-weight:800; }
 
   /* The prototype has no "N RECIPES SAVED" line: Recipes says how many beside its title instead. */
-  html[data-style="modernist"] .side-count{ display:none; }
-  html[data-style="modernist"] .new-recipe{
+  .side-count{ display:none; }
+  .new-recipe{
     margin:0 20px; height:48px; padding:0 14px; justify-content:flex-start; gap:10px;
     background:var(--km-fill); color:var(--km-on-accent); border:0;
     font-size:14px; font-weight:800; letter-spacing:.04em;
   }
-  html[data-style="modernist"] .new-recipe:hover{ background:var(--km-fill-hover); }
-  html[data-style="modernist"] .new-recipe svg{ width:16px; height:16px; stroke-width:2.5; stroke-linecap:square; }
+  .new-recipe:hover{ background:var(--km-fill-hover); }
+  .new-recipe svg{ width:16px; height:16px; stroke-width:2.5; stroke-linecap:square; }
   /* 12px, not the prototype's 14px: at 14 the first two links miss sharing a line by a pixel. */
-  html[data-style="modernist"] .data-actions{ justify-content:flex-start; gap:0 12px; margin:6px 20px 12px; }
-  html[data-style="modernist"] .data-link{ font-size:12px; font-weight:600; letter-spacing:.04em; color:var(--color-text); opacity:.7; }
-  html[data-style="modernist"] .data-link:hover{ opacity:1; color:var(--color-accent); }
+  .data-actions{ justify-content:flex-start; gap:0 12px; margin:6px 20px 12px; }
+  .data-link{ font-size:12px; font-weight:600; letter-spacing:.04em; color:var(--color-text); opacity:.7; }
+  .data-link:hover{ opacity:1; color:var(--color-accent); }
 }
 @media (min-width: 861px) and (max-width: 1180px){
-  html[data-style="modernist"]:not([data-sb]) .app.viewer-open:not(.sidebar-peek){ --mod-nav-w:56px; }
-  html[data-style="modernist"]:not([data-sb]) .app.viewer-open:not(.sidebar-peek) .sidebar > :not(.nav-rail){ display:none; }
-  html[data-style="modernist"]:not([data-sb]) .app.viewer-open:not(.sidebar-peek) .nav-rail{ display:flex; }
+  html:not([data-sb]) .app.viewer-open:not(.sidebar-peek){ --mod-nav-w:56px; }
+  html:not([data-sb]) .app.viewer-open:not(.sidebar-peek) .sidebar > :not(.nav-rail){ display:none; }
+  html:not([data-sb]) .app.viewer-open:not(.sidebar-peek) .nav-rail{ display:flex; }
 }
 /* Held upright the tablet is 868px wide, just over the 861px where the wide layouts begin, and the full 228px sidebar left them 640px
    (tablet review F4, 20 Oct 2026): Recipes' cards were 195px with their titles cut, History's month title and THU were cut off and its days
@@ -270,9 +274,9 @@ html[data-style="modernist"] :focus-visible{ outline-color:var(--color-accent); 
    The cost is a tap more to reach NEW RECIPE, ADD SEVERAL and the data links, as on the Planner already. A laptop window between 861 and
    1100px gets the same. */
 @media (min-width: 861px) and (max-width: 1100px){
-  html[data-style="modernist"]:not([data-sb]) .app:not(.sidebar-peek){ --mod-nav-w:56px; }
-  html[data-style="modernist"]:not([data-sb]) .app:not(.sidebar-peek) .sidebar > :not(.nav-rail){ display:none; }
-  html[data-style="modernist"]:not([data-sb]) .app:not(.sidebar-peek) .nav-rail{ display:flex; }
+  html:not([data-sb]) .app:not(.sidebar-peek){ --mod-nav-w:56px; }
+  html:not([data-sb]) .app:not(.sidebar-peek) .sidebar > :not(.nav-rail){ display:none; }
+  html:not([data-sb]) .app:not(.sidebar-peek) .nav-rail{ display:flex; }
 }
 
 /* ============================== RECIPES ==============================
@@ -281,24 +285,24 @@ html[data-style="modernist"] :focus-visible{ outline-color:var(--color-accent); 
    2026 COURSE, KEYWORD, SOURCE and SORT were rows here, and on the household's tablet they left the cards half the page.
    The cards share 2px rules, three to a row. Photos stay in colour (a team decision that overrides the design system's
    grayscale rule). .filter-head is Settings' header too, so everything is under #view-recipes. */
-html[data-style="modernist"] #view-recipes .filter-head{ padding:16px 28px 12px; gap:10px; border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] #librarySwitch{ margin:8px 28px 0; }
-html[data-style="modernist"] .recipes-head-row{ display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap; }
-html[data-style="modernist"] .recipes-titleblock{ display:flex; align-items:flex-end; gap:16px; }
-html[data-style="modernist"] .recipes-titleblock h1{ margin:0; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
-html[data-style="modernist"] .recipes-count{
+#view-recipes .filter-head{ padding:16px 28px 12px; gap:10px; border-bottom:2px solid var(--color-divider); }
+#librarySwitch{ margin:8px 28px 0; }
+.recipes-head-row{ display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap; }
+.recipes-titleblock{ display:flex; align-items:flex-end; gap:16px; }
+.recipes-titleblock h1{ margin:0; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+.recipes-count{
   padding-bottom:4px; white-space:nowrap;
   font-size:13px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700);
 }
-html[data-style="modernist"] #view-recipes .searchbar{
+#view-recipes .searchbar{
   flex:1 1 320px; margin-left:auto; min-width:260px; height:48px; padding:0 14px; gap:12px;
   background:var(--color-surface); border:2px solid var(--color-divider);
 }
-html[data-style="modernist"] #view-recipes .searchbar:focus-within{ border-color:var(--color-accent); outline-color:var(--color-accent); }
-html[data-style="modernist"] #view-recipes .searchbar svg{ flex:none; width:18px; height:18px; stroke:currentColor; stroke-width:2; stroke-linecap:square; }
-html[data-style="modernist"] #view-recipes .searchbar input{ font-size:16px; color:var(--color-text); }
+#view-recipes .searchbar:focus-within{ border-color:var(--color-accent); outline-color:var(--color-accent); }
+#view-recipes .searchbar svg{ flex:none; width:18px; height:18px; stroke:currentColor; stroke-width:2; stroke-linecap:square; }
+#view-recipes .searchbar input{ font-size:16px; color:var(--color-text); }
 /* Classic's "3 OF 34" inside the search bar: here the count is beside the title instead. */
-html[data-style="modernist"] #resultCount{ display:none; }
+#resultCount{ display:none; }
 
 /* The grid: as many columns as fit, at least 240px each (#200, 25 Oct 2026; Classic's is 230), so a wider window, or the sidebar folded to its rail,
    shows more recipes with no setting; it was three columns whatever the width. Each card draws its own four sides and overlaps the
@@ -308,171 +312,171 @@ html[data-style="modernist"] #resultCount{ display:none; }
    auto row can shrink to nothing under a card that is overflow:hidden, so the browser shared the height out between the rows
    and a library of more than a few recipes was drawn as strips about 20px tall. It showed from four to seven recipes, by how tall the
    filters are, which the smoke fixture's three never reach. At 860px and below the page scrolls and the grid has no height to share. */
-html[data-style="modernist"] #recipeGrid{ padding:16px 28px 32px; grid-auto-rows:max-content; gap:0; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); }
-html[data-style="modernist"] .rcard{
+#recipeGrid{ padding:16px 28px 32px; grid-auto-rows:max-content; gap:0; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); }
+.rcard{
   padding:0; gap:4px; border:2px solid var(--km-rule); margin:0 -2px -2px 0;
   background:var(--color-bg);
 }
-html[data-style="modernist"] .rcard:hover{ background:var(--color-surface); }
+.rcard:hover{ background:var(--color-surface); }
 @media (max-width: 860px){
-  html[data-style="modernist"] #recipeGrid{ padding:16px; }
+  #recipeGrid{ padding:16px; }
 }
 @media (max-width: 560px){
-  html[data-style="modernist"] .recipes-titleblock h1{ font-size:44px; }
+  .recipes-titleblock h1{ font-size:44px; }
 }
 @media (max-width: 860px){
-  html[data-style="modernist"] #view-recipes .filter-head{ padding:16px; }
+  #view-recipes .filter-head{ padding:16px; }
 }
 
-html[data-style="modernist"] .rcard-photo{
+.rcard-photo{
   flex:none; height:176px; border:0; border-bottom:2px solid var(--color-divider); background:var(--color-surface);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-70);
 }
-html[data-style="modernist"] .rcard-photo.empty, html[data-style="modernist"] .rcard-photo.broken{ border-style:solid; background:var(--color-surface); }
-html[data-style="modernist"] .rcard-tags{ margin:10px 16px 0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-html[data-style="modernist"] .rcard-tags.bread, html[data-style="modernist"] .rcard-tags.dessert{ color:var(--color-accent-700); }
-html[data-style="modernist"] .rcard-title{ margin:0 16px; font-size:22px; font-weight:800; line-height:1.08; letter-spacing:-0.015em; }
-html[data-style="modernist"] .rcard-rule{ margin:auto 16px 0; height:2px; background:var(--color-divider); }
-html[data-style="modernist"] .rcard-foot{ margin:0 16px 14px; font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--color-text); }
-html[data-style="modernist"] .rcard-foot span:last-child{ font-variant-numeric:tabular-nums; }
+.rcard-photo.empty, .rcard-photo.broken{ border-style:solid; background:var(--color-surface); }
+.rcard-tags{ margin:10px 16px 0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+.rcard-tags.bread, .rcard-tags.dessert{ color:var(--color-accent-700); }
+.rcard-title{ margin:0 16px; font-size:22px; font-weight:800; line-height:1.08; letter-spacing:-0.015em; }
+.rcard-rule{ margin:auto 16px 0; height:2px; background:var(--color-divider); }
+.rcard-foot{ margin:0 16px 14px; font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--color-text); }
+.rcard-foot span:last-child{ font-variant-numeric:tabular-nums; }
 
 /* The corner buttons: 36px squares on the photo. Classic's invisible ::before still makes each 44px to tap. */
-html[data-style="modernist"] .rcard-favourite, html[data-style="modernist"] .rcard-shortlist{
+.rcard-favourite, .rcard-shortlist{
   top:10px; width:36px; height:36px; border:0; background:var(--color-bg); color:var(--color-text);
 }
-html[data-style="modernist"] .rcard-shortlist{ right:10px; font-size:12px; font-weight:800; letter-spacing:.06em; }
-html[data-style="modernist"] .rcard-shortlist:hover{ color:var(--color-accent); }
-html[data-style="modernist"] .rcard-shortlist.on{ background:var(--color-text); color:var(--color-bg); }
+.rcard-shortlist{ right:10px; font-size:12px; font-weight:800; letter-spacing:.06em; }
+.rcard-shortlist:hover{ color:var(--color-accent); }
+.rcard-shortlist.on{ background:var(--color-text); color:var(--color-bg); }
 /* On the list, the button takes it off again: the hover says so in red. */
-html[data-style="modernist"] .rcard-shortlist.on:hover{ background:var(--km-fill); color:var(--km-on-accent); }
+.rcard-shortlist.on:hover{ background:var(--km-fill); color:var(--km-on-accent); }
 /* The star is the Lucide star, drawn as a mask in the button's colour; the ☆ / ★ text stays for what it says, at no size. */
-html[data-style="modernist"] .rcard-favourite{ left:10px; font-size:0; }
-html[data-style="modernist"] .rcard-favourite::after{
+.rcard-favourite{ left:10px; font-size:0; }
+.rcard-favourite::after{
   content:''; width:18px; height:18px; background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E") center / contain no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html[data-style="modernist"] .rcard-favourite.on{ background:var(--color-bg); color:var(--color-accent); }
-html[data-style="modernist"] .rcard-favourite.on::after{
+.rcard-favourite.on{ background:var(--color-bg); color:var(--color-accent); }
+.rcard-favourite.on::after{
   -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E");
           mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E");
 }
-html[data-style="modernist"] .rcard-favourite:hover{ color:var(--color-accent); }
+.rcard-favourite:hover{ color:var(--color-accent); }
 /* The shortlist button is the Lucide list-plus, drawn as a mask like the star beside it (tablet review F7, 20 Oct 2026): a bare 12px
    + could mean add, copy or new, and a tablet has no tooltip to say which. Its ✓ state keeps its text; the screen-reader label is as it was. */
-html[data-style="modernist"] .rcard-shortlist:not(.on){ font-size:0; }
-html[data-style="modernist"] .rcard-shortlist:not(.on)::after{
+.rcard-shortlist:not(.on){ font-size:0; }
+.rcard-shortlist:not(.on)::after{
   content:''; width:18px; height:18px; background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6'/%3E%3C/svg%3E") center / contain no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html[data-style="modernist"] .rcard-copied{
+.rcard-copied{
   top:10px; left:10px; right:10px; padding:5px 8px; text-align:left;
   border:0; background:var(--color-text); color:var(--color-bg);
   font-size:11px; font-weight:800; letter-spacing:.1em;
 }
-html[data-style="modernist"] .grid-empty{ padding:40px 0; color:var(--color-text); }
+.grid-empty{ padding:40px 0; color:var(--color-text); }
 
 /* ============================== RECIPES FILTERS ==============================
    The FILTERS button beside the search, the row of chips for what is on, and the sheet that holds the controls
    (docs/PLAN-MODERNIST.md, "The filter sheet"). The sheet slides in from the right over the whole app, side menu included.
    Hover is only for a pointer that can hover: on the tablet a tapped pill would otherwise stay tinted until the next tap. */
-html[data-style="modernist"] .filters-btn{
+.filters-btn{
   position:relative; display:flex; align-items:center; gap:10px; flex:none; height:48px; padding:0 16px;
   border:2px solid var(--color-text); background:var(--color-text); color:var(--color-bg);
   font-size:13px; font-weight:800; letter-spacing:.08em; cursor:pointer;
 }
-html[data-style="modernist"] .filters-btn:active{ background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
-html[data-style="modernist"] .filters-badge{ padding:1px 6px; background:var(--km-fill); color:var(--km-on-accent); font-size:11px; font-weight:800; letter-spacing:.04em; }
-html[data-style="modernist"] .filters-badge[hidden]{ display:none; }
+.filters-btn:active{ background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
+.filters-badge{ padding:1px 6px; background:var(--km-fill); color:var(--km-on-accent); font-size:11px; font-weight:800; letter-spacing:.04em; }
+.filters-badge[hidden]{ display:none; }
 @media (hover: hover){
-  html[data-style="modernist"] .filters-btn:hover{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
-  html[data-style="modernist"] .filters-btn:hover .filters-badge{ background:var(--color-bg); color:var(--color-text); }
+  .filters-btn:hover{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
+  .filters-btn:hover .filters-badge{ background:var(--color-bg); color:var(--color-text); }
 }
 
 /* One line, never wrapped: fitActiveChips hides what does not fit and puts a +N chip in its place. Each is drawn about 24px
    tall and answers a tap 10px above and below (44px). The row clips sideways only, or the hit areas would be cut off. */
-html[data-style="modernist"] .active-chips{ display:flex; align-items:center; flex-wrap:nowrap; gap:6px; min-width:0; overflow-x:clip; }
-html[data-style="modernist"] .active-chips[hidden]{ display:none; }
-html[data-style="modernist"] :is(.active-chip, .active-more){
+.active-chips{ display:flex; align-items:center; flex-wrap:nowrap; gap:6px; min-width:0; overflow-x:clip; }
+.active-chips[hidden]{ display:none; }
+:is(.active-chip, .active-more){
   position:relative; flex:none; display:flex; align-items:center; gap:4px; max-width:260px; padding:4px 8px;
   border:2px solid var(--color-text); background:transparent; color:var(--color-text);
   font-size:11px; font-weight:700; letter-spacing:.04em; line-height:1.2; cursor:pointer;
 }
-html[data-style="modernist"] :is(.active-chip, .active-more)[hidden]{ display:none; }
-html[data-style="modernist"] .ac-label{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-html[data-style="modernist"] :is(.active-chip, .active-more, .active-clear)::before{ content:''; position:absolute; left:0; right:0; top:-10px; bottom:-10px; }
-html[data-style="modernist"] :is(.active-chip, .active-more):active{ background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
-html[data-style="modernist"] .active-clear{
+:is(.active-chip, .active-more)[hidden]{ display:none; }
+.ac-label{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+:is(.active-chip, .active-more, .active-clear)::before{ content:''; position:absolute; left:0; right:0; top:-10px; bottom:-10px; }
+:is(.active-chip, .active-more):active{ background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
+.active-clear{
   position:relative; flex:none; padding:4px 6px; border:0; background:transparent; color:var(--color-accent-700);
   font-size:11px; font-weight:800; letter-spacing:.08em; cursor:pointer;
 }
 @media (hover: hover){
-  html[data-style="modernist"] :is(.active-chip, .active-more):hover{ background:var(--color-accent-100); }
-  html[data-style="modernist"] .active-clear:hover{ color:var(--color-accent); }
+  :is(.active-chip, .active-more):hover{ background:var(--color-accent-100); }
+  .active-clear:hover{ color:var(--color-accent); }
 }
 
 /* The sheet: fixed to the right edge, full height, 440px (the whole width on a phone). The backdrop fades and the panel slides
    in over 180ms; with reduced motion there is neither. Above the dialogs (100) and below the toast (200). Not drawn while
    hidden, and not clickable while it is closing. */
-html[data-style="modernist"] .filter-sheet{ position:fixed; inset:0; z-index:110; }
-html[data-style="modernist"] .filter-sheet[hidden]{ display:none; }
-html[data-style="modernist"] .filter-sheet:not(.open){ pointer-events:none; }
-html[data-style="modernist"] .filter-sheet-backdrop{ position:absolute; inset:0; background:var(--km-scrim); opacity:0; transition:opacity .18s ease-out; touch-action:none; }
-html[data-style="modernist"] .filter-sheet.open .filter-sheet-backdrop{ opacity:1; }
-html[data-style="modernist"] .filter-sheet-panel{
+.filter-sheet{ position:fixed; inset:0; z-index:110; }
+.filter-sheet[hidden]{ display:none; }
+.filter-sheet:not(.open){ pointer-events:none; }
+.filter-sheet-backdrop{ position:absolute; inset:0; background:var(--km-scrim); opacity:0; transition:opacity .18s ease-out; touch-action:none; }
+.filter-sheet.open .filter-sheet-backdrop{ opacity:1; }
+.filter-sheet-panel{
   position:absolute; top:0; right:0; bottom:0; width:min(440px, 100%); display:flex; flex-direction:column; outline:none;
   background:var(--color-bg); color:var(--color-text); border-left:2px solid var(--color-text); box-shadow:-8px 0 24px var(--km-shadow-strong);
   transform:translateX(100%); transition:transform .18s ease-out;
 }
-html[data-style="modernist"] .filter-sheet.open .filter-sheet-panel{ transform:none; }
+.filter-sheet.open .filter-sheet-panel{ transform:none; }
 @media (prefers-reduced-motion: reduce){
-  html[data-style="modernist"] :is(.filter-sheet-backdrop, .filter-sheet-panel){ transition:none; }
+  :is(.filter-sheet-backdrop, .filter-sheet-panel){ transition:none; }
 }
-html[data-style="modernist"] .filter-sheet-head{ flex:none; display:flex; align-items:center; justify-content:space-between; padding:20px 24px; border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] .filter-sheet-head h2{ margin:0; font-size:28px; font-weight:800; line-height:1; letter-spacing:-0.02em; }
-html[data-style="modernist"] .filter-sheet-close{
+.filter-sheet-head{ flex:none; display:flex; align-items:center; justify-content:space-between; padding:20px 24px; border-bottom:2px solid var(--color-divider); }
+.filter-sheet-head h2{ margin:0; font-size:28px; font-weight:800; line-height:1; letter-spacing:-0.02em; }
+.filter-sheet-close{
   position:relative; width:36px; height:36px; display:flex; align-items:center; justify-content:center;
   border:2px solid var(--color-text); background:transparent; color:var(--color-text); cursor:pointer;
 }
-html[data-style="modernist"] .filter-sheet-close::before{ content:''; position:absolute; inset:-4px; }
-html[data-style="modernist"] .filter-sheet-close svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:square; }
-html[data-style="modernist"] .filter-sheet-close:active{ background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
-html[data-style="modernist"] .filter-sheet-body{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
-html[data-style="modernist"] .fs-section{ padding:16px 24px; border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] .fs-section:last-child{ border-bottom:0; }
-html[data-style="modernist"] .fs-label{ display:block; margin:0 0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .fs-label-row{ display:flex; align-items:baseline; justify-content:space-between; }
-html[data-style="modernist"] .fs-count{ margin-bottom:10px; font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--km-ink-72); }
-html[data-style="modernist"] .fs-two{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; }
-html[data-style="modernist"] .fs-two select.sort{
+.filter-sheet-close::before{ content:''; position:absolute; inset:-4px; }
+.filter-sheet-close svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:square; }
+.filter-sheet-close:active{ background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
+.filter-sheet-body{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.fs-section{ padding:16px 24px; border-bottom:2px solid var(--color-divider); }
+.fs-section:last-child{ border-bottom:0; }
+.fs-label{ display:block; margin:0 0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.fs-label-row{ display:flex; align-items:baseline; justify-content:space-between; }
+.fs-count{ margin-bottom:10px; font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--km-ink-72); }
+.fs-two{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; }
+.fs-two select.sort{
   width:100%; min-width:0; height:44px; padding:0 8px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
   font-size:13px; font-weight:600; letter-spacing:.04em;
 }
-html[data-style="modernist"] .fs-pills{ display:flex; flex-wrap:wrap; gap:8px; }
-html[data-style="modernist"] .fs-pill{
+.fs-pills{ display:flex; flex-wrap:wrap; gap:8px; }
+.fs-pill{
   min-height:44px; padding:0 12px; border:2px solid var(--color-text); background:transparent; color:var(--color-text);
   font-size:12px; font-weight:700; letter-spacing:.04em; cursor:pointer;
 }
-html[data-style="modernist"] .fs-pill.kw{ border-style:dashed; font-weight:600; }
-html[data-style="modernist"] .fs-pill.on{ border-style:solid; background:var(--color-text); color:var(--color-bg); font-weight:800; }
-html[data-style="modernist"] .fs-pill:active{ border-style:solid; background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
+.fs-pill.kw{ border-style:dashed; font-weight:600; }
+.fs-pill.on{ border-style:solid; background:var(--color-text); color:var(--color-bg); font-weight:800; }
+.fs-pill:active{ border-style:solid; background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
 @media (hover: hover){
-  html[data-style="modernist"] .fs-pill:not(.on):hover{ background:var(--color-accent-100); }
+  .fs-pill:not(.on):hover{ background:var(--color-accent-100); }
 }
 /* The find field narrows the keyword pills as you type. 16px, so a tablet browser does not zoom the page when it takes focus. */
-html[data-style="modernist"] .fs-find{
+.fs-find{
   display:block; width:100%; height:44px; margin:0 0 10px; padding:0 10px;
   border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
   font-size:16px; font-weight:600;
 }
-html[data-style="modernist"] .fs-find:focus{ border-color:var(--color-accent); }
-html[data-style="modernist"] .fs-empty{ margin:0 0 10px; font-size:13px; font-weight:700; letter-spacing:.02em; color:var(--color-accent-700); }
-html[data-style="modernist"] .fs-empty[hidden]{ display:none; }
-html[data-style="modernist"] .filter-sheet-foot{ flex:none; display:flex; gap:8px; padding:16px 24px; border-top:2px solid var(--color-divider); }
-html[data-style="modernist"] .filter-sheet-foot .btn{ height:48px; padding:0 16px; }
-html[data-style="modernist"] .filter-sheet-foot .btn.primary{ flex:1; }
-@media print{ html[data-style="modernist"] .filter-sheet{ display:none !important; } }
+.fs-find:focus{ border-color:var(--color-accent); }
+.fs-empty{ margin:0 0 10px; font-size:13px; font-weight:700; letter-spacing:.02em; color:var(--color-accent-700); }
+.fs-empty[hidden]{ display:none; }
+.filter-sheet-foot{ flex:none; display:flex; gap:8px; padding:16px 24px; border-top:2px solid var(--color-divider); }
+.filter-sheet-foot .btn{ height:48px; padding:0 16px; }
+.filter-sheet-foot .btn.primary{ flex:1; }
+@media print{ .filter-sheet{ display:none !important; } }
 
 /* ============================== BUTTONS AND SWITCHES (every screen) ==============================
    The prototype's secondary button: a 1px rule, 13px capitals in 800, flush left. Drawn about 33px tall, with an invisible
@@ -480,49 +484,49 @@ html[data-style="modernist"] .filter-sheet-foot .btn.primary{ flex:1; }
 /* 44px tall, the house style's tap target, drawn and not only answered: an invisible ::before 6px beyond a 34px button did the
    answering until 10 Dec 2026, and where two rows of buttons sat 8px apart the extensions overlapped and a tap near the gap
    went to the wrong one. */
-html[data-style="modernist"] .btn{
+.btn{
   position:relative; min-height:44px; padding:8px 14px; line-height:1.2;
   border:1px solid var(--color-divider); background:transparent; color:var(--color-text);
   font-size:13px; font-weight:800; letter-spacing:.04em; text-align:left;
 }
-html[data-style="modernist"] .btn:hover{ border-color:var(--color-divider); background:var(--km-ink-6); color:var(--color-text); }
-html[data-style="modernist"] .btn.primary{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
-html[data-style="modernist"] .btn.primary:hover{ background:var(--km-fill-hover); border-color:var(--km-fill-hover); color:var(--km-on-accent); }
-html[data-style="modernist"] .btn.on{ border-color:var(--color-accent); background:transparent; color:var(--color-accent-700); }
-html[data-style="modernist"] .btn.danger, html[data-style="modernist"] .btn.small-danger{ border-color:transparent; color:var(--color-accent-700); padding-left:10px; padding-right:10px; }
-html[data-style="modernist"] .btn.danger:hover, html[data-style="modernist"] .btn.small-danger:hover{ border-color:transparent; background:var(--color-accent-100); color:var(--color-accent-700); }
-html[data-style="modernist"] .btn:disabled, html[data-style="modernist"] .btn:disabled:hover{ opacity:.45; background:transparent; border-color:var(--color-divider); color:var(--color-text); }
+.btn:hover{ border-color:var(--color-divider); background:var(--km-ink-6); color:var(--color-text); }
+.btn.primary{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
+.btn.primary:hover{ background:var(--km-fill-hover); border-color:var(--km-fill-hover); color:var(--km-on-accent); }
+.btn.on{ border-color:var(--color-accent); background:transparent; color:var(--color-accent-700); }
+.btn.danger, .btn.small-danger{ border-color:transparent; color:var(--color-accent-700); padding-left:10px; padding-right:10px; }
+.btn.danger:hover, .btn.small-danger:hover{ border-color:transparent; background:var(--color-accent-100); color:var(--color-accent-700); }
+.btn:disabled, .btn:disabled:hover{ opacity:.45; background:transparent; border-color:var(--color-divider); color:var(--color-text); }
 
 /* The switch: 44 by 24, red when on. */
-html[data-style="modernist"] .toggle-switch{ gap:10px; font-size:13px; font-weight:800; letter-spacing:.04em; color:var(--color-text); }
-html[data-style="modernist"] .toggle-track{ width:44px; height:24px; background:transparent; border:2px solid var(--color-divider); }
-html[data-style="modernist"] .toggle-thumb{ top:1px; left:1px; width:18px; height:18px; background:var(--color-text); box-shadow:none; }
-html[data-style="modernist"] .toggle-switch input:checked + .toggle-track{ background:var(--km-fill); border-color:var(--km-fill); }
-html[data-style="modernist"] .toggle-switch input:checked + .toggle-track .toggle-thumb{ background:var(--km-on-accent); transform:translateX(20px); }
-html[data-style="modernist"] .toggle-switch input:focus-visible + .toggle-track{ outline-color:var(--color-accent); }
+.toggle-switch{ gap:10px; font-size:13px; font-weight:800; letter-spacing:.04em; color:var(--color-text); }
+.toggle-track{ width:44px; height:24px; background:transparent; border:2px solid var(--color-divider); }
+.toggle-thumb{ top:1px; left:1px; width:18px; height:18px; background:var(--color-text); box-shadow:none; }
+.toggle-switch input:checked + .toggle-track{ background:var(--km-fill); border-color:var(--km-fill); }
+.toggle-switch input:checked + .toggle-track .toggle-thumb{ background:var(--km-on-accent); transform:translateX(20px); }
+.toggle-switch input:focus-visible + .toggle-track{ outline-color:var(--color-accent); }
 
 /* ============================== THE RECIPE VIEWER ==============================
    The header row; COOK FOR on a grey band; the cooking bar in red; the title at 76px with the servings and ticks beside it;
    the set-up notes in two numbered columns; the overview; then the flow table. .viewer-head is the Group Viewer's too. */
-html[data-style="modernist"] .viewer-head{ padding:16px 28px; gap:10px; border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] .viewer-head .backlink{ padding:8px 6px 8px 0; font-size:13px; font-weight:800; letter-spacing:.04em; color:var(--color-accent-700); }
-html[data-style="modernist"] .viewer-head .backlink:hover{ color:var(--color-accent); }
-html[data-style="modernist"] .viewer-meta{ flex:1 1 200px; font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--km-ink-72); }
-html[data-style="modernist"] .viewer-provenance .prov-chip{
+.viewer-head{ padding:16px 28px; gap:10px; border-bottom:2px solid var(--color-divider); }
+.viewer-head .backlink{ padding:8px 6px 8px 0; font-size:13px; font-weight:800; letter-spacing:.04em; color:var(--color-accent-700); }
+.viewer-head .backlink:hover{ color:var(--color-accent); }
+.viewer-meta{ flex:1 1 200px; font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--km-ink-72); }
+.viewer-provenance .prov-chip{
   padding:4px 8px; border:2px solid var(--color-divider); background:transparent; color:var(--color-text);
   font-size:11px; font-weight:800; letter-spacing:.1em;
 }
-html[data-style="modernist"] .viewer-provenance .prov-chip.prov-warn, html[data-style="modernist"] .viewer-provenance .prov-chip.prov-red{ border-color:var(--color-accent); background:transparent; color:var(--color-accent-700); }
-html[data-style="modernist"] .viewer-provenance .prov-chip.prov-stale{ background:var(--color-surface); }
-html[data-style="modernist"] .viewer-serve-with{ font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--color-text); }
-html[data-style="modernist"] .serve-with-link{ color:var(--color-accent-700); text-decoration:none; font-weight:800; }
-html[data-style="modernist"] .viewer-theirs-note{ margin:10px 28px 0; color:var(--color-accent-700); }
+.viewer-provenance .prov-chip.prov-warn, .viewer-provenance .prov-chip.prov-red{ border-color:var(--color-accent); background:transparent; color:var(--color-accent-700); }
+.viewer-provenance .prov-chip.prov-stale{ background:var(--color-surface); }
+.viewer-serve-with{ font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--color-text); }
+.serve-with-link{ color:var(--color-accent-700); text-decoration:none; font-weight:800; }
+.viewer-theirs-note{ margin:10px 28px 0; color:var(--color-accent-700); }
 /* The arrow that says the flow table goes on to the right (tablet review F2, 20 Oct 2026). 54 of the household's 71 recipes scroll sideways on the
    tablet and nothing said so, with the last column, whose tick logs the dish as cooked, off screen. It sits at the table's top right edge, outside
    the scroller so it stays put as the table moves, and goes when the end is reached. Not tappable (a swipe does it), and left out of print and PNG. */
-html[data-style="modernist"] .flow-more:not([hidden]){ display:block; position:relative; height:0; z-index:5; pointer-events:none; }
-html[data-style="modernist"] .flow-more span{ position:absolute; top:10px; right:10px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; background:var(--color-text); color:var(--color-bg); }
-html[data-style="modernist"] .flow-more svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:square; }
+.flow-more:not([hidden]){ display:block; position:relative; height:0; z-index:5; pointer-events:none; }
+.flow-more span{ position:absolute; top:10px; right:10px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; background:var(--color-text); color:var(--color-bg); }
+.flow-more svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:square; }
 /* The header on a tablet (tablet review F1, 20 Oct 2026). The source chip and the SERVE WITH line each took a row of their own, so the
    pinned header was three or four rows and, with COOK FOR, 32 to 38% of the screen on every recipe in the library before the flow
    began. They now share a row when there is room, and the header's padding and the buttons' side padding are a little less: 21 to 27%.
@@ -531,122 +535,122 @@ html[data-style="modernist"] .flow-more svg{ width:18px; height:18px; fill:none;
    buttons wrap onto three rows: 8px left some answering 42px, 10px left 93 of 568 answering 43px, and 11px left every one at 44px. The
    Recipe Viewer only (the Group Viewer has neither line), and 861px up, since a phone wraps them onto rows of their own. */
 @media (min-width: 861px){
-  html[data-style="modernist"] #view-viewer :is(.viewer-provenance, .viewer-serve-with){ flex-basis:auto; }
-  html[data-style="modernist"] #view-viewer .viewer-head{ row-gap:11px; padding-top:14px; padding-bottom:12px; }
-  html[data-style="modernist"] #view-viewer .viewer-head .btn{ padding-left:12px; padding-right:12px; }
+  #view-viewer :is(.viewer-provenance, .viewer-serve-with){ flex-basis:auto; }
+  #view-viewer .viewer-head{ row-gap:11px; padding-top:14px; padding-bottom:12px; }
+  #view-viewer .viewer-head .btn{ padding-left:12px; padding-right:12px; }
 }
 
 /* Cooking mode's status line is the prototype's red bar. Its words are the app's: they say how the screen is being kept on,
    and warn when it is not, which the prototype's fixed line could not. A warning is in ink. */
-html[data-style="modernist"] .keep-awake-status{
+.keep-awake-status{
   padding:8px 28px; border-bottom:0; background:var(--km-fill); color:var(--km-on-accent);
   font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
 }
-html[data-style="modernist"] .keep-awake-status.warn{ background:var(--color-text); color:var(--color-bg); }
+.keep-awake-status.warn{ background:var(--color-text); color:var(--color-bg); }
 
-html[data-style="modernist"] .viewer-scale-row{ padding:10px 28px; gap:6px; background:var(--color-surface); border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] .viewer-scale-row .scale-label{ margin-right:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .scale-btn{
+.viewer-scale-row{ padding:10px 28px; gap:6px; background:var(--color-surface); border-bottom:2px solid var(--color-divider); }
+.viewer-scale-row .scale-label{ margin-right:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.scale-btn{
   position:relative; min-width:40px; min-height:0; height:34px; padding:0 10px;
   border:2px solid var(--color-divider); background:transparent; color:var(--color-text);
   font-size:14px; font-weight:800; letter-spacing:0; font-variant-numeric:tabular-nums;
 }
 /* 40 by 34 to see, 44 by 44 to tap: from the padding box, inside the 2px rule. */
-html[data-style="modernist"] .scale-btn::before{ content:''; position:absolute; inset:-7px -4px; }
-html[data-style="modernist"] .scale-btn:hover{ border-color:var(--color-accent); color:var(--color-accent); }
-html[data-style="modernist"] .scale-btn.active{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
+.scale-btn::before{ content:''; position:absolute; inset:-7px -4px; }
+.scale-btn:hover{ border-color:var(--color-accent); color:var(--color-accent); }
+.scale-btn.active{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
 /* A box to type in cannot carry a hidden tap area, so it keeps Classic's 44px (decision 10). */
-html[data-style="modernist"] #viewerServesCustom{ border:2px solid var(--color-divider); background:var(--color-bg); color:var(--color-text); font-size:14px; font-weight:600; }
-html[data-style="modernist"] .viewer-scale-row .scale-note{ flex-basis:auto; margin:0 0 0 12px; font-size:13px; font-style:normal; color:var(--km-ink-72); }
-html[data-style="modernist"] .equipment-warning{ border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-accent-800); }
-html[data-style="modernist"] .viewer-body{ padding:24px 28px 40px; }
+#viewerServesCustom{ border:2px solid var(--color-divider); background:var(--color-bg); color:var(--color-text); font-size:14px; font-weight:600; }
+.viewer-scale-row .scale-note{ flex-basis:auto; margin:0 0 0 12px; font-size:13px; font-style:normal; color:var(--km-ink-72); }
+.equipment-warning{ border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-accent-800); }
+.viewer-body{ padding:24px 28px 40px; }
 /* The prototype's order: the title and the set-up notes, then the overview, then the table. Classic draws the overview
    first. Reordered here rather than in the markup, so Classic's page and the PNG of it are untouched. */
-html[data-style="modernist"] #flowMount{ display:flex; flex-direction:column; }
-html[data-style="modernist"] #flowMount > .recipe-title-row{ order:-2; }
-html[data-style="modernist"] #flowMount > ol.setup{ order:-1; }
+#flowMount{ display:flex; flex-direction:column; }
+#flowMount > .recipe-title-row{ order:-2; }
+#flowMount > ol.setup{ order:-1; }
 
-html[data-style="modernist"] .recipe-title-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:18px; }
-html[data-style="modernist"] .recipe-title{ margin:0 0 14px; font-weight:800; letter-spacing:-0.02em; }
-html[data-style="modernist"] .recipe-title-row .recipe-title{ margin:0; }
-html[data-style="modernist"] #view-viewer .recipe-title{ font-size:76px; line-height:.88; letter-spacing:-0.045em; }
-html[data-style="modernist"] .recipe-progress{
+.recipe-title-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:18px; }
+.recipe-title{ margin:0 0 14px; font-weight:800; letter-spacing:-0.02em; }
+.recipe-title-row .recipe-title{ margin:0; }
+#view-viewer .recipe-title{ font-size:76px; line-height:.88; letter-spacing:-0.045em; }
+.recipe-progress{
   flex:none; display:flex; flex-direction:column; align-items:flex-end; text-align:right;
   font-size:12px; font-weight:800; letter-spacing:.08em; line-height:1.5;
 }
-html[data-style="modernist"] .recipe-serves{ color:var(--color-accent-700); }
-html[data-style="modernist"] .recipe-serves:empty{ display:none; }
+.recipe-serves{ color:var(--color-accent-700); }
+.recipe-serves:empty{ display:none; }
 
-html[data-style="modernist"] ol.setup{
+ol.setup{
   display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0; margin:0 0 22px;
   border-top:2px solid var(--color-text); border-bottom:2px solid var(--color-divider);
 }
-html[data-style="modernist"] ol.setup li{ gap:12px; padding:12px 16px; font-size:15px; line-height:1.45; }
-html[data-style="modernist"] ol.setup li:nth-child(odd){ padding-left:0; border-right:2px solid var(--color-divider); }
-html[data-style="modernist"] ol.setup li:nth-child(n+3){ border-top:1px solid var(--color-divider); }
-html[data-style="modernist"] ol.setup li::before{
+ol.setup li{ gap:12px; padding:12px 16px; font-size:15px; line-height:1.45; }
+ol.setup li:nth-child(odd){ padding-left:0; border-right:2px solid var(--color-divider); }
+ol.setup li:nth-child(n+3){ border-top:1px solid var(--color-divider); }
+ol.setup li::before{
   content:counter(step, decimal-leading-zero); width:auto; height:auto; background:none;
   color:var(--color-accent); font-size:22px; font-weight:800; line-height:1;
 }
 
-html[data-style="modernist"] .timeline-strip{ margin:0 0 22px; padding:12px 14px 14px; background:transparent; border:2px solid var(--color-divider); }
-html[data-style="modernist"] .timeline-strip-head{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .timeline-ruler{ font-size:11px; font-weight:600; color:var(--km-ink-72); font-variant-numeric:tabular-nums; }
-html[data-style="modernist"] .timeline-tick{ border-left:1px solid currentColor; }
-html[data-style="modernist"] .timeline-lane-row{ height:22px; }
+.timeline-strip{ margin:0 0 22px; padding:12px 14px 14px; background:transparent; border:2px solid var(--color-divider); }
+.timeline-strip-head{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.timeline-ruler{ font-size:11px; font-weight:600; color:var(--km-ink-72); font-variant-numeric:tabular-nums; }
+.timeline-tick{ border-left:1px solid currentColor; }
+.timeline-lane-row{ height:22px; }
 /* Single-recipe lanes carry no inline colour in this style (buildTimelineHTML), so these hold; the Group Viewer's lanes are
    coloured by recipe inline and keep those. The last step is the accent one. */
-html[data-style="modernist"] .timeline-lane-abs{ height:22px; background:var(--color-text); }
-html[data-style="modernist"] .timeline-lane-abs span{ font-size:12px; font-weight:600; color:var(--color-bg); }
-html[data-style="modernist"] .timeline-lane-row:last-child .timeline-lane-abs{ background:var(--km-fill); }
-html[data-style="modernist"] .timeline-lane-row:last-child .timeline-lane-abs span{ font-weight:800; color:var(--km-on-accent); }
-html[data-style="modernist"] .timeline-missing-note{ border-top:1px solid var(--color-divider); color:var(--color-text); }
+.timeline-lane-abs{ height:22px; background:var(--color-text); }
+.timeline-lane-abs span{ font-size:12px; font-weight:600; color:var(--color-bg); }
+.timeline-lane-row:last-child .timeline-lane-abs{ background:var(--km-fill); }
+.timeline-lane-row:last-child .timeline-lane-abs span{ font-weight:800; color:var(--km-on-accent); }
+.timeline-missing-note{ border-top:1px solid var(--color-divider); color:var(--color-text); }
 /* The run-sheet PR 1 additions to the strip (index.html has the shared rules; these are Modernist's colours over them). The end tick, as the
    others, is ruled in ink; a dish's name is a small bold label above its lane; an [instant] step is a diamond (ink, and the accent when it
    is the last step, as the bars are) with its name beside it in ink; a ticked bar is the surface colour with a ✓ and ink text. */
-html[data-style="modernist"] .timeline-tick.timeline-tick-end{ border-left:0; border-right:1px solid currentColor; }
-html[data-style="modernist"] :is(.timeline-lane-name, .timeline-row-name){ font-size:12px; font-weight:700; letter-spacing:.02em; color:var(--color-text); }
-html[data-style="modernist"] .timeline-lane-abs.timeline-marker,
-html[data-style="modernist"] .timeline-lane-row:last-child .timeline-lane-abs.timeline-marker{ background:none; }
-html[data-style="modernist"] .timeline-marker i{ background:var(--lane, var(--color-text)); }
-html[data-style="modernist"] .timeline-lane-row:last-child .timeline-marker i{ background:var(--lane, var(--km-fill)); }
-html[data-style="modernist"] .timeline-lane-abs.timeline-marker span,
-html[data-style="modernist"] .timeline-lane-row:last-child .timeline-lane-abs.timeline-marker span,
-html[data-style="modernist"] .timeline-lane-abs.timeline-marker[data-recipe-id] span{ color:var(--color-text); font-weight:700; }
-html[data-style="modernist"] .timeline-lane-abs.ticked,
-html[data-style="modernist"] .timeline-lane-row:last-child .timeline-lane-abs.ticked{ box-shadow:inset 0 0 0 2px var(--color-divider); }
-html[data-style="modernist"] .timeline-lane-abs.ticked span,
-html[data-style="modernist"] .timeline-lane-row:last-child .timeline-lane-abs.ticked span,
-html[data-style="modernist"] .timeline-lane-abs.ticked[data-recipe-id] span{ color:var(--color-text); font-weight:600; }
-html[data-style="modernist"] .timeline-lane-abs.timeline-marker.ticked{ box-shadow:none; }
+.timeline-tick.timeline-tick-end{ border-left:0; border-right:1px solid currentColor; }
+:is(.timeline-lane-name, .timeline-row-name){ font-size:12px; font-weight:700; letter-spacing:.02em; color:var(--color-text); }
+.timeline-lane-abs.timeline-marker,
+.timeline-lane-row:last-child .timeline-lane-abs.timeline-marker{ background:none; }
+.timeline-marker i{ background:var(--lane, var(--color-text)); }
+.timeline-lane-row:last-child .timeline-marker i{ background:var(--lane, var(--km-fill)); }
+.timeline-lane-abs.timeline-marker span,
+.timeline-lane-row:last-child .timeline-lane-abs.timeline-marker span,
+.timeline-lane-abs.timeline-marker[data-recipe-id] span{ color:var(--color-text); font-weight:700; }
+.timeline-lane-abs.ticked,
+.timeline-lane-row:last-child .timeline-lane-abs.ticked{ box-shadow:inset 0 0 0 2px var(--color-divider); }
+.timeline-lane-abs.ticked span,
+.timeline-lane-row:last-child .timeline-lane-abs.ticked span,
+.timeline-lane-abs.ticked[data-recipe-id] span{ color:var(--color-text); font-weight:600; }
+.timeline-lane-abs.timeline-marker.ticked{ box-shadow:none; }
 /* Hands off is hatched over the bar's own colour: the bars set `background` as a shorthand here, which clears an image set by a rule
    of lower weight, so the hatch is restated at the same weight as the last-step rule above and after it. */
-html[data-style="modernist"] .timeline-lane-row .timeline-lane-abs.hands-off{ background-image:repeating-linear-gradient(45deg, var(--lane-hatch) 0 3px, transparent 3px 7px); }
-html[data-style="modernist"] .timeline-lane-row .timeline-lane-abs.hands-off.open-ended{ background-image:repeating-linear-gradient(45deg, var(--lane-hatch) 0 3px, transparent 3px 7px), repeating-linear-gradient(135deg, var(--lane-stripe) 0 4px, transparent 4px 8px); }
+.timeline-lane-row .timeline-lane-abs.hands-off{ background-image:repeating-linear-gradient(45deg, var(--lane-hatch) 0 3px, transparent 3px 7px); }
+.timeline-lane-row .timeline-lane-abs.hands-off.open-ended{ background-image:repeating-linear-gradient(45deg, var(--lane-hatch) 0 3px, transparent 3px 7px), repeating-linear-gradient(135deg, var(--lane-stripe) 0 4px, transparent 4px 8px); }
 /* The run sheet's rows (EAT AT, your hands, the ovens): small bold capitals like the strip's own heading, ink for busy, the chips' words in ink. */
-html[data-style="modernist"] .timeline-eat{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .timeline-eat .eat-time{ font-size:19px; font-weight:800; letter-spacing:0; }
-html[data-style="modernist"] .timeline-eat .btn[aria-pressed="true"]{ background:var(--color-text); border-color:var(--color-text); color:var(--color-bg); }
-html[data-style="modernist"] .timeline-eat .eat-late{ color:var(--color-accent-700); font-weight:800; }
-html[data-style="modernist"] .timeline-mode-note{ font-size:13px; font-weight:600; color:var(--color-text); }
+.timeline-eat{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.timeline-eat .eat-time{ font-size:19px; font-weight:800; letter-spacing:0; }
+.timeline-eat .btn[aria-pressed="true"]{ background:var(--color-text); border-color:var(--color-text); color:var(--color-bg); }
+.timeline-eat .eat-late{ color:var(--color-accent-700); font-weight:800; }
+.timeline-mode-note{ font-size:13px; font-weight:600; color:var(--color-text); }
 /* The running half: the meal on time or not, what is going now, the line at the real time, and where a step was planned. */
-html[data-style="modernist"] .timeline-run-status{ font-size:16px; font-weight:800; letter-spacing:.02em; color:var(--color-text); }
-html[data-style="modernist"] .timeline-now{ font-size:13px; font-weight:600; color:var(--color-text); }
-html[data-style="modernist"] .timeline-playhead{ background:var(--color-accent); }
-html[data-style="modernist"] .planned-mark{ border-left-color:var(--color-text); }
+.timeline-run-status{ font-size:16px; font-weight:800; letter-spacing:.02em; color:var(--color-text); }
+.timeline-now{ font-size:13px; font-weight:600; color:var(--color-text); }
+.timeline-playhead{ background:var(--color-accent); }
+.planned-mark{ border-left-color:var(--color-text); }
 /* START and DONE on a box while cooking. */
-html[data-style="modernist"] .box-run-at{ font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--color-text); }
+.box-run-at{ font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--color-text); }
 /* The timer (run sheet PR 4): ink while it counts, the accent once it is due; DONE pulses, and under reduced motion is solid instead. */
-html[data-style="modernist"] .box-run-left{ font-size:12px; font-weight:800; letter-spacing:.08em; font-variant-numeric:tabular-nums; color:var(--color-text); }
-html[data-style="modernist"] .box-run-left.due{ color:var(--color-accent-700); }
-html[data-style="modernist"] .box-run .box-run-btn.due{ --due-ring:var(--color-accent); background:var(--color-accent); border-color:var(--color-accent); color:#fff; }
-html[data-style="modernist"] .step-at{ font-size:12px; font-weight:800; letter-spacing:.08em; opacity:1; }
-html[data-style="modernist"] .hands-busy{ background:var(--color-text); }
-html[data-style="modernist"] :is(.hands-free, .oven-use) span{ font-size:12px; font-weight:600; color:var(--color-text); }
-html[data-style="modernist"] .timeline-marker.ticked i,
-html[data-style="modernist"] .timeline-lane-row:last-child .timeline-marker.ticked i{ background:var(--km-ink-45); }
+.box-run-left{ font-size:12px; font-weight:800; letter-spacing:.08em; font-variant-numeric:tabular-nums; color:var(--color-text); }
+.box-run-left.due{ color:var(--color-accent-700); }
+.box-run .box-run-btn.due{ --due-ring:var(--color-accent); background:var(--color-accent); border-color:var(--color-accent); color:#fff; }
+.step-at{ font-size:12px; font-weight:800; letter-spacing:.08em; opacity:1; }
+.hands-busy{ background:var(--color-text); }
+:is(.hands-free, .oven-use) span{ font-size:12px; font-weight:600; color:var(--color-text); }
+.timeline-marker.ticked i,
+.timeline-lane-row:last-child .timeline-marker.ticked i{ background:var(--km-ink-45); }
 
-html[data-style="modernist"] #flowMount > p.hint, html[data-style="modernist"] #groupFlowMount p.hint{
+#flowMount > p.hint, #groupFlowMount p.hint{
   margin-bottom:10px; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--km-ink-72);
 }
 
@@ -654,109 +658,109 @@ html[data-style="modernist"] #flowMount > p.hint, html[data-style="modernist"] #
    prototype's grid: 2px rules between cells, a 2px ink frame, a 270px ingredient column and equal stage columns. Each cell
    draws only its right and bottom rule (the last column and row draw none), so no translucent line is doubled. Cells say
    what they are (buildFlowHTML): a step on grey with a 4px ink bar, a merge in ink, the last column in red. */
-html[data-style="modernist"] .tablewrap{ border:2px solid var(--color-text); background:var(--color-bg); }
-html[data-style="modernist"] .tablewrap table{ table-layout:fixed; min-width:calc(270px + var(--flow-cols, 4) * 150px); }
-html[data-style="modernist"] .tablewrap td{
+.tablewrap{ border:2px solid var(--color-text); background:var(--color-bg); }
+.tablewrap table{ table-layout:fixed; min-width:calc(270px + var(--flow-cols, 4) * 150px); }
+.tablewrap td{
   height:44px; padding:8px 12px; border:0;
   border-right:2px solid var(--color-divider); border-bottom:2px solid var(--color-divider);
   font-size:15px; line-height:1.3; color:var(--color-text); background-color:var(--cell-bg, var(--color-bg));
 }
-html[data-style="modernist"] .tablewrap td.col-last{ border-right:0; }
-html[data-style="modernist"] .tablewrap td.row-last{ border-bottom:0; }
+.tablewrap td.col-last{ border-right:0; }
+.tablewrap td.row-last{ border-bottom:0; }
 /* The quantity hangs in a 58px column of its own, so a long name wraps under the name, not under the quantity. No absolute
    positioning: PNG export takes the column off sticky while it draws, and a positioned quantity would jump. */
-html[data-style="modernist"] .tablewrap td.ing-cell{
+.tablewrap td.ing-cell{
   --cell-bg:var(--color-bg); width:270px; min-width:0; padding:8px 44px 8px 80px; text-indent:-68px; font-weight:400;
 }
-html[data-style="modernist"] .tablewrap .qty{
+.tablewrap .qty{
   display:inline-block; width:58px; margin:0 10px 0 0; padding:0; text-indent:0; background:none; vertical-align:top;
   white-space:normal; font-size:13px; font-weight:800; line-height:1.5; color:var(--color-accent-700); font-variant-numeric:tabular-nums;
 }
-html[data-style="modernist"] .tablewrap .ing-swap-icon{ text-indent:0; color:var(--color-accent-700); }
+.tablewrap .ing-swap-icon{ text-indent:0; color:var(--color-accent-700); }
 /* The 4px ink rule where a group starts: the row above's 2px rule in ink, and 2px more above the row below, so it reads as
    one line. Borders, not an inset shadow: html2canvas (EXPORT PNG) filled a whole last-row cell black with the shadow. */
-html[data-style="modernist"] .tablewrap td.ing-cell.group-end{ border-bottom-color:var(--color-text); }
-html[data-style="modernist"] .tablewrap td.ing-cell.group-top{ border-top:2px solid var(--color-text); }
+.tablewrap td.ing-cell.group-end{ border-bottom-color:var(--color-text); }
+.tablewrap td.ing-cell.group-top{ border-top:2px solid var(--color-text); }
 
-html[data-style="modernist"] .tablewrap td.box-cell{
+.tablewrap td.box-cell{
   --cell-bg:var(--color-surface); min-width:0; padding:10px 12px; font-size:15px; line-height:1.4;
   border-left:4px solid var(--color-text);
 }
-html[data-style="modernist"] .tablewrap td.box-cell.prep{ border-left-width:2px; padding-left:14px; }
-html[data-style="modernist"] .tablewrap td.box-merge{
+.tablewrap td.box-cell.prep{ border-left-width:2px; padding-left:14px; }
+.tablewrap td.box-merge{
   --cell-bg:var(--color-text); color:var(--color-bg); border-left:0;
   padding:12px 14px; font-size:16px; font-weight:600; line-height:1.35;
 }
-html[data-style="modernist"] .tablewrap td.box-final{
+.tablewrap td.box-final{
   --cell-bg:var(--km-fill); color:var(--km-on-accent); border-left:0;
   padding:14px 16px; font-size:24px; font-weight:800; line-height:1.05; letter-spacing:-0.015em;
 }
 /* Carried through unchanged: no fill, a dashed bar (drawn as a background, so nothing is positioned). */
-html[data-style="modernist"] .tablewrap td.box-cell.passthrough{
+.tablewrap td.box-cell.passthrough{
   --cell-bg:var(--color-bg); border-left:0;
   background-image:repeating-linear-gradient(to bottom, var(--km-ink-45) 0 6px, transparent 6px 12px);
   background-size:4px 100%; background-repeat:no-repeat; background-position:left top;
 }
-html[data-style="modernist"] .tablewrap td.blank-cell{ --cell-bg:var(--color-bg); min-width:0; }
-html[data-style="modernist"] .tablewrap .step-duration{ display:block; margin-top:4px; font-size:12px; font-weight:800; letter-spacing:.08em; line-height:1.3; opacity:1; }
-html[data-style="modernist"] .tablewrap .step-duration.open-ended{ font-style:normal; opacity:.75; }
+.tablewrap td.blank-cell{ --cell-bg:var(--color-bg); min-width:0; }
+.tablewrap .step-duration{ display:block; margin-top:4px; font-size:12px; font-weight:800; letter-spacing:.08em; line-height:1.3; opacity:1; }
+.tablewrap .step-duration.open-ended{ font-style:normal; opacity:.75; }
 
 /* Ticked: under a wash of the ground, struck through, with the red tick. The words stay in the quiet ink (4.5:1 or more), not
    faded further: a cook reads back over what is done (docs/PLAN-READABILITY.md's rule, kept when Classic went, 10 Dec 2026).
    Classic's ticked cell is !important (its step colours are inline), so this has to be too. */
-html[data-style="modernist"] .tablewrap td.ing-cell.done{
+.tablewrap td.ing-cell.done{
   text-decoration:line-through; color:var(--km-ink-72); background-image:linear-gradient(var(--km-surface-82), var(--km-surface-82));
 }
-html[data-style="modernist"] .tablewrap td.ing-cell.done .qty{ color:inherit; }
-html[data-style="modernist"] .tablewrap td.box-cell.done{
+.tablewrap td.ing-cell.done .qty{ color:inherit; }
+.tablewrap td.box-cell.done{
   text-decoration:line-through; color:var(--km-ink-72) !important;
   background-color:var(--cell-bg) !important; background-image:linear-gradient(var(--km-bg-70), var(--km-bg-70)) !important; background-size:auto;
 }
-html[data-style="modernist"] .tablewrap td.done::after{ background:var(--km-fill); color:var(--km-on-accent); font-weight:800; text-indent:0; }
-html[data-style="modernist"] .tablewrap td.ing-cell.done::after{ top:50%; right:9px; transform:translateY(-50%); }
-html[data-style="modernist"] .tablewrap td.box-cell.done::after{ top:8px; right:8px; }
+.tablewrap td.done::after{ background:var(--km-fill); color:var(--km-on-accent); font-weight:800; text-indent:0; }
+.tablewrap td.ing-cell.done::after{ top:50%; right:9px; transform:translateY(-50%); }
+.tablewrap td.box-cell.done::after{ top:8px; right:8px; }
 
-html[data-style="modernist"] .errors{ border:2px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-accent-800); }
+.errors{ border:2px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-accent-800); }
 
 /* The recipe's own notes, and the household's cooking notes, as ruled lists under a label. */
-html[data-style="modernist"] .note-heading{
+.note-heading{
   max-width:760px; margin:28px 0 0; padding:0 0 8px; border-bottom:2px solid var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
-html[data-style="modernist"] ul.notes{
+ul.notes{
   max-width:760px; margin:28px 0 0; padding:0; list-style:none; border-top:2px solid var(--color-divider);
   font-size:14px; line-height:1.45; color:var(--color-text);
 }
-html[data-style="modernist"] .note-heading + ul.notes{ margin-top:0; border-top:0; }
-html[data-style="modernist"] ul.notes li{ padding:10px 0; border-bottom:1px solid var(--color-divider); }
-html[data-style="modernist"] .swap-suggestions{ max-width:760px; margin:28px 0 0; padding:12px 14px; background:transparent; border:2px solid var(--color-divider); }
-html[data-style="modernist"] .swap-suggestions-title{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-html[data-style="modernist"] ul.swap-list{ max-width:none; margin:4px 0 0; border-top:0; }
-html[data-style="modernist"] ul.swap-list li:last-child{ border-bottom:0; }
-html[data-style="modernist"] .swap-for{ color:var(--km-ink-72); }
-html[data-style="modernist"] .swap-note{ color:var(--km-ink-72); font-style:normal; }
+.note-heading + ul.notes{ margin-top:0; border-top:0; }
+ul.notes li{ padding:10px 0; border-bottom:1px solid var(--color-divider); }
+.swap-suggestions{ max-width:760px; margin:28px 0 0; padding:12px 14px; background:transparent; border:2px solid var(--color-divider); }
+.swap-suggestions-title{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+ul.swap-list{ max-width:none; margin:4px 0 0; border-top:0; }
+ul.swap-list li:last-child{ border-bottom:0; }
+.swap-for{ color:var(--km-ink-72); }
+.swap-note{ color:var(--km-ink-72); font-style:normal; }
 
-html[data-style="modernist"] .cooking-notes{ max-width:760px; margin:28px 0 0; padding-top:0; border-top:0; }
-html[data-style="modernist"] .cooking-notes-title{
+.cooking-notes{ max-width:760px; margin:28px 0 0; padding-top:0; border-top:0; }
+.cooking-notes-title{
   margin:0; padding-bottom:8px; border-bottom:2px solid var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
-html[data-style="modernist"] .cn-add{ margin:12px 0 10px; }
-html[data-style="modernist"] .cn-add textarea, html[data-style="modernist"] .cn-edit{ border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text); font-size:15px; }
-html[data-style="modernist"] .cn-item{ gap:4px 14px; padding:10px 0; border-bottom:1px solid var(--color-divider); font-size:14px; }
-html[data-style="modernist"] .cn-date{ min-width:64px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-text); font-variant-numeric:tabular-nums; }
-html[data-style="modernist"] .cn-body{ color:var(--color-text); }
-html[data-style="modernist"] .cn-actions button, html[data-style="modernist"] .cn-undo button{ text-decoration:none; color:var(--color-text); font-size:11px; font-weight:800; letter-spacing:.1em; }
-html[data-style="modernist"] .cn-actions button:hover, html[data-style="modernist"] .cn-undo button:hover{ color:var(--color-accent); }
+.cn-add{ margin:12px 0 10px; }
+.cn-add textarea, .cn-edit{ border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text); font-size:15px; }
+.cn-item{ gap:4px 14px; padding:10px 0; border-bottom:1px solid var(--color-divider); font-size:14px; }
+.cn-date{ min-width:64px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-text); font-variant-numeric:tabular-nums; }
+.cn-body{ color:var(--color-text); }
+.cn-actions button, .cn-undo button{ text-decoration:none; color:var(--color-text); font-size:11px; font-weight:800; letter-spacing:.1em; }
+.cn-actions button:hover, .cn-undo button:hover{ color:var(--color-accent); }
 
 @media (max-width: 860px){
-  html[data-style="modernist"] .viewer-head, html[data-style="modernist"] .viewer-body{ padding-left:16px; padding-right:16px; }
-  html[data-style="modernist"] .viewer-scale-row, html[data-style="modernist"] .keep-awake-status{ padding-left:16px; padding-right:16px; }
-  html[data-style="modernist"] #view-viewer .recipe-title{ font-size:44px; }
-  html[data-style="modernist"] ol.setup{ grid-template-columns:minmax(0, 1fr); }
-  html[data-style="modernist"] ol.setup li:nth-child(odd){ border-right:0; }
-  html[data-style="modernist"] ol.setup li:nth-child(n+2){ border-top:1px solid var(--color-divider); }
-  html[data-style="modernist"] ol.setup li{ padding-left:0; }
+  .viewer-head, .viewer-body{ padding-left:16px; padding-right:16px; }
+  .viewer-scale-row, .keep-awake-status{ padding-left:16px; padding-right:16px; }
+  #view-viewer .recipe-title{ font-size:44px; }
+  ol.setup{ grid-template-columns:minmax(0, 1fr); }
+  ol.setup li:nth-child(odd){ border-right:0; }
+  ol.setup li:nth-child(n+2){ border-top:1px solid var(--color-divider); }
+  ol.setup li{ padding-left:0; }
 }
 
 /* ============================== THE PLANNER ==============================
@@ -764,160 +768,160 @@ html[data-style="modernist"] .cn-actions button:hover, html[data-style="modernis
    day a 92px column (its name over its date, today in red) and the meals beside it. A meal is its name at 20px/800 on a
    line of its own, then its course, its time and its pills. The pills are drawn about 28px and answer a tap over 44px
    (decision 10). Everything is under #view-planner: .day-recipe-title and .shortlist-panel are History's too. */
-html[data-style="modernist"] #view-planner .planner-days{ padding:22px 28px 40px; }
-html[data-style="modernist"] #view-planner .planner-head{ align-items:flex-end; flex-wrap:wrap; gap:8px 16px; margin:0; padding-bottom:18px; }
-html[data-style="modernist"] #view-planner .planner-head h1{ margin:0; font-size:46px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
-html[data-style="modernist"] #view-planner .planner-rolls{ padding-bottom:4px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-planner .planner-days{ padding:22px 28px 40px; }
+#view-planner .planner-head{ align-items:flex-end; flex-wrap:wrap; gap:8px 16px; margin:0; padding-bottom:18px; }
+#view-planner .planner-head h1{ margin:0; font-size:46px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+#view-planner .planner-rolls{ padding-bottom:4px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 /* PREVIOUS 3 DAYS (#223), in the heading row beside it: drawn small like the Planner's other small buttons, its 44px tap area the ::before the base rule gives it. */
 /* A fixed line height and padding, so it is drawn 28px whatever font the machine falls back to (the tap area must not depend on font metrics: on the CI runner's fonts a natural line height left it at the edge of the 44px). */
-html[data-style="modernist"] #view-planner .planner-past{ min-height:0; padding:6px 0; line-height:16px; font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] #view-planner .planner-past:hover{ color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .planner-past::before{ content:''; position:absolute; left:-8px; right:-8px; top:-10px; bottom:-10px; }   /* 28px drawn, 48px to tap */
+#view-planner .planner-past{ min-height:0; padding:6px 0; line-height:16px; font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-planner .planner-past:hover{ color:var(--color-accent-700); }
+#view-planner .planner-past::before{ content:''; position:absolute; left:-8px; right:-8px; top:-10px; bottom:-10px; }   /* 28px drawn, 48px to tap */
 
 /* The week's band: name and dates on the left, how many planned on the right, then ADD THE WEEK when the calendar is on. */
-html[data-style="modernist"] #view-planner .week-label{
+#view-planner .week-label{
   display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 16px; margin:24px 0 0; padding:8px 0;
   border-top:2px solid var(--color-text); border-bottom:2px solid var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner .week-label:first-of-type{ margin-top:0; }
-html[data-style="modernist"] #view-planner .week-name{ margin-right:auto; }
-html[data-style="modernist"] #view-planner .week-summary{ color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .week-cal{ margin:0; text-decoration:none; color:var(--color-accent-700); font-weight:800; }
-html[data-style="modernist"] #view-planner .week-cal:hover{ color:var(--color-accent); }
+#view-planner .week-label:first-of-type{ margin-top:0; }
+#view-planner .week-name{ margin-right:auto; }
+#view-planner .week-summary{ color:var(--color-accent-700); }
+#view-planner .week-cal{ margin:0; text-decoration:none; color:var(--color-accent-700); font-weight:800; }
+#view-planner .week-cal:hover{ color:var(--color-accent); }
 /* ADD THE WEEK is 14px of words in a 28px band, so a tap 21px above or below its middle missed it. It gets the reach the pills have (15px each
    way, 44px in all), and a band that has it gets room under it so that its reach and the first dish's do not meet. Found on 20 Oct 2026 by the
    Planner checks with the calendar on; it was so before the Planner was made denser, and at every width. Its line is set at 14px: with Archivo
    loaded from fonts/ (10 Dec 2026) a 'normal' line came to 12px, and 12 + 15 + 15 left a tap 21px below the middle on the edge. */
-html[data-style="modernist"] #view-planner .week-cal{ position:relative; line-height:14px; }
-html[data-style="modernist"] #view-planner .week-cal::before{ content:''; position:absolute; left:-8px; right:-8px; top:-15px; bottom:-15px; }
-html[data-style="modernist"] #view-planner .week-label.has-cal{ padding-bottom:13px; }
+#view-planner .week-cal{ position:relative; line-height:14px; }
+#view-planner .week-cal::before{ content:''; position:absolute; left:-8px; right:-8px; top:-15px; bottom:-15px; }
+#view-planner .week-label.has-cal{ padding-bottom:13px; }
 
 /* A third column takes a left-blank day's UNDO; on any other day it is empty and takes no room. */
-html[data-style="modernist"] #view-planner .day-row{
+#view-planner .day-row{
   display:grid; grid-template-columns:92px minmax(0, 1fr) auto; align-items:stretch; gap:0; padding:0;
   border-bottom:1px solid var(--color-divider);
 }
-html[data-style="modernist"] #view-planner .day-row.today{ background:var(--color-accent-100); }
-html[data-style="modernist"] #view-planner .day-row.assignable:hover{ background:var(--color-accent-100); }
-html[data-style="modernist"] #view-planner .day-num{
+#view-planner .day-row.today{ background:var(--color-accent-100); }
+#view-planner .day-row.assignable:hover{ background:var(--color-accent-100); }
+#view-planner .day-num{
   display:flex; flex-direction:column; gap:2px; width:auto; padding:14px 0 14px 12px;
   border-right:2px solid var(--color-divider); color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner .day-row.today .day-num{ border-right-color:var(--color-accent); color:var(--color-text); font-weight:400; }
-html[data-style="modernist"] #view-planner .day-dow{ font-size:12px; font-weight:800; letter-spacing:.08em; }
-html[data-style="modernist"] #view-planner .day-date{ font-size:24px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+#view-planner .day-row.today .day-num{ border-right-color:var(--color-accent); color:var(--color-text); font-weight:400; }
+#view-planner .day-dow{ font-size:12px; font-weight:800; letter-spacing:.08em; }
+#view-planner .day-date{ font-size:24px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
 /* The date is large type, where the accent itself reads (3:1 is enough); TODAY is small, so it is the darker red. */
-html[data-style="modernist"] #view-planner .day-row.today .day-date{ color:var(--color-accent); }
-html[data-style="modernist"] #view-planner .day-num .today-tag{ margin-top:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-planner .day-row.today .day-date{ color:var(--color-accent); }
+#view-planner .day-num .today-tag{ margin-top:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 
 /* The day's contents wrap as a row, not a column, so ADD ANOTHER and GROUP SOME TOGETHER share a line; everything else
    takes a line of its own. */
-html[data-style="modernist"] #view-planner .day-main{ flex-flow:row wrap; align-content:center; align-items:center; gap:8px 20px; padding:10px 0 10px 16px; }
+#view-planner .day-main{ flex-flow:row wrap; align-content:center; align-items:center; gap:8px 20px; padding:10px 0 10px 16px; }
 /* min-width:0, or a line is as wide as a long dish name before it is clipped, and pushes the page sideways. */
-html[data-style="modernist"] #view-planner .day-main > :not(.day-choose):not(.day-away){ flex:1 1 100%; min-width:0; }
+#view-planner .day-main > :not(.day-choose):not(.day-away){ flex:1 1 100%; min-width:0; }
 
 /* The meal: the name and × on the first line, the rest on the next. The × is moved up beside the name, and the name is
    sized to fill the line less the × (44px and a 12px gap) and, on a grouped dish, the 4px tie, so what follows wraps.
    The name is 24px tall to see and 44px to tap (its padding is taken back by a negative margin): an invisible ::before
    cannot do it, as the name clips to its ellipsis. */
-html[data-style="modernist"] #view-planner .day-recipe-row{ flex-wrap:wrap; gap:18px 12px; }
+#view-planner .day-recipe-row{ flex-wrap:wrap; gap:18px 12px; }
 /* The spacing is what the 44px taps need, and no more. The name reaches 10px past its line each way and a pill 8px past its
    border, so a name and the pills under it need 18px between them, as do one dish's pills and the next dish's name; a
    pill and a SERVE WITH square need 16. Less, and one would answer a tap meant for the other (test/smoke.js points at
    each). The prototype's 8px would be tighter, at the cost of the household's 44px rule (docs/PLAN-READABILITY.md). */
-html[data-style="modernist"] #view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-recipe-row{ margin-top:10px; }
-html[data-style="modernist"] #view-planner .day-main > .group-badge + .day-recipe-row{ margin-top:2px; }
-html[data-style="modernist"] #view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-side-offer{ margin-top:8px; }
+#view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-recipe-row{ margin-top:10px; }
+#view-planner .day-main > .group-badge + .day-recipe-row{ margin-top:2px; }
+#view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-side-offer{ margin-top:8px; }
 /* The × is the last of the course, time and pills group (§12.5), so that a line too short for the × after them takes the group
    and the × to the line beneath, together, and the × is never alone on a line of its own. A phone has no group (display:contents), so
    here the × is still the row's own item, put beside the name. */
-html[data-style="modernist"] #view-planner .day-recipe-row .day-recipe-remove{ order:-1; }
-html[data-style="modernist"] #view-planner .day-recipe-row > :is(.group-tie, .day-recipe-title, .day-away){ order:-2; }
+#view-planner .day-recipe-row .day-recipe-remove{ order:-1; }
+#view-planner .day-recipe-row > :is(.group-tie, .day-recipe-title, .day-away){ order:-2; }
 /* A dish no longer in the library: its line, then CLEAR in words. */
-html[data-style="modernist"] #view-planner .day-recipe-row > .day-away{ flex:1 1 0; }
-html[data-style="modernist"] #view-planner .day-away ~ .day-recipe-remove{ margin:0; padding:0 0 0 16px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); opacity:1; }
-html[data-style="modernist"] #view-planner .day-recipe-title{
+#view-planner .day-recipe-row > .day-away{ flex:1 1 0; }
+#view-planner .day-away ~ .day-recipe-remove{ margin:0; padding:0 0 0 16px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); opacity:1; }
+#view-planner .day-recipe-title{
   flex:1 1 calc(100% - 56px); min-width:0; min-height:0; margin:-10px 0; padding:10px 0;
   font-size:20px; font-weight:800; line-height:24px; letter-spacing:-0.01em; color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner .group-tie + .day-recipe-title{ flex-basis:calc(100% - 72px); }
+#view-planner .group-tie + .day-recipe-title{ flex-basis:calc(100% - 72px); }
 /* Choosing dishes to group has no ×: the name takes the line. */
-html[data-style="modernist"] #view-planner .group-pick-row .day-recipe-title{ flex-basis:calc(100% - 34px); }
-html[data-style="modernist"] #view-planner .day-recipe-title:hover{ color:var(--color-accent); }
-html[data-style="modernist"] #view-planner .day-recipe-course,
-html[data-style="modernist"] #view-planner .day-recipe-course.dessert,
-html[data-style="modernist"] #view-planner .day-recipe-course.bread{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .day-recipe-time{ width:auto; margin-right:auto; text-align:left; font-size:13px; font-weight:600; letter-spacing:0; color:var(--color-text); font-variant-numeric:tabular-nums; }
-html[data-style="modernist"] #view-planner .day-recipe-remove{
+#view-planner .group-pick-row .day-recipe-title{ flex-basis:calc(100% - 34px); }
+#view-planner .day-recipe-title:hover{ color:var(--color-accent); }
+#view-planner .day-recipe-course,
+#view-planner .day-recipe-course.dessert,
+#view-planner .day-recipe-course.bread{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-planner .day-recipe-time{ width:auto; margin-right:auto; text-align:left; font-size:13px; font-weight:600; letter-spacing:0; color:var(--color-text); font-variant-numeric:tabular-nums; }
+#view-planner .day-recipe-remove{
   margin:-10px -10px -10px 0; font-size:18px; font-weight:400; color:var(--color-text); opacity:.6;
 }
-html[data-style="modernist"] #view-planner .day-recipe-remove:hover{ opacity:1; color:var(--color-accent); }
+#view-planner .day-recipe-remove:hover{ opacity:1; color:var(--color-accent); }
 
 /* The pills: SERVES, PRE-MADE, COOKED ✓ and the calendar's two. 2px rules; PRE-MADE on is grey, cooked is ink. */
-html[data-style="modernist"] #view-planner :is(.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked, .day-cal-btn){
+#view-planner :is(.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked, .day-cal-btn){
   position:relative; min-height:0; padding:4px 8px; border:2px solid var(--color-divider); background:transparent;
   font-size:12px; font-weight:800; letter-spacing:.04em; line-height:16px; color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner :is(.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked, .day-cal-btn)::before{
+#view-planner :is(.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked, .day-cal-btn)::before{
   content:''; position:absolute; left:-2px; right:-2px; top:-10px; bottom:-10px;
 }
-html[data-style="modernist"] #view-planner :is(.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked:not(.done), .day-cal-btn):hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .day-recipe-serves.on{ border-color:var(--color-accent); color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .day-recipe-premade.on{ border-color:var(--color-text); background:var(--color-surface); color:var(--color-text); }
-html[data-style="modernist"] #view-planner .day-recipe-cooked.done{ border-color:var(--color-text); background:var(--color-text); color:var(--color-bg); }
-html[data-style="modernist"] #view-planner .day-cal{ gap:16px 8px; margin-top:4px; }
-html[data-style="modernist"] #view-planner .day-cal-btn.on{ border-color:var(--color-text); color:var(--color-text); }
+#view-planner :is(.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked:not(.done), .day-cal-btn):hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
+#view-planner .day-recipe-serves.on{ border-color:var(--color-accent); color:var(--color-accent-700); }
+#view-planner .day-recipe-premade.on{ border-color:var(--color-text); background:var(--color-surface); color:var(--color-text); }
+#view-planner .day-recipe-cooked.done{ border-color:var(--color-text); background:var(--color-text); color:var(--color-bg); }
+#view-planner .day-cal{ gap:16px 8px; margin-top:4px; }
+#view-planner .day-cal-btn.on{ border-color:var(--color-text); color:var(--color-text); }
 
 /* CHOOSE A RECIPE: red words beside a square with a +. ADD ANOTHER and GROUP SOME TOGETHER are the same, smaller. */
-html[data-style="modernist"] #view-planner .day-choose{ gap:10px; font-size:13px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .day-choose:hover{ color:var(--color-accent); }
-html[data-style="modernist"] #view-planner .day-choose .circle{ width:26px; height:26px; border:2px solid currentColor; font-size:16px; font-weight:800; line-height:1; }
-html[data-style="modernist"] #view-planner .day-choose.day-add-more{ margin:0; font-size:12px; color:var(--color-text); }
-html[data-style="modernist"] #view-planner .day-choose.day-add-more:hover{ color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .day-choose.day-add-more .circle{ width:20px; height:20px; font-size:13px; }
-html[data-style="modernist"] #view-planner .day-away{ font-size:12px; font-style:normal; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
+#view-planner .day-choose{ gap:10px; font-size:13px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
+#view-planner .day-choose:hover{ color:var(--color-accent); }
+#view-planner .day-choose .circle{ width:26px; height:26px; border:2px solid currentColor; font-size:16px; font-weight:800; line-height:1; }
+#view-planner .day-choose.day-add-more{ margin:0; font-size:12px; color:var(--color-text); }
+#view-planner .day-choose.day-add-more:hover{ color:var(--color-accent-700); }
+#view-planner .day-choose.day-add-more .circle{ width:20px; height:20px; font-size:13px; }
+#view-planner .day-away{ font-size:12px; font-style:normal; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
 /* UNDO takes the row's height, so all of the row's right end is the button. */
-html[data-style="modernist"] #view-planner .day-clear{ align-self:stretch; padding:0 16px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
+#view-planner .day-clear{ align-self:stretch; padding:0 16px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
 
 /* SERVE WITH and OFTEN WITH: dashed squares for each side. */
-html[data-style="modernist"] #view-planner .day-side-offer{ gap:16px 10px; margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-72); }
-html[data-style="modernist"] #view-planner .day-side-add{
+#view-planner .day-side-offer{ gap:16px 10px; margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-72); }
+#view-planner .day-side-add{
   position:relative; min-height:0; padding:4px 8px; border:2px dashed var(--color-divider);
   font-size:12px; font-weight:800; letter-spacing:.04em; line-height:16px; color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner .day-side-add::before{ content:''; position:absolute; left:-2px; right:-2px; top:-10px; bottom:-10px; }
-html[data-style="modernist"] #view-planner .day-side-add:hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .day-side-hide{ font-size:16px; color:var(--color-text); opacity:.6; }
-html[data-style="modernist"] #view-planner .day-side-hide:hover{ opacity:1; color:var(--color-accent); }
+#view-planner .day-side-add::before{ content:''; position:absolute; left:-2px; right:-2px; top:-10px; bottom:-10px; }
+#view-planner .day-side-add:hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
+#view-planner .day-side-hide{ font-size:16px; color:var(--color-text); opacity:.6; }
+#view-planner .day-side-hide:hover{ opacity:1; color:var(--color-accent); }
 
 /* Groups: a 4px ink bar ties a group's dishes; the GROUPED line is grey with the same bar. */
-html[data-style="modernist"] #view-planner .group-tie{ width:4px; margin:0; background:var(--color-text); }
-html[data-style="modernist"] #view-planner .group-badge{
+#view-planner .group-tie{ width:4px; margin:0; background:var(--color-text); }
+#view-planner .group-badge{
   gap:0 10px; padding:0 10px; border:0; border-left:4px solid var(--color-text); background:var(--color-surface);
   font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner .group-badge:hover{ background:var(--km-ink-10); }
-html[data-style="modernist"] #view-planner .group-badge .group-tie{ display:none; }
-html[data-style="modernist"] #view-planner .group-ungroup{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .group-pick-row{ padding:6px 0; }
-html[data-style="modernist"] #view-planner .group-pick-row:hover{ background:transparent; }
-html[data-style="modernist"] #view-planner .group-pick-row:hover .day-recipe-title{ color:var(--color-accent); }
-html[data-style="modernist"] #view-planner .group-pick-check{ width:22px; height:22px; border:2px solid var(--color-text); font-weight:800; color:var(--km-on-accent); }
-html[data-style="modernist"] #view-planner .group-pick-check.checked{ background:var(--km-fill); border-color:var(--km-fill); }
-html[data-style="modernist"] #view-planner .group-pick-controls{ gap:10px; margin-top:4px; }
+#view-planner .group-badge:hover{ background:var(--km-ink-10); }
+#view-planner .group-badge .group-tie{ display:none; }
+#view-planner .group-ungroup{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-planner .group-pick-row{ padding:6px 0; }
+#view-planner .group-pick-row:hover{ background:transparent; }
+#view-planner .group-pick-row:hover .day-recipe-title{ color:var(--color-accent); }
+#view-planner .group-pick-check{ width:22px; height:22px; border:2px solid var(--color-text); font-weight:800; color:var(--km-on-accent); }
+#view-planner .group-pick-check.checked{ background:var(--km-fill); border-color:var(--km-fill); }
+#view-planner .group-pick-controls{ gap:10px; margin-top:4px; }
 
 /* Assigning a shortlisted dish: a red bar down the side, the words in ink. */
-html[data-style="modernist"] #view-planner .assign-banner{
+#view-planner .assign-banner{
   margin:0 0 18px; padding:0 14px; min-height:44px; border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100);
   font-size:14px; font-weight:600; color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner .assign-banner button{ text-decoration:none; font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-planner .assign-banner button{ text-decoration:none; font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 /* UNDO for the × (tablet review F10, 20 Oct 2026): a bar in the day, in the assign banner's own look, with a 44px UNDO. */
-html[data-style="modernist"] #view-planner .day-undo{ padding:0 0 0 14px; border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); font-size:14px; font-weight:600; color:var(--color-text); }
-html[data-style="modernist"] #view-planner .day-undo button{ padding:0 14px; text-decoration:none; font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-planner .day-undo{ padding:0 0 0 14px; border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); font-size:14px; font-weight:600; color:var(--color-text); }
+#view-planner .day-undo button{ padding:0 14px; text-decoration:none; font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 /* An empty day is one big button (tablet review F11, 20 Oct 2026): the whole row answers a tap, not only the 166px of its words. */
-html[data-style="modernist"] #view-planner .day-main > .day-choose:not(.day-add-more){ flex:1 1 100%; justify-content:flex-start; min-height:64px; }
+#view-planner .day-main > .day-choose:not(.day-add-more){ flex:1 1 100%; justify-content:flex-start; min-height:64px; }
 
 /* The Planner, denser (20 Oct 2026, docs/PLAN-MODERNIST.md D65 to D67). Three days of the fortnight fitted a tablet screen. The taps keep their 44px,
    so the rows could not simply be closed up: a name reaches 10px past its line each way and a pill 8px past its border. What was spare was the
@@ -929,34 +933,34 @@ html[data-style="modernist"] #view-planner .day-main > .day-choose:not(.day-add-
    - the date's block, the top of the page and the week bands lose some padding.
    From 861px up: a phone keeps its rows as they were. */
 @media (min-width: 861px){
-  html[data-style="modernist"] #view-planner .planner-days{ padding-top:14px; }
-  html[data-style="modernist"] #view-planner .planner-head{ padding-bottom:10px; }
-  html[data-style="modernist"] #view-planner .week-label{ margin-top:14px; padding:5px 0; }
-  html[data-style="modernist"] #view-planner .day-num{ gap:0; padding:8px 0 8px 12px; }
+  #view-planner .planner-days{ padding-top:14px; }
+  #view-planner .planner-head{ padding-bottom:10px; }
+  #view-planner .week-label{ margin-top:14px; padding:5px 0; }
+  #view-planner .day-num{ gap:0; padding:8px 0 8px 12px; }
 
-  html[data-style="modernist"] #view-planner .day-recipe-row{ align-items:center; }
-  html[data-style="modernist"] #view-planner .day-recipe-row > .day-recipe-title,
-  html[data-style="modernist"] #view-planner .group-tie + .day-recipe-title,
-  html[data-style="modernist"] #view-planner .group-pick-row .day-recipe-title{ flex:1 1 280px; white-space:normal; overflow:visible; text-overflow:clip; }
-  html[data-style="modernist"] #view-planner .day-recipe-meta{ display:flex; align-items:center; flex:none; gap:12px; }
-  html[data-style="modernist"] #view-planner .day-recipe-time{ margin-right:0; }
-  html[data-style="modernist"] #view-planner .day-recipe-meta > .day-recipe-remove{ order:0; }
+  #view-planner .day-recipe-row{ align-items:center; }
+  #view-planner .day-recipe-row > .day-recipe-title,
+  #view-planner .group-tie + .day-recipe-title,
+  #view-planner .group-pick-row .day-recipe-title{ flex:1 1 280px; white-space:normal; overflow:visible; text-overflow:clip; }
+  #view-planner .day-recipe-meta{ display:flex; align-items:center; flex:none; gap:12px; }
+  #view-planner .day-recipe-time{ margin-right:0; }
+  #view-planner .day-recipe-meta > .day-recipe-remove{ order:0; }
 
-  html[data-style="modernist"] #view-planner .day-main > .day-choose.day-add-more{ position:relative; min-height:0; margin-top:10px; padding:4px 0; }
-  html[data-style="modernist"] #view-planner .day-main > .day-choose.day-add-more::before{ content:''; position:absolute; left:0; right:0; top:-8px; bottom:-8px; }
+  #view-planner .day-main > .day-choose.day-add-more{ position:relative; min-height:0; margin-top:10px; padding:4px 0; }
+  #view-planner .day-main > .day-choose.day-add-more::before{ content:''; position:absolute; left:0; right:0; top:-8px; bottom:-8px; }
   /* With the calendar on, IN CALENDAR and REMIND ME share ADD ANOTHER's line, at the right (they had a line of their own, and ADD ANOTHER's
      lower reach overlapped IN CALENDAR's upper one by about 6px). Too long for the line, they wrap beneath it, still at the right. The four
      classes beat the rule above that gives every child of the day but a .day-choose a line to itself. */
-  html[data-style="modernist"] #view-planner .day-main > .day-cal:not(.day-choose):not(.day-away){ flex:0 1 auto; margin:10px 0 0 auto; }
+  #view-planner .day-main > .day-cal:not(.day-choose):not(.day-away){ flex:0 1 auto; margin:10px 0 0 auto; }
 
-  html[data-style="modernist"] #view-planner .day-main.day-main-empty{ padding-top:0; padding-bottom:0; }
-  html[data-style="modernist"] #view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ min-height:56px; }
+  #view-planner .day-main.day-main-empty{ padding-top:0; padding-bottom:0; }
+  #view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ min-height:56px; }
 }
 /* + OTHER at the right of an empty day's one line, phone and tablet alike (docs/PLAN-ADHOC-PLANNER.md): CHOOSE A RECIPE gives up the rest of the
    width it took, but keeps room for its words, so the pair wraps to two lines only where they truly cannot share one. */
-html[data-style="modernist"] #view-planner .day-main.day-main-empty{ gap:8px 14px; }
-html[data-style="modernist"] #view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ flex:1 1 11em; }
-html[data-style="modernist"] #view-planner .day-main.day-main-empty > .day-choose.day-add-more{ flex:none; margin:0 0 0 auto; }
+#view-planner .day-main.day-main-empty{ gap:8px 14px; }
+#view-planner .day-main.day-main-empty > .day-choose:not(.day-add-more){ flex:1 1 11em; }
+#view-planner .day-main.day-main-empty > .day-choose.day-add-more{ flex:none; margin:0 0 0 auto; }
 /* The Planner, tidier (12 Nov 2026). Every planned day carried the same second line, most of it two long pills that said the usual thing
    (IN CALENDAR, REMIND ME … THE EVENING BEFORE), and every dish two boxes that said the usual thing (SERVES as written, TO COOK). So:
    - the calendar's switches are icons (index.html draws them in this style only): the day's under its date, a bell in front of the dish it
@@ -965,151 +969,151 @@ html[data-style="modernist"] #view-planner .day-main.day-main-empty > .day-choos
    - from 861px the course, time, SERVES and the dish's state stand in columns, so they read down the page as well as along the dish;
    - a planned day has one + ADD, which opens where it stands into A RECIPE and OTHER.
    Every one still answers a tap 44px tall. */
-html[data-style="modernist"] #view-planner .ico-words{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-html[data-style="modernist"] #view-planner .day-cal-btn.day-ico{ display:flex; flex:none; width:18px; height:18px; padding:0; border:0; color:var(--km-ink-72); }
-html[data-style="modernist"] #view-planner .day-cal-btn.day-ico.on{ color:var(--color-text); }
-html[data-style="modernist"] #view-planner .day-cal-btn.day-ico:hover{ color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .day-cal-btn.day-ico::before{ left:-13px; right:-13px; top:-13px; bottom:-13px; }
-html[data-style="modernist"] #view-planner .day-ico svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:square; stroke-linejoin:miter; pointer-events:none; }
-html[data-style="modernist"] #view-planner .day-num > .day-cal{ margin-top:6px; }
+#view-planner .ico-words{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#view-planner .day-cal-btn.day-ico{ display:flex; flex:none; width:18px; height:18px; padding:0; border:0; color:var(--km-ink-72); }
+#view-planner .day-cal-btn.day-ico.on{ color:var(--color-text); }
+#view-planner .day-cal-btn.day-ico:hover{ color:var(--color-accent-700); }
+#view-planner .day-cal-btn.day-ico::before{ left:-13px; right:-13px; top:-13px; bottom:-13px; }
+#view-planner .day-ico svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:square; stroke-linejoin:miter; pointer-events:none; }
+#view-planner .day-num > .day-cal{ margin-top:6px; }
 /* The bell's place in front of a dish's name, filled or empty: with the name, ahead of the pills, on a phone too. */
-html[data-style="modernist"] #view-planner .day-bell{ flex:none; width:18px; height:18px; order:-2; }
+#view-planner .day-bell{ flex:none; width:18px; height:18px; order:-2; }
 @media (max-width: 860px){
-  html[data-style="modernist"] #view-planner .day-bell + .day-recipe-title{ flex-basis:calc(100% - 86px); }
+  #view-planner .day-bell + .day-recipe-title{ flex-basis:calc(100% - 86px); }
 }
 
-html[data-style="modernist"] #view-planner :is(.day-recipe-serves, .day-recipe-premade):not(.on){ padding-left:0; padding-right:0; border-color:transparent; color:var(--km-ink-72); text-decoration:underline dotted; text-underline-offset:4px; }
-html[data-style="modernist"] #view-planner :is(.day-recipe-serves, .day-recipe-premade):not(.on):hover{ border-color:transparent; color:var(--color-accent-700); }
+#view-planner :is(.day-recipe-serves, .day-recipe-premade):not(.on){ padding-left:0; padding-right:0; border-color:transparent; color:var(--km-ink-72); text-decoration:underline dotted; text-underline-offset:4px; }
+#view-planner :is(.day-recipe-serves, .day-recipe-premade):not(.on):hover{ border-color:transparent; color:var(--color-accent-700); }
 
 /* The columns, where the day is wide enough for a name and all four beside it (the day is the container: the shortlist open or folded changes
    its width, and the window's does not say which). Each column is as wide as its usual contents and grows for an unusual one (a long time, a
    meal's name after PRE-MADE), which moves that one dish's columns and no other's. A narrower day keeps the line it had. A past day and an
    entry that is not a recipe have other contents, and keep their own. COOKED ✓, on today only, takes a fifth column and moves the × along. */
-html[data-style="modernist"] #view-planner .day-main{ container-type:inline-size; }
+#view-planner .day-main{ container-type:inline-size; }
 @container (min-width: 460px){
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-row:not(.day-adhoc-row) > .day-recipe-meta{
+  #view-planner .day-row:not(.past) .day-recipe-row:not(.day-adhoc-row) > .day-recipe-meta{
     display:grid; grid-template-columns:minmax(60px, max-content) minmax(58px, max-content) minmax(84px, max-content) minmax(156px, max-content); grid-auto-columns:max-content; column-gap:12px;
   }
   /* The name gives up 60px of the room it asks for before the columns drop beneath it: they are wider than the line of pills they replace. */
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-row:not(.day-adhoc-row) > .day-recipe-title{ flex-basis:220px; }
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-course{ grid-area:1 / 1; }
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-time{ grid-area:1 / 2; }
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-serves{ grid-area:1 / 3; justify-self:start; }
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-premade{ grid-area:1 / 4; justify-self:start; }
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-row:not(.day-adhoc-row) > .day-recipe-meta > .day-recipe-remove{ grid-area:1 / 5; }
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-cooked{ grid-area:1 / 5; }
-  html[data-style="modernist"] #view-planner .day-row:not(.past) .day-recipe-row:not(.day-adhoc-row) > .day-recipe-meta:has(> .day-recipe-cooked) > .day-recipe-remove{ grid-area:1 / 6; }
+  #view-planner .day-row:not(.past) .day-recipe-row:not(.day-adhoc-row) > .day-recipe-title{ flex-basis:220px; }
+  #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-course{ grid-area:1 / 1; }
+  #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-time{ grid-area:1 / 2; }
+  #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-serves{ grid-area:1 / 3; justify-self:start; }
+  #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-premade{ grid-area:1 / 4; justify-self:start; }
+  #view-planner .day-row:not(.past) .day-recipe-row:not(.day-adhoc-row) > .day-recipe-meta > .day-recipe-remove{ grid-area:1 / 5; }
+  #view-planner .day-row:not(.past) .day-recipe-meta > .day-recipe-cooked{ grid-area:1 / 5; }
+  #view-planner .day-row:not(.past) .day-recipe-row:not(.day-adhoc-row) > .day-recipe-meta:has(> .day-recipe-cooked) > .day-recipe-remove{ grid-area:1 / 6; }
 }
 
 /* + ADD, and what it opens into. Under a day whose dishes have the bell's place, both start where the names do. */
-html[data-style="modernist"] #view-planner .day-choose.day-add-more.after-bell{ margin-left:30px; }
-html[data-style="modernist"] #view-planner .day-main > .day-add-open:not(.day-choose):not(.day-away){ display:flex; flex:0 1 auto; align-items:center; gap:8px; margin:10px 0 0; }
-html[data-style="modernist"] #view-planner .day-main > .day-add-open.after-bell:not(.day-choose):not(.day-away){ margin-left:30px; }
-html[data-style="modernist"] #view-planner .day-add-label{ margin-right:2px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-text); }
-html[data-style="modernist"] #view-planner .day-add-opt{
+#view-planner .day-choose.day-add-more.after-bell{ margin-left:30px; }
+#view-planner .day-main > .day-add-open:not(.day-choose):not(.day-away){ display:flex; flex:0 1 auto; align-items:center; gap:8px; margin:10px 0 0; }
+#view-planner .day-main > .day-add-open.after-bell:not(.day-choose):not(.day-away){ margin-left:30px; }
+#view-planner .day-add-label{ margin-right:2px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-text); }
+#view-planner .day-add-opt{
   position:relative; min-height:0; padding:4px 8px; border:2px solid var(--color-text); background:transparent; cursor:pointer;
   font-family:var(--font-body); font-size:12px; font-weight:800; letter-spacing:.04em; line-height:16px; color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner .day-add-opt::before{ content:''; position:absolute; left:-2px; right:-2px; top:-10px; bottom:-10px; }
-html[data-style="modernist"] #view-planner .day-add-opt:hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .day-add-close{ position:relative; width:28px; height:28px; min-height:0; padding:0; border:0; background:transparent; cursor:pointer; font-family:var(--font-body); font-size:18px; line-height:1; color:var(--color-text); opacity:.6; }
-html[data-style="modernist"] #view-planner .day-add-close::before{ content:''; position:absolute; left:-8px; right:-8px; top:-8px; bottom:-8px; }
-html[data-style="modernist"] #view-planner .day-add-close:hover{ opacity:1; color:var(--color-accent); }
+#view-planner .day-add-opt::before{ content:''; position:absolute; left:-2px; right:-2px; top:-10px; bottom:-10px; }
+#view-planner .day-add-opt:hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
+#view-planner .day-add-close{ position:relative; width:28px; height:28px; min-height:0; padding:0; border:0; background:transparent; cursor:pointer; font-family:var(--font-body); font-size:18px; line-height:1; color:var(--color-text); opacity:.6; }
+#view-planner .day-add-close::before{ content:''; position:absolute; left:-8px; right:-8px; top:-8px; bottom:-8px; }
+#view-planner .day-add-close:hover{ opacity:1; color:var(--color-accent); }
 
 /* INSPIRE ME's button, in the shortlist's column (the column has no padding of its own here, so it takes the 22px its other parts do).
    The panel, above the days: flat and square like the rest of this look, its title in the heading's weight. Chips and buttons are the app's own. */
-html[data-style="modernist"] #view-planner .inspire-open{ width:auto; margin:0 22px 16px; justify-content:center; }
-html[data-style="modernist"] #view-planner .inspire-panel{ margin:0 0 14px; border:2px solid var(--color-text); border-radius:0; background:transparent; }
-html[data-style="modernist"] #view-planner .inspire-title, html[data-style="modernist"] #view-planner .inspire-label{ font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] #view-planner .inspire-name{ font-weight:800; letter-spacing:-0.01em; }
-html[data-style="modernist"] #view-planner .inspire-card, html[data-style="modernist"] #view-planner .inspire-photo{ border-radius:0; }
+#view-planner .inspire-open{ width:auto; margin:0 22px 16px; justify-content:center; }
+#view-planner .inspire-panel{ margin:0 0 14px; border:2px solid var(--color-text); border-radius:0; background:transparent; }
+#view-planner .inspire-title, #view-planner .inspire-label{ font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-planner .inspire-name{ font-weight:800; letter-spacing:-0.01em; }
+#view-planner .inspire-card, #view-planner .inspire-photo{ border-radius:0; }
 /* The ad-hoc entry's meal tag is a button (PR 2): the same small red capitals, with the accent on hover like the rest of the day's controls. */
-html[data-style="modernist"] #view-planner .day-adhoc-meal:hover{ color:var(--color-accent); }
+#view-planner .day-adhoc-meal:hover{ color:var(--color-accent); }
 
 
 /* ============================== THE SHORTLIST PANEL ==============================
    330px with a 2px rule; "Shortlist" at 26px with its count and a › that collapses the panel to a 56px rail (Modernist
    only; SHORTLIST in the sidebar opens it again); the jot box in red; numbered rows; the shopping block in red at the foot,
    all of it one link to the list. Only at 861px and up does it collapse: narrower, the panel sits under the days. */
-html[data-style="modernist"] #view-planner .shortlist-panel{ width:330px; padding:0; border-left:2px solid var(--color-divider); }
-html[data-style="modernist"] #view-planner .shortlist-head{ align-items:center; gap:10px; margin:0; padding:22px 22px 12px; }
-html[data-style="modernist"] #view-planner .shortlist-head .side-label{ display:none; }
-html[data-style="modernist"] #view-planner .sl-head-title{ display:inline; margin-right:auto; font-size:26px; font-weight:800; letter-spacing:-0.02em; line-height:1; }
-html[data-style="modernist"] #view-planner .shortlist-count{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .shortlist-input{
+#view-planner .shortlist-panel{ width:330px; padding:0; border-left:2px solid var(--color-divider); }
+#view-planner .shortlist-head{ align-items:center; gap:10px; margin:0; padding:22px 22px 12px; }
+#view-planner .shortlist-head .side-label{ display:none; }
+#view-planner .sl-head-title{ display:inline; margin-right:auto; font-size:26px; font-weight:800; letter-spacing:-0.02em; line-height:1; }
+#view-planner .shortlist-count{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-planner .shortlist-input{
   width:auto; height:46px; margin:0 22px; padding:0 12px; border:2px solid var(--color-accent); background:transparent;
   color:var(--color-text); font-size:15px;
 }
-html[data-style="modernist"] #view-planner .shortlist-input::placeholder{ color:var(--km-ink-70); opacity:1; }
-html[data-style="modernist"] #view-planner .shortlist-caption{ margin:8px 22px 16px; font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--km-ink-72); }
+#view-planner .shortlist-input::placeholder{ color:var(--km-ink-70); opacity:1; }
+#view-planner .shortlist-caption{ margin:8px 22px 16px; font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--km-ink-72); }
 
 /* Rows: the number, the name over its line, the ×. .sl-row1 steps aside (display:contents) so its parts sit on the row's grid.
    The ≡ was only ever a picture, and the number takes its place. */
-html[data-style="modernist"] #view-planner .shortlist-list{ flex:1 0 auto; gap:0; border-top:2px solid var(--color-divider); counter-reset:sl; }
-html[data-style="modernist"] #view-planner .sl-item{
+#view-planner .shortlist-list{ flex:1 0 auto; gap:0; border-top:2px solid var(--color-divider); counter-reset:sl; }
+#view-planner .sl-item{
   display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:3px 12px; align-items:start;
   padding:14px 22px; border:0; border-bottom:1px solid var(--color-divider); background:transparent;
   counter-increment:sl;
 }
-html[data-style="modernist"] #view-planner .sl-item::before{
+#view-planner .sl-item::before{
   content:counter(sl, decimal-leading-zero); grid-column:1; grid-row:1 / span 2;
   font-size:15px; font-weight:800; line-height:1.3; color:var(--color-accent-700); font-variant-numeric:tabular-nums;
 }
-html[data-style="modernist"] #view-planner .sl-row1{ display:contents; }
-html[data-style="modernist"] #view-planner .sl-handle{ display:none; }
-html[data-style="modernist"] #view-planner .sl-title{ grid-column:2; grid-row:1; font-size:16px; font-weight:600; line-height:1.3; }
-html[data-style="modernist"] #view-planner .sl-title.quoted{ font-style:normal; }
-html[data-style="modernist"] #view-planner .sl-sub{ grid-column:2; grid-row:2; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
-html[data-style="modernist"] #view-planner .sl-remove{ grid-column:3; grid-row:1 / span 2; margin:-12px -14px -12px 0; font-size:18px; color:var(--color-text); opacity:.6; }
-html[data-style="modernist"] #view-planner .sl-remove:hover{ opacity:1; color:var(--color-accent); }
-html[data-style="modernist"] #view-planner .sl-item:hover{ border-color:var(--color-divider); background:var(--color-surface); }
-html[data-style="modernist"] #view-planner .sl-item.note:hover{ background:transparent; }
+#view-planner .sl-row1{ display:contents; }
+#view-planner .sl-handle{ display:none; }
+#view-planner .sl-title{ grid-column:2; grid-row:1; font-size:16px; font-weight:600; line-height:1.3; }
+#view-planner .sl-title.quoted{ font-style:normal; }
+#view-planner .sl-sub{ grid-column:2; grid-row:2; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
+#view-planner .sl-remove{ grid-column:3; grid-row:1 / span 2; margin:-12px -14px -12px 0; font-size:18px; color:var(--color-text); opacity:.6; }
+#view-planner .sl-remove:hover{ opacity:1; color:var(--color-accent); }
+#view-planner .sl-item:hover{ border-color:var(--color-divider); background:var(--color-surface); }
+#view-planner .sl-item.note:hover{ background:transparent; }
 /* A note that can go on a day (PR 3) answers a tap like a recipe on the shortlist: the surface on hover, the accent edge when picked. */
-html[data-style="modernist"] #view-planner .sl-item.note[data-note]{ cursor:pointer; }
-html[data-style="modernist"] #view-planner .sl-item.note[data-note]:hover{ background:var(--color-surface); }
-html[data-style="modernist"] #view-planner .sl-item.note.selected,
-html[data-style="modernist"] #view-planner .sl-item.note.selected:hover{ background:var(--color-accent-100); }
-html[data-style="modernist"] #view-planner .sl-item.selected{ padding-left:18px; border-left:4px solid var(--color-accent); background:var(--color-accent-100); }
-html[data-style="modernist"] #view-planner .sl-item.selected .sl-sub{ color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .sl-empty{ padding:14px 22px; font-size:14px; line-height:1.45; color:var(--km-ink-72); }
+#view-planner .sl-item.note[data-note]{ cursor:pointer; }
+#view-planner .sl-item.note[data-note]:hover{ background:var(--color-surface); }
+#view-planner .sl-item.note.selected,
+#view-planner .sl-item.note.selected:hover{ background:var(--color-accent-100); }
+#view-planner .sl-item.selected{ padding-left:18px; border-left:4px solid var(--color-accent); background:var(--color-accent-100); }
+#view-planner .sl-item.selected .sl-sub{ color:var(--color-accent-700); }
+#view-planner .sl-empty{ padding:14px 22px; font-size:14px; line-height:1.45; color:var(--km-ink-72); }
 
 /* The shopping block. VIEW LIST → is the one link; its ::after covers the block, so a tap anywhere on it opens the list. */
-html[data-style="modernist"] #view-planner .shopping-preview{
+#view-planner .shopping-preview{
   position:relative; display:flex; flex-direction:column; gap:6px; margin:24px 22px 22px; padding:16px;
   border:0; background:var(--km-fill); color:var(--km-on-accent);
 }
-html[data-style="modernist"] #view-planner .shopping-preview:hover{ background:var(--km-fill-hover); }
-html[data-style="modernist"] #view-planner .shopping-preview .side-label{ margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:inherit; }
-html[data-style="modernist"] #view-planner .shopping-preview-text{ margin:0; font-size:26px; font-weight:800; line-height:1.05; letter-spacing:-0.02em; color:inherit; }
-html[data-style="modernist"] #view-planner #viewShoppingLink{ align-self:flex-start; min-height:0; margin-top:6px; padding:0; font-size:13px; font-weight:800; letter-spacing:.06em; color:inherit; text-decoration:none; }
-html[data-style="modernist"] #view-planner #viewShoppingLink::after{ content:''; position:absolute; inset:0; }
+#view-planner .shopping-preview:hover{ background:var(--km-fill-hover); }
+#view-planner .shopping-preview .side-label{ margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:inherit; }
+#view-planner .shopping-preview-text{ margin:0; font-size:26px; font-weight:800; line-height:1.05; letter-spacing:-0.02em; color:inherit; }
+#view-planner #viewShoppingLink{ align-self:flex-start; min-height:0; margin-top:6px; padding:0; font-size:13px; font-weight:800; letter-spacing:.06em; color:inherit; text-decoration:none; }
+#view-planner #viewShoppingLink::after{ content:''; position:absolute; inset:0; }
 
-html[data-style="modernist"] #view-planner .sl-collapse-btn{
+#view-planner .sl-collapse-btn{
   position:relative; display:none; align-items:center; justify-content:center; width:32px; height:32px; flex:none; padding:0;
   border:2px solid var(--color-divider); background:none; color:var(--color-text); cursor:pointer;
 }
-html[data-style="modernist"] #view-planner .sl-collapse-btn:hover{ background:var(--color-surface); }
+#view-planner .sl-collapse-btn:hover{ background:var(--color-surface); }
 /* 32px to see, 44px to tap: from the padding box, inside the 2px rule. */
-html[data-style="modernist"] #view-planner .sl-collapse-btn::before{ content:''; position:absolute; inset:-8px; }
-html[data-style="modernist"] #view-planner .sl-rail{
+#view-planner .sl-collapse-btn::before{ content:''; position:absolute; inset:-8px; }
+#view-planner .sl-rail{
   flex:1; flex-direction:column; align-items:center; gap:14px; padding:22px 0;
   background:none; border:0; cursor:pointer; color:var(--color-text);
 }
-html[data-style="modernist"] #view-planner .sl-rail:hover{ background:var(--color-surface); }
-html[data-style="modernist"] #view-planner .sl-rail-name{ writing-mode:vertical-rl; transform:rotate(180deg); font-size:18px; font-weight:800; letter-spacing:-0.01em; line-height:1; }
-html[data-style="modernist"] #view-planner .sl-rail-count{ font-size:11px; font-weight:800; color:var(--color-accent-700); font-variant-numeric:tabular-nums; }
+#view-planner .sl-rail:hover{ background:var(--color-surface); }
+#view-planner .sl-rail-name{ writing-mode:vertical-rl; transform:rotate(180deg); font-size:18px; font-weight:800; letter-spacing:-0.01em; line-height:1; }
+#view-planner .sl-rail-count{ font-size:11px; font-weight:800; color:var(--color-accent-700); font-variant-numeric:tabular-nums; }
 @media (min-width: 861px){
-  html[data-style="modernist"] #view-planner .sl-collapse-btn{ display:flex; }
-  html[data-style="modernist"] #view-planner .shortlist-panel.sl-collapsed{ width:56px; overflow:hidden; }
-  html[data-style="modernist"] #view-planner .shortlist-panel.sl-collapsed > :not(.sl-rail){ display:none; }
-  html[data-style="modernist"] #view-planner .shortlist-panel.sl-collapsed > .sl-rail{ display:flex; }
+  #view-planner .sl-collapse-btn{ display:flex; }
+  #view-planner .shortlist-panel.sl-collapsed{ width:56px; overflow:hidden; }
+  #view-planner .shortlist-panel.sl-collapsed > :not(.sl-rail){ display:none; }
+  #view-planner .shortlist-panel.sl-collapsed > .sl-rail{ display:flex; }
 }
 @media (max-width: 860px){
-  html[data-style="modernist"] #view-planner .planner-days{ padding:16px; }
-  html[data-style="modernist"] #view-planner .planner-head h1{ font-size:36px; }
-  html[data-style="modernist"] #view-planner .day-row{ grid-template-columns:72px minmax(0, 1fr) auto; }
-  html[data-style="modernist"] #view-planner .day-main{ padding-left:12px; }
-  html[data-style="modernist"] #view-planner .shortlist-panel{ width:100%; border-left:0; border-top:2px solid var(--color-divider); }
+  #view-planner .planner-days{ padding:16px; }
+  #view-planner .planner-head h1{ font-size:36px; }
+  #view-planner .day-row{ grid-template-columns:72px minmax(0, 1fr) auto; }
+  #view-planner .day-main{ padding-left:12px; }
+  #view-planner .shortlist-panel{ width:100%; border-left:0; border-top:2px solid var(--color-divider); }
 }
 
 /* ============================== THE SHOPPING LIST ==============================
@@ -1119,83 +1123,83 @@ html[data-style="modernist"] #view-planner .sl-rail-count{ font-size:11px; font-
    tick: it is a <label>. The checkbox stays where it was, unseen but still the thing that is focused and ticked, and
    renderShopping adds the square beside it, because EXPORT PNG draws any checkbox in its own grey, rounded look. A ticked
    row is faded and struck through. Ticked rows are left out of the PNG and the printout, as in Classic. */
-html[data-style="modernist"] .shop-wrap{ padding:0; }
-html[data-style="modernist"] .shop-head{ align-items:flex-end; gap:16px 20px; margin:0; padding:22px 28px 18px; border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] .shop-head h1{ margin:0 0 8px; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
-html[data-style="modernist"] .shop-meta{ font-size:13px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700); }
-html[data-style="modernist"] .shop-head-right{ flex:0 1 auto; max-width:100%; flex-wrap:wrap; gap:6px; }   /* it was flex:none, so its wrap never had anything to wrap (tablet review F4) */
+.shop-wrap{ padding:0; }
+.shop-head{ align-items:flex-end; gap:16px 20px; margin:0; padding:22px 28px 18px; border-bottom:2px solid var(--color-divider); }
+.shop-head h1{ margin:0 0 8px; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+.shop-meta{ font-size:13px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700); }
+.shop-head-right{ flex:0 1 auto; max-width:100%; flex-wrap:wrap; gap:6px; }   /* it was flex:none, so its wrap never had anything to wrap (tablet review F4) */
 /* The week select keeps 44px (decision 10: a select cannot carry an invisible tap area). */
-html[data-style="modernist"] #shopWeekSelect{
+#shopWeekSelect{
   padding:0 10px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
   font-size:13px; font-weight:700; letter-spacing:.04em;
 }
 
-html[data-style="modernist"] .shop-body{ display:block; columns:2; column-gap:36px; padding:24px 28px 40px; }
+.shop-body{ display:block; columns:2; column-gap:36px; padding:24px 28px 40px; }
 /* ADD AN ITEM (#241): a band of its own under the heading, on the heading's margins. A ticked extra greys with its ×. */
-html[data-style="modernist"] .shop-add{ margin:0; padding:14px 28px; border-bottom:1px solid var(--color-divider); }
-html[data-style="modernist"] .shop-add input[type="text"]{ border:1px solid var(--color-divider); color:var(--color-text); }
-html[data-style="modernist"] .shop-extra-remove{ color:var(--km-ink-72); }
-html[data-style="modernist"] .shop-regulars{ margin:0; padding:12px 28px; border-bottom:1px solid var(--color-divider); color:var(--km-ink-72); }
-html[data-style="modernist"] .shop-extra-regular{ border-color:var(--color-divider); color:var(--km-ink-72); font-weight:700; }
-html[data-style="modernist"] .shop-extra-regular.on{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
-html[data-style="modernist"] .shop-add-suggest button, html[data-style="modernist"] .shop-regulars button:not(.btn), html[data-style="modernist"] .shop-regular .shop-regular-on{ border-color:var(--color-divider); color:var(--color-text); }
-html[data-style="modernist"] .shop-body > .grid-empty, html[data-style="modernist"] .shop-body > .shop-swap-panel{ column-span:all; }
-html[data-style="modernist"] .shop-category{ break-inside:avoid; margin-bottom:28px; }
-html[data-style="modernist"] .shop-category-title{
+.shop-add{ margin:0; padding:14px 28px; border-bottom:1px solid var(--color-divider); }
+.shop-add input[type="text"]{ border:1px solid var(--color-divider); color:var(--color-text); }
+.shop-extra-remove{ color:var(--km-ink-72); }
+.shop-regulars{ margin:0; padding:12px 28px; border-bottom:1px solid var(--color-divider); color:var(--km-ink-72); }
+.shop-extra-regular{ border-color:var(--color-divider); color:var(--km-ink-72); font-weight:700; }
+.shop-extra-regular.on{ border-color:var(--color-accent-700); color:var(--color-accent-700); }
+.shop-add-suggest button, .shop-regulars button:not(.btn), .shop-regular .shop-regular-on{ border-color:var(--color-divider); color:var(--color-text); }
+.shop-body > .grid-empty, .shop-body > .shop-swap-panel{ column-span:all; }
+.shop-category{ break-inside:avoid; margin-bottom:28px; }
+.shop-category-title{
   display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0; padding:8px 0;
   border-top:2px solid var(--color-text); border-bottom:2px solid var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
-html[data-style="modernist"] .shop-category-title::after{ content:attr(data-count); color:var(--color-accent-700); font-variant-numeric:tabular-nums; }
+.shop-category-title::after{ content:attr(data-count); color:var(--color-accent-700); font-variant-numeric:tabular-nums; }
 
-html[data-style="modernist"] .shop-row{ border-bottom:1px solid var(--color-divider); }
-html[data-style="modernist"] .shop-item{
+.shop-row{ border-bottom:1px solid var(--color-divider); }
+.shop-item{
   position:relative; display:grid; grid-template-columns:22px minmax(0, 1fr); gap:12px; align-items:start;
   padding:11px 0; border-bottom:0;
 }
-html[data-style="modernist"] .shop-item:hover{ background:var(--color-surface); }
-html[data-style="modernist"] .shop-item input[type="checkbox"]{ position:absolute; left:0; top:12px; width:22px; height:22px; margin:0; opacity:0; }
-html[data-style="modernist"] .shop-box{ display:block; width:22px; height:22px; margin-top:1px; border:2px solid var(--color-text); }
-html[data-style="modernist"] .shop-item input:focus-visible + .shop-box{ outline:2px solid var(--color-accent); outline-offset:2px; }
+.shop-item:hover{ background:var(--color-surface); }
+.shop-item input[type="checkbox"]{ position:absolute; left:0; top:12px; width:22px; height:22px; margin:0; opacity:0; }
+.shop-box{ display:block; width:22px; height:22px; margin-top:1px; border:2px solid var(--color-text); }
+.shop-item input:focus-visible + .shop-box{ outline:2px solid var(--color-accent); outline-offset:2px; }
 /* Ticked: the red square with the Lucide check, in the colour words take on red. */
-html[data-style="modernist"] .shop-item.checked .shop-box{ display:flex; align-items:center; justify-content:center; background:var(--km-fill); border-color:var(--km-fill); }
-html[data-style="modernist"] .shop-item.checked .shop-box::after{
+.shop-item.checked .shop-box{ display:flex; align-items:center; justify-content:center; background:var(--km-fill); border-color:var(--km-fill); }
+.shop-item.checked .shop-box::after{
   content:''; width:14px; height:14px; background:var(--km-on-accent);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='square'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='square'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html[data-style="modernist"] .shop-item-name{ font-size:16px; line-height:1.3; color:var(--color-text); }
-html[data-style="modernist"] .shop-item-name .qty{
+.shop-item-name{ font-size:16px; line-height:1.3; color:var(--color-text); }
+.shop-item-name .qty{
   margin:0 8px 0 0; padding:0; background:none; font-size:16px; font-weight:800; color:var(--color-accent-700); font-variant-numeric:tabular-nums;
 }
-html[data-style="modernist"] .shop-item-alt{ margin-left:6px; font-size:13px; color:var(--km-ink-72); }
-html[data-style="modernist"] .shop-item-recipes{ font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--km-ink-72); }
-html[data-style="modernist"] .shop-item.checked .shop-item-main{ opacity:.45; }
-html[data-style="modernist"] .shop-item.checked .shop-item-name{ text-decoration:line-through; color:var(--color-text); }
-html[data-style="modernist"] .shop-item.checked .shop-item-recipes{ opacity:1; }
+.shop-item-alt{ margin-left:6px; font-size:13px; color:var(--km-ink-72); }
+.shop-item-recipes{ font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--km-ink-72); }
+.shop-item.checked .shop-item-main{ opacity:.45; }
+.shop-item.checked .shop-item-name{ text-decoration:line-through; color:var(--color-text); }
+.shop-item.checked .shop-item-recipes{ opacity:1; }
 
 /* AUDIT's tools under a row: small capitals in red, no underline. */
-html[data-style="modernist"] .shop-tools{ gap:8px 14px; padding:0 0 10px 34px; font-size:13px; color:var(--km-ink-72); }
-html[data-style="modernist"] .shop-tools button{ text-decoration:none; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
-html[data-style="modernist"] .shop-tools .shop-merge-with{ color:var(--color-text); }
-html[data-style="modernist"] .shop-tools button:hover{ color:var(--color-accent); }
-html[data-style="modernist"] .shop-aisle{ color:var(--km-ink-72); }
-html[data-style="modernist"] .shop-aisle select, html[data-style="modernist"] .shop-merge-filter{
+.shop-tools{ gap:8px 14px; padding:0 0 10px 34px; font-size:13px; color:var(--km-ink-72); }
+.shop-tools button{ text-decoration:none; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
+.shop-tools .shop-merge-with{ color:var(--color-text); }
+.shop-tools button:hover{ color:var(--color-accent); }
+.shop-aisle{ color:var(--km-ink-72); }
+.shop-aisle select, .shop-merge-filter{
   border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
 }
-html[data-style="modernist"] .shop-aisle-warn{ font-style:normal; color:var(--color-accent-700); }
-html[data-style="modernist"] .shop-suggest b, html[data-style="modernist"] .shop-merge-confirm b{ font-weight:800; color:var(--color-text); }
-html[data-style="modernist"] .shop-swap-panel{ max-width:none; margin:0; }
+.shop-aisle-warn{ font-style:normal; color:var(--color-accent-700); }
+.shop-suggest b, .shop-merge-confirm b{ font-weight:800; color:var(--color-text); }
+.shop-swap-panel{ max-width:none; margin:0; }
 
 @media (max-width: 860px){
-  html[data-style="modernist"] .shop-head{ align-items:flex-start; padding:16px; }
-  html[data-style="modernist"] .shop-body{ padding:16px 16px 32px; }
-  html[data-style="modernist"] .shop-add{ padding:12px 16px; }
-  html[data-style="modernist"] .shop-regulars{ padding:12px 16px; }
+  .shop-head{ align-items:flex-start; padding:16px; }
+  .shop-body{ padding:16px 16px 32px; }
+  .shop-add{ padding:12px 16px; }
+  .shop-regulars{ padding:12px 16px; }
 }
 @media (max-width: 560px){
-  html[data-style="modernist"] .shop-head h1{ font-size:44px; }
-  html[data-style="modernist"] .shop-body{ columns:1; }
+  .shop-head h1{ font-size:44px; }
+  .shop-body{ columns:1; }
 }
 
 /* ============================== HISTORY ==============================
@@ -1204,124 +1208,124 @@ html[data-style="modernist"] .shop-swap-panel{ max-width:none; margin:0; }
    COOKED, AD HOC). Today is ringed in red, the picked day is ink, days of other months are faint. The side panel is 330px:
    the day, then STATS, then the days of the week, then the two meal-base mixes as bars (renderMixBar). Its class is the
    Planner's shortlist panel's, so everything is under #view-history. */
-html[data-style="modernist"] .history-calendar{ padding:22px 28px 32px; }
+.history-calendar{ padding:22px 28px 32px; }
 /* ‹ month › on the first line, TODAY, + ENTRY and CSV together on the second, whatever the month's name: at 1280px they do not
    fit on one line beside the side panel, and a long month and a short one would otherwise break them in different places. */
-html[data-style="modernist"] .history-head{ align-items:flex-end; flex-wrap:wrap; gap:0 10px; margin-bottom:16px; }
-html[data-style="modernist"] .history-head::after{ content:''; order:1; flex:0 0 100%; height:0; }
-html[data-style="modernist"] .history-head .btn{ order:2; margin-top:12px; }
+.history-head{ align-items:flex-end; flex-wrap:wrap; gap:0 10px; margin-bottom:16px; }
+.history-head::after{ content:''; order:1; flex:0 0 100%; height:0; }
+.history-head .btn{ order:2; margin-top:12px; }
 /* The title wraps its own words rather than push › onto a line of its own (it did upright, where the calendar is 482px wide and a 56px
    "September 2026" is wider than the room beside the two squares: they stacked). A wrapping row breaks lines before it shrinks anything,
    so the cap is what is left beside the squares: 40 + 40 of them, 2 x 10 of gap and 2 x 6 of the title's own margin. */
-html[data-style="modernist"] .history-head h1{ flex:0 1 auto; min-width:0; max-width:calc(100% - 112px); margin:0 6px; text-align:left; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
-html[data-style="modernist"] .history-head .backlink{
+.history-head h1{ flex:0 1 auto; min-width:0; max-width:calc(100% - 112px); margin:0 6px; text-align:left; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+.history-head .backlink{
   position:relative; display:flex; align-items:center; justify-content:center; width:40px; height:40px; min-height:0; padding:0;
   border:2px solid var(--color-divider); background:none; color:var(--color-text); font-size:0;
 }
-html[data-style="modernist"] .history-head .backlink:hover{ border-color:var(--color-accent); color:var(--color-accent); }
+.history-head .backlink:hover{ border-color:var(--color-accent); color:var(--color-accent); }
 /* 40px to see, 44px to tap: from the padding box, inside the 2px rule. */
-html[data-style="modernist"] .history-head .backlink::before{ content:''; position:absolute; inset:-4px; }
+.history-head .backlink::before{ content:''; position:absolute; inset:-4px; }
 /* The ← and → stay as the buttons' words, at no size; the Lucide chevrons are drawn in their place. */
-html[data-style="modernist"] .history-head .backlink::after{
+.history-head .backlink::after{
   content:''; width:18px; height:18px; background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='square'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='square'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html[data-style="modernist"] #historyNextMonth::after{ transform:scaleX(-1); }
+#historyNextMonth::after{ transform:scaleX(-1); }
 /* Held upright (tablet review F4) the rail leaves the calendar 482px: a month at 40px, in the width left once the side padding is 20px, is on one
    line beside both squares for every month in the tablet's own font (measured, Archivo 800). A wider fallback font wraps it instead. */
 @media (min-width: 861px) and (max-width: 1100px){
-  html[data-style="modernist"] .history-calendar{ padding-left:20px; padding-right:20px; }
-  html[data-style="modernist"] .history-head h1{ font-size:40px; }
+  .history-calendar{ padding-left:20px; padding-right:20px; }
+  .history-head h1{ font-size:40px; }
 }
 
-html[data-style="modernist"] .history-weekday-labels{ gap:2px; margin-bottom:6px; text-align:left; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .history-weekday-labels span{ padding:0 10px; }
-html[data-style="modernist"] .history-grid{ gap:2px; padding:0; background:var(--color-divider); border:2px solid var(--color-text); grid-auto-rows:minmax(92px, auto); }
-html[data-style="modernist"] .history-day,
-html[data-style="modernist"] .history-day.has-entries,
-html[data-style="modernist"] .history-day.has-adhoc,
-html[data-style="modernist"] .history-day.other-month{
+.history-weekday-labels{ gap:2px; margin-bottom:6px; text-align:left; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.history-weekday-labels span{ padding:0 10px; }
+.history-grid{ gap:2px; padding:0; background:var(--color-divider); border:2px solid var(--color-text); grid-auto-rows:minmax(92px, auto); }
+.history-day,
+.history-day.has-entries,
+.history-day.has-adhoc,
+.history-day.other-month{
   min-height:0; gap:6px; padding:8px 10px; border:0; background:var(--color-bg); color:var(--color-text); align-items:flex-start;
 }
 /* Before :hover and .selected, which then still show on a weekend day. */
-html[data-style="modernist"] .history-day.weekend{ background:var(--km-weekend); }
-html[data-style="modernist"] .history-day:hover{ background:var(--color-surface); }
+.history-day.weekend{ background:var(--km-weekend); }
+.history-day:hover{ background:var(--color-surface); }
 /* Days of other months: their words at 40%, on the same ground (fading the whole cell let the grid's rule colour through). */
-html[data-style="modernist"] .history-day.other-month{ opacity:1; }
-html[data-style="modernist"] .history-day.other-month > *{ opacity:.4; }
-html[data-style="modernist"] .history-day-num{ font-size:20px; font-weight:800; line-height:1; color:inherit; font-variant-numeric:tabular-nums; }
-html[data-style="modernist"] .history-day-info{ font-size:13px; font-weight:600; line-height:1.25; color:inherit; }
-html[data-style="modernist"] .history-day-tag{ margin-top:auto; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+.history-day.other-month{ opacity:1; }
+.history-day.other-month > *{ opacity:.4; }
+.history-day-num{ font-size:20px; font-weight:800; line-height:1; color:inherit; font-variant-numeric:tabular-nums; }
+.history-day-info{ font-size:13px; font-weight:600; line-height:1.25; color:inherit; }
+.history-day-tag{ margin-top:auto; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 /* Today: a 3px red ring inside the cell and a red date (large type, so the accent itself; the word is the darker red). */
-html[data-style="modernist"] .history-day.today{ box-shadow:inset 0 0 0 3px var(--color-accent); }
-html[data-style="modernist"] .history-day.today .history-day-num{ color:var(--color-accent); font-weight:800; }
-html[data-style="modernist"] .history-day.selected,
-html[data-style="modernist"] .history-day.has-entries.selected{ background:var(--color-text); color:var(--color-bg); box-shadow:none; }
-html[data-style="modernist"] .history-day.selected .history-day-num,
-html[data-style="modernist"] .history-day.selected .history-day-tag{ color:var(--color-bg); }
+.history-day.today{ box-shadow:inset 0 0 0 3px var(--color-accent); }
+.history-day.today .history-day-num{ color:var(--color-accent); font-weight:800; }
+.history-day.selected,
+.history-day.has-entries.selected{ background:var(--color-text); color:var(--color-bg); box-shadow:none; }
+.history-day.selected .history-day-num,
+.history-day.selected .history-day-tag{ color:var(--color-bg); }
 
-html[data-style="modernist"] #view-history .shortlist-panel{ width:330px; gap:24px; padding:22px 22px 32px; border-left:2px solid var(--color-divider); }
-html[data-style="modernist"] .history-day-detail{ margin:0; padding:0; border:0; }
-html[data-style="modernist"] .history-day-detail-title{
+#view-history .shortlist-panel{ width:330px; gap:24px; padding:22px 22px 32px; border-left:2px solid var(--color-divider); }
+.history-day-detail{ margin:0; padding:0; border:0; }
+.history-day-detail-title{
   margin:0; padding-bottom:12px; border-bottom:2px solid var(--color-text);
   font-size:26px; font-weight:800; line-height:1.05; letter-spacing:-0.02em;
 }
-html[data-style="modernist"] .history-day-recipe{ gap:10px; padding:10px 0; border-bottom:1px solid var(--color-divider); }
-html[data-style="modernist"] .history-day-recipe.diary-adhoc{ padding-left:0; border-left:0; }
+.history-day-recipe{ gap:10px; padding:10px 0; border-bottom:1px solid var(--color-divider); }
+.history-day-recipe.diary-adhoc{ padding-left:0; border-left:0; }
 /* The name on a line of its own, then the meal and the kind beneath in small red capitals ("DINNER · AD HOC"). */
-html[data-style="modernist"] .history-day-recipe > span:first-child{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 0; flex:1; min-width:0; }
-html[data-style="modernist"] .history-day-recipe > span:first-child > :first-child{ flex:1 1 100%; font-size:16px; font-weight:700; line-height:1.25; color:var(--color-text); }
-html[data-style="modernist"] .history-day-recipe button.day-recipe-title{ text-align:left; }
-html[data-style="modernist"] .history-day-recipe button.day-recipe-title:hover{ color:var(--color-accent); }
-html[data-style="modernist"] :is(.history-day-recipe .diary-meal-tag, .history-day-recipe .diary-kind){
+.history-day-recipe > span:first-child{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 0; flex:1; min-width:0; }
+.history-day-recipe > span:first-child > :first-child{ flex:1 1 100%; font-size:16px; font-weight:700; line-height:1.25; color:var(--color-text); }
+.history-day-recipe button.day-recipe-title{ text-align:left; }
+.history-day-recipe button.day-recipe-title:hover{ color:var(--color-accent); }
+:is(.history-day-recipe .diary-meal-tag, .history-day-recipe .diary-kind){
   margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); text-transform:uppercase;
 }
-html[data-style="modernist"] .history-day-recipe .diary-meal-tag{ order:1; }
-html[data-style="modernist"] .history-day-recipe .diary-kind{ order:2; }
-html[data-style="modernist"] .history-day-recipe span:has(> .diary-meal-tag) > .diary-kind::before{ content:'\00a0·\00a0'; }
-html[data-style="modernist"] .history-day-recipe .link-btn{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); text-decoration:none; }
-html[data-style="modernist"] .history-day-recipe .link-btn:hover{ color:var(--color-accent); }
-html[data-style="modernist"] .history-empty-day{ margin:12px 0 0; font-size:14px; color:var(--km-ink-72); }
+.history-day-recipe .diary-meal-tag{ order:1; }
+.history-day-recipe .diary-kind{ order:2; }
+.history-day-recipe span:has(> .diary-meal-tag) > .diary-kind::before{ content:'\00a0·\00a0'; }
+.history-day-recipe .link-btn{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); text-decoration:none; }
+.history-day-recipe .link-btn:hover{ color:var(--color-accent); }
+.history-empty-day{ margin:12px 0 0; font-size:14px; color:var(--km-ink-72); }
 
-html[data-style="modernist"] #historyStats .side-label{
+#historyStats .side-label{
   margin-bottom:0; padding-bottom:8px; border-bottom:2px solid var(--color-divider);
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
-html[data-style="modernist"] .hstat-row{ gap:12px; padding:9px 0; border-bottom:1px solid var(--color-divider); }
-html[data-style="modernist"] .hstat-label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .hstat-value{ font-size:14px; font-weight:700; color:var(--color-text); }
+.hstat-row{ gap:12px; padding:9px 0; border-bottom:1px solid var(--color-divider); }
+.hstat-label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.hstat-value{ font-size:14px; font-weight:700; color:var(--color-text); }
 /* min-width:0: Classic's rule for every table (the flow table's 560px) reached this one too, and the panel scrolled sideways. */
-html[data-style="modernist"] .hstat-weekday-table{ min-width:0; margin-top:0; }
-html[data-style="modernist"] .hstat-weekday-table td{ padding:8px 0; border-bottom:1px solid var(--color-divider); font-size:14px; color:var(--color-text); }
-html[data-style="modernist"] .hstat-weekday-table td:first-child{ width:48px; padding-top:10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .hstat-weekday-empty{ font-style:normal; color:var(--km-ink-72); }
-html[data-style="modernist"] .hstat-pie-note{ margin:10px 0 0; font-size:13px; line-height:1.4; color:var(--km-ink-72); }
-html[data-style="modernist"] .hstat-bar{ display:flex; gap:2px; height:28px; margin-top:10px; }
-html[data-style="modernist"] .hstat-bar > span{ min-width:2px; }
-html[data-style="modernist"] .hstat-bar + .hstat-legend{ margin-top:10px; gap:0; }
-html[data-style="modernist"] .hstat-legend-row{ gap:10px; padding:5px 0; font-size:13px; }
-html[data-style="modernist"] .hstat-legend-swatch{ width:12px; height:12px; }
-html[data-style="modernist"] .hstat-legend-label{ font-weight:700; letter-spacing:.04em; color:var(--color-text); }
-html[data-style="modernist"] .hstat-legend-value{ font-size:13px; font-weight:600; color:var(--color-text); font-variant-numeric:tabular-nums; }
+.hstat-weekday-table{ min-width:0; margin-top:0; }
+.hstat-weekday-table td{ padding:8px 0; border-bottom:1px solid var(--color-divider); font-size:14px; color:var(--color-text); }
+.hstat-weekday-table td:first-child{ width:48px; padding-top:10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.hstat-weekday-empty{ font-style:normal; color:var(--km-ink-72); }
+.hstat-pie-note{ margin:10px 0 0; font-size:13px; line-height:1.4; color:var(--km-ink-72); }
+.hstat-bar{ display:flex; gap:2px; height:28px; margin-top:10px; }
+.hstat-bar > span{ min-width:2px; }
+.hstat-bar + .hstat-legend{ margin-top:10px; gap:0; }
+.hstat-legend-row{ gap:10px; padding:5px 0; font-size:13px; }
+.hstat-legend-swatch{ width:12px; height:12px; }
+.hstat-legend-label{ font-weight:700; letter-spacing:.04em; color:var(--color-text); }
+.hstat-legend-value{ font-size:13px; font-weight:600; color:var(--color-text); font-variant-numeric:tabular-nums; }
 
 @media (max-width: 860px){
-  html[data-style="modernist"] .history-calendar{ padding:16px; }
+  .history-calendar{ padding:16px; }
   /* 30px keeps ‹ and › beside the longest month ("September 2026") at 412px. */
-  html[data-style="modernist"] .history-head h1{ font-size:30px; }
-  html[data-style="modernist"] .history-grid{ grid-auto-rows:minmax(64px, auto); }
-  html[data-style="modernist"] .history-day,
-  html[data-style="modernist"] .history-day.has-entries,
-  html[data-style="modernist"] .history-day.has-adhoc,
-  html[data-style="modernist"] .history-day.other-month{ gap:4px; padding:6px; }
-  html[data-style="modernist"] .history-day-num{ font-size:16px; }
-  html[data-style="modernist"] .history-day-tag{ letter-spacing:0; }   /* 11px, the house style's smallest, without the spacing, so TODAY fits a phone's cell */
+  .history-head h1{ font-size:30px; }
+  .history-grid{ grid-auto-rows:minmax(64px, auto); }
+  .history-day,
+  .history-day.has-entries,
+  .history-day.has-adhoc,
+  .history-day.other-month{ gap:4px; padding:6px; }
+  .history-day-num{ font-size:16px; }
+  .history-day-tag{ letter-spacing:0; }   /* 11px, the house style's smallest, without the spacing, so TODAY fits a phone's cell */
   /* COOKED does not fit 38px at 11px (it showed "COOKE"), so on a phone it is the brand's square, red, its word still read aloud as part of the
      day's button. TODAY has its frame as well, and AD HOC takes two lines. */
-  html[data-style="modernist"] .history-day-tag.tag-cooked{ width:8px; height:8px; background:var(--color-accent); overflow:hidden; white-space:nowrap; text-indent:12px; }
-  html[data-style="modernist"] .history-day.selected .history-day-tag.tag-cooked{ background:var(--color-bg); }
-  html[data-style="modernist"] .history-weekday-labels span{ padding:0 6px; }
-  html[data-style="modernist"] #view-history .shortlist-panel{ width:100%; border-left:0; border-top:2px solid var(--color-divider); }
+  .history-day-tag.tag-cooked{ width:8px; height:8px; background:var(--color-accent); overflow:hidden; white-space:nowrap; text-indent:12px; }
+  .history-day.selected .history-day-tag.tag-cooked{ background:var(--color-bg); }
+  .history-weekday-labels span{ padding:0 6px; }
+  #view-history .shortlist-panel{ width:100%; border-left:0; border-top:2px solid var(--color-divider); }
 }
 
 /* ============================== SETTINGS ==============================
@@ -1331,97 +1335,97 @@ html[data-style="modernist"] .hstat-legend-value{ font-size:13px; font-weight:60
    selects are 44px with a 2px rule on grey (the prototype's 40px, made 44 for the tap rule: D27); the lookup is 48px in
    red. Lists are lines with 1px rules, their buttons as small capitals. CALENDAR, RECIPE SHARING and BACKUP TO GOOGLE
    DRIVE stay blocks like the rest rather than the prototype's one-line rows (D26). No markup changes: CSS only. */
-html[data-style="modernist"] #view-settings .filter-head{ padding:22px 28px 14px; gap:0; border-bottom:0; }
-html[data-style="modernist"] #view-settings .filter-head h1{ margin:0; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
-html[data-style="modernist"] #view-settings .filter-head .subtle{ margin:8px 0 0 !important; }
-html[data-style="modernist"] #view-settings .settings-body{ max-width:none; gap:0; padding:0 28px 40px; }
-html[data-style="modernist"] #view-settings .settings-tabs{ gap:0; padding:0; background:var(--color-bg); border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] #view-settings .settings-tabs .btn{
+#view-settings .filter-head{ padding:22px 28px 14px; gap:0; border-bottom:0; }
+#view-settings .filter-head h1{ margin:0; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+#view-settings .filter-head .subtle{ margin:8px 0 0 !important; }
+#view-settings .settings-body{ max-width:none; gap:0; padding:0 28px 40px; }
+#view-settings .settings-tabs{ gap:0; padding:0; background:var(--color-bg); border-bottom:2px solid var(--color-divider); }
+#view-settings .settings-tabs .btn{
   margin-bottom:-2px; padding:12px 18px; border:0; border-bottom:4px solid transparent; background:none;
   font-size:13px; font-weight:800; letter-spacing:.08em; color:var(--km-ink-70);
 }
-html[data-style="modernist"] #view-settings .settings-tabs .btn:hover{ background:none; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-settings .settings-tabs .btn.active{ border-bottom-color:var(--color-accent); background:none; color:var(--color-text); }
+#view-settings .settings-tabs .btn:hover{ background:none; color:var(--color-accent-700); }
+#view-settings .settings-tabs .btn.active{ border-bottom-color:var(--color-accent); background:none; color:var(--color-text); }
 
-html[data-style="modernist"] #view-settings .settings-block{ max-width:860px; padding:22px 0; border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] #view-settings .settings-block.ingr-folded{ margin-bottom:0; padding:10px 0; }
-html[data-style="modernist"] #view-settings .side-label{ margin-bottom:10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] #view-settings .ingr-head{ gap:10px; margin-bottom:6px; }
-html[data-style="modernist"] #view-settings .ingr-head .side-label{ margin-bottom:0; }
-html[data-style="modernist"] #view-settings .ingr-count{ font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-settings .ingr-chevron{ color:var(--color-text); }
-html[data-style="modernist"] #view-settings .subtle{ max-width:640px; margin-bottom:12px; font-size:14px; line-height:1.45; color:var(--km-ink-72); }
-html[data-style="modernist"] #view-settings .subtle b{ color:var(--color-text); }
-html[data-style="modernist"] #view-settings label.subtle{ display:block; margin-bottom:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] #view-settings label.subtle span{ font-weight:600; letter-spacing:.04em; color:var(--km-ink-72); }
-html[data-style="modernist"] #view-settings label.lc-only{ display:inline-flex; margin-bottom:0; font-size:14px; font-weight:400; letter-spacing:0; }
-html[data-style="modernist"] #view-settings .empty{ font-size:14px; color:var(--km-ink-72); }
-html[data-style="modernist"] #view-settings .field-error{ color:var(--color-accent-700); }
+#view-settings .settings-block{ max-width:860px; padding:22px 0; border-bottom:2px solid var(--color-divider); }
+#view-settings .settings-block.ingr-folded{ margin-bottom:0; padding:10px 0; }
+#view-settings .side-label{ margin-bottom:10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-settings .ingr-head{ gap:10px; margin-bottom:6px; }
+#view-settings .ingr-head .side-label{ margin-bottom:0; }
+#view-settings .ingr-count{ font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700); }
+#view-settings .ingr-chevron{ color:var(--color-text); }
+#view-settings .subtle{ max-width:640px; margin-bottom:12px; font-size:14px; line-height:1.45; color:var(--km-ink-72); }
+#view-settings .subtle b{ color:var(--color-text); }
+#view-settings label.subtle{ display:block; margin-bottom:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-settings label.subtle span{ font-weight:600; letter-spacing:.04em; color:var(--km-ink-72); }
+#view-settings label.lc-only{ display:inline-flex; margin-bottom:0; font-size:14px; font-weight:400; letter-spacing:0; }
+#view-settings .empty{ font-size:14px; color:var(--km-ink-72); }
+#view-settings .field-error{ color:var(--color-accent-700); }
 
-html[data-style="modernist"] #view-settings :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"]){
+#view-settings :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"]){
   min-height:44px; padding:0 12px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text); font-size:15px;
 }
-html[data-style="modernist"] #view-settings select.sort{
+#view-settings select.sort{
   padding:0 10px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
   font-size:13px; font-weight:700; letter-spacing:.04em;
 }
-html[data-style="modernist"] #view-settings :is(input, select, textarea):focus{ border-color:var(--color-accent); outline-color:var(--color-accent); }
+#view-settings :is(input, select, textarea):focus{ border-color:var(--color-accent); outline-color:var(--color-accent); }
 /* REPORT A BUG OR AN IDEA (#198): the box is a text area, which the rule above does not reach; its labels read as the other forms'. */
-html[data-style="modernist"] #view-settings textarea.report-body{ padding:10px 12px; border:2px solid var(--color-divider); border-radius:0; background:var(--color-surface); color:var(--color-text); font-size:15px; }
-html[data-style="modernist"] #view-settings #reportBlock .field-label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] #view-settings .report-kind .btn[aria-pressed="true"]{ background:var(--color-text); border-color:var(--color-text); color:var(--color-bg); }
-html[data-style="modernist"] #view-settings #ingredientLookup{ max-width:520px; min-height:48px; margin:0 0 8px; border-color:var(--color-accent); font-size:16px; }
-html[data-style="modernist"] #view-settings .lookup-line{ font-size:14px; color:var(--km-ink-72); }
-html[data-style="modernist"] #view-settings .lookup-line b{ font-weight:700; color:var(--color-text); }
+#view-settings textarea.report-body{ padding:10px 12px; border:2px solid var(--color-divider); border-radius:0; background:var(--color-surface); color:var(--color-text); font-size:15px; }
+#view-settings #reportBlock .field-label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-settings .report-kind .btn[aria-pressed="true"]{ background:var(--color-text); border-color:var(--color-text); color:var(--color-bg); }
+#view-settings #ingredientLookup{ max-width:520px; min-height:48px; margin:0 0 8px; border-color:var(--color-accent); font-size:16px; }
+#view-settings .lookup-line{ font-size:14px; color:var(--km-ink-72); }
+#view-settings .lookup-line b{ font-weight:700; color:var(--color-text); }
 
-html[data-style="modernist"] #view-settings .alias-form{ gap:8px; margin-bottom:12px; }
-html[data-style="modernist"] #view-settings .alias-form .alias-arrow{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] #view-settings .swap-form{ max-width:none; padding:0; border:0; background:none; }
-html[data-style="modernist"] #view-settings .field-row{ gap:12px 16px; margin-bottom:12px; }
-html[data-style="modernist"] #view-settings .field-row span{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] #view-settings .field-row input{ border-radius:0; }
+#view-settings .alias-form{ gap:8px; margin-bottom:12px; }
+#view-settings .alias-form .alias-arrow{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-settings .swap-form{ max-width:none; padding:0; border:0; background:none; }
+#view-settings .field-row{ gap:12px 16px; margin-bottom:12px; }
+#view-settings .field-row span{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-settings .field-row input{ border-radius:0; }
 
 /* Lists: lines, not cards. The first line hangs from a 2px rule, the rest are 1px. */
-html[data-style="modernist"] #view-settings :is(.sources-list, .swaps-list){ gap:0; border-top:2px solid var(--color-divider); }
-html[data-style="modernist"] #view-settings :is(.sources-list, .swaps-list):empty{ border-top:0; }
-html[data-style="modernist"] #view-settings .source-row{ gap:12px; padding:8px 0; border:0; border-bottom:1px solid var(--color-divider); background:transparent; }
-html[data-style="modernist"] #view-settings .source-row-name, html[data-style="modernist"] #view-settings .alias-pair{ font-size:15px; font-weight:700; color:var(--color-text); }
-html[data-style="modernist"] #view-settings .alias-pair .alias-arrow{ margin:0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-70); }
-html[data-style="modernist"] #view-settings .source-row-count{ font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-settings :is(.swap-row-detail, .swap-row-ratio){ font-size:13px; color:var(--km-ink-72); }
-html[data-style="modernist"] #view-settings .alias-group-label{ margin:16px 0 0; padding-bottom:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-settings .alias-group-label:first-child{ margin-top:10px; }
-html[data-style="modernist"] #view-settings .source-row :is(.btn, .btn.small-danger){
+#view-settings :is(.sources-list, .swaps-list){ gap:0; border-top:2px solid var(--color-divider); }
+#view-settings :is(.sources-list, .swaps-list):empty{ border-top:0; }
+#view-settings .source-row{ gap:12px; padding:8px 0; border:0; border-bottom:1px solid var(--color-divider); background:transparent; }
+#view-settings .source-row-name, #view-settings .alias-pair{ font-size:15px; font-weight:700; color:var(--color-text); }
+#view-settings .alias-pair .alias-arrow{ margin:0 10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-70); }
+#view-settings .source-row-count{ font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700); }
+#view-settings :is(.swap-row-detail, .swap-row-ratio){ font-size:13px; color:var(--km-ink-72); }
+#view-settings .alias-group-label{ margin:16px 0 0; padding-bottom:6px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-settings .alias-group-label:first-child{ margin-top:10px; }
+#view-settings .source-row :is(.btn, .btn.small-danger){
   padding:8px 6px; border-color:transparent; background:none; font-size:11px; letter-spacing:.1em; color:var(--color-text);
 }
-html[data-style="modernist"] #view-settings .source-row :is(.btn, .btn.small-danger):hover{ border-color:transparent; background:none; color:var(--color-accent); }
-html[data-style="modernist"] #view-settings .source-row select{ min-height:44px; }
-html[data-style="modernist"] #view-settings .lc-row.lc-attention{ padding-left:10px; border-left:4px solid var(--color-accent); }
-html[data-style="modernist"] #view-settings .lc-status.lc-reconstructed{ font-weight:800; color:var(--color-accent-700); }
+#view-settings .source-row :is(.btn, .btn.small-danger):hover{ border-color:transparent; background:none; color:var(--color-accent); }
+#view-settings .source-row select{ min-height:44px; }
+#view-settings .lc-row.lc-attention{ padding-left:10px; border-left:4px solid var(--color-accent); }
+#view-settings .lc-status.lc-reconstructed{ font-weight:800; color:var(--color-accent-700); }
 
 /* HELP: the guide's button, what's new, and the quick answers as numbered lines that open the guide. */
-html[data-style="modernist"] #view-settings .whats-new-head{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-settings .whats-new-head a{ color:inherit; }
-html[data-style="modernist"] #view-settings .whats-new-entry ul{ font-size:14px; color:var(--color-text); }
-html[data-style="modernist"] #view-settings .link-btn{ margin-left:0; font-size:11px; font-weight:800; letter-spacing:.1em; text-decoration:none; color:var(--color-text); }
-html[data-style="modernist"] #view-settings .link-btn:hover{ color:var(--color-accent); }
-html[data-style="modernist"] #view-settings .help-answers{ padding:0; list-style:none; border-top:2px solid var(--color-divider); counter-reset:help; }
-html[data-style="modernist"] #view-settings .help-answers li{ margin:0; border-bottom:1px solid var(--color-divider); counter-increment:help; }
-html[data-style="modernist"] #view-settings .help-answers a{
+#view-settings .whats-new-head{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-settings .whats-new-head a{ color:inherit; }
+#view-settings .whats-new-entry ul{ font-size:14px; color:var(--color-text); }
+#view-settings .link-btn{ margin-left:0; font-size:11px; font-weight:800; letter-spacing:.1em; text-decoration:none; color:var(--color-text); }
+#view-settings .link-btn:hover{ color:var(--color-accent); }
+#view-settings .help-answers{ padding:0; list-style:none; border-top:2px solid var(--color-divider); counter-reset:help; }
+#view-settings .help-answers li{ margin:0; border-bottom:1px solid var(--color-divider); counter-increment:help; }
+#view-settings .help-answers a{
   display:flex; align-items:baseline; gap:16px; min-height:44px; padding:12px 0; text-decoration:none;
   font-size:16px; font-weight:700; line-height:1.3; color:var(--color-text);
 }
-html[data-style="modernist"] #view-settings .help-answers a::before{ content:counter(help, decimal-leading-zero); flex:none; font-size:15px; font-weight:800; color:var(--color-accent-700); font-variant-numeric:tabular-nums; }
-html[data-style="modernist"] #view-settings .help-answers a::after{ content:'OPEN ↗'; margin-left:auto; flex:none; font-size:11px; font-weight:800; letter-spacing:.1em; }
-html[data-style="modernist"] #view-settings .help-answers a:hover{ color:var(--color-accent); }
-html[data-style="modernist"] #view-settings .share-list{ padding:0; list-style:none; }
-html[data-style="modernist"] #view-settings .share-list li{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:6px 0; border-bottom:1px solid var(--color-divider); font-size:15px; font-weight:700; }
+#view-settings .help-answers a::before{ content:counter(help, decimal-leading-zero); flex:none; font-size:15px; font-weight:800; color:var(--color-accent-700); font-variant-numeric:tabular-nums; }
+#view-settings .help-answers a::after{ content:'OPEN ↗'; margin-left:auto; flex:none; font-size:11px; font-weight:800; letter-spacing:.1em; }
+#view-settings .help-answers a:hover{ color:var(--color-accent); }
+#view-settings .share-list{ padding:0; list-style:none; }
+#view-settings .share-list li{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:6px 0; border-bottom:1px solid var(--color-divider); font-size:15px; font-weight:700; }
 
 @media (max-width: 860px){
-  html[data-style="modernist"] #view-settings .filter-head{ padding:16px 16px 12px; }
-  html[data-style="modernist"] #view-settings .filter-head h1{ font-size:44px; }
-  html[data-style="modernist"] #view-settings .settings-body{ padding:0 16px 32px; }
-  html[data-style="modernist"] #view-settings .settings-tabs .btn{ padding:12px 12px; }
+  #view-settings .filter-head{ padding:16px 16px 12px; }
+  #view-settings .filter-head h1{ font-size:44px; }
+  #view-settings .settings-body{ padding:0 16px 32px; }
+  #view-settings .settings-tabs .btn{ padding:12px 12px; }
 }
 
 /* ============================== EVERYTHING ELSE ==============================
@@ -1430,83 +1434,83 @@ html[data-style="modernist"] #view-settings .share-list li{ display:flex; align-
    11px capitals for labels, 2px rules, 44px boxes on grey, red for the main action, links as small red capitals. */
 
 /* The bars (UPDATE, CONVERTER, OFFLINE): a red rule beneath, the name in small red capitals, the words in ink. */
-html[data-style="modernist"] .offline-bar{ gap:12px; padding:10px 28px; border-bottom:2px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-text); font-size:13px; font-weight:600; }
-html[data-style="modernist"] .offline-bar b{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+.offline-bar{ gap:12px; padding:10px 28px; border-bottom:2px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-text); font-size:13px; font-weight:600; }
+.offline-bar b{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 
 /* Dialogs. */
-html[data-style="modernist"] :is(.modal-panel, .mini-panel){ border:2px solid var(--color-text); background:var(--color-bg); }
-html[data-style="modernist"] .modal-panel h1{ margin-bottom:8px; font-size:32px; font-weight:800; line-height:1; letter-spacing:-0.02em; }
-html[data-style="modernist"] .mini-panel h2{ margin-bottom:6px; font-size:24px; font-weight:800; line-height:1.05; letter-spacing:-0.02em; }
-html[data-style="modernist"] :is(.modal-panel, .mini-panel) .subtle{ font-size:14px; line-height:1.45; color:var(--km-ink-72); }
-html[data-style="modernist"] .modal-close{ display:flex; align-items:center; justify-content:center; width:32px; height:32px; border:2px solid var(--color-divider); background:none; color:var(--color-text); font-size:18px; }
-html[data-style="modernist"] .modal-close:hover{ border-color:var(--color-accent); color:var(--color-accent); }
-html[data-style="modernist"] .modal-close::before{ content:''; position:absolute; inset:-8px; }
-html[data-style="modernist"] :is(.field-label, .source-photos-label, .mini-field span, .band-title){ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] :is(.modal-panel, .mini-panel) :is(input[type="text"], input[type="email"], input[type="number"], input[type="date"], input[type="search"], select){
+:is(.modal-panel, .mini-panel){ border:2px solid var(--color-text); background:var(--color-bg); }
+.modal-panel h1{ margin-bottom:8px; font-size:32px; font-weight:800; line-height:1; letter-spacing:-0.02em; }
+.mini-panel h2{ margin-bottom:6px; font-size:24px; font-weight:800; line-height:1.05; letter-spacing:-0.02em; }
+:is(.modal-panel, .mini-panel) .subtle{ font-size:14px; line-height:1.45; color:var(--km-ink-72); }
+.modal-close{ display:flex; align-items:center; justify-content:center; width:32px; height:32px; border:2px solid var(--color-divider); background:none; color:var(--color-text); font-size:18px; }
+.modal-close:hover{ border-color:var(--color-accent); color:var(--color-accent); }
+.modal-close::before{ content:''; position:absolute; inset:-8px; }
+:is(.field-label, .source-photos-label, .mini-field span, .band-title){ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+:is(.modal-panel, .mini-panel) :is(input[type="text"], input[type="email"], input[type="number"], input[type="date"], input[type="search"], select){
   min-height:44px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
 }
-html[data-style="modernist"] textarea#importInput{ border:2px solid var(--color-divider); background:var(--color-surface); font-size:14px; }
-html[data-style="modernist"] :is(.modal-panel, .mini-panel) :is(input, select, textarea):focus{ border-color:var(--color-accent); }
-html[data-style="modernist"] .meal-type-btn{ border:2px solid var(--color-divider); background:transparent; font-size:14px; font-weight:700; letter-spacing:.02em; }
-html[data-style="modernist"] .meal-type-btn:hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
-html[data-style="modernist"] .meal-type-btn.on{ border-color:var(--km-fill); background:var(--km-fill); color:var(--km-on-accent); }
+textarea#importInput{ border:2px solid var(--color-divider); background:var(--color-surface); font-size:14px; }
+:is(.modal-panel, .mini-panel) :is(input, select, textarea):focus{ border-color:var(--color-accent); }
+.meal-type-btn{ border:2px solid var(--color-divider); background:transparent; font-size:14px; font-weight:700; letter-spacing:.02em; }
+.meal-type-btn:hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
+.meal-type-btn.on{ border-color:var(--km-fill); background:var(--km-fill); color:var(--km-on-accent); }
 /* Links that act: small red capitals, no underline (CANCEL, WRITE ONE BY HAND, the review's answers). */
-html[data-style="modernist"] :is(.modal-panel, .mini-panel) :is(.link-btn, .stale-bar button, .rv-row button, .rv-undo button, .spell-row button, .line-check button, .source-photo-thumb figcaption button){
+:is(.modal-panel, .mini-panel) :is(.link-btn, .stale-bar button, .rv-row button, .rv-undo button, .spell-row button, .line-check button, .source-photo-thumb figcaption button){
   text-decoration:none; font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--color-accent-700);
 }
-html[data-style="modernist"] :is(.modal-panel, .mini-panel) .link-btn:hover{ color:var(--color-accent); }
+:is(.modal-panel, .mini-panel) .link-btn:hover{ color:var(--color-accent); }
 /* SAVE stays in reach (tablet review F3, 20 Oct 2026). In the add / edit dialog it was the last thing, 3 to 5 screens below the top on
    every recipe in the library, with the save error beside it. The bar sticks to the foot of the screen while the dialog scrolls and rests
    at the dialog's own foot at the end; its negative margins are the panel's 30px padding, so it runs edge to edge. */
-html[data-style="modernist"] #addModalOverlay .save-bar{
+#addModalOverlay .save-bar{
   position:sticky; bottom:0; z-index:3; margin:16px -30px -30px; padding:12px 30px;
   background:var(--color-bg); border-top:2px solid var(--color-divider);
 }
 /* The review's notes and warnings: a red bar down the side on the red wash, no box. */
-html[data-style="modernist"] :is(.rv-section, .line-checks, .spell-row, ul.before-save, .stale-bar){
+:is(.rv-section, .line-checks, .spell-row, ul.before-save, .stale-bar){
   border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-text);
 }
-html[data-style="modernist"] :is(.rv-section, .line-checks) h4{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] :is(.rv-section.rv-red, .line-checks.unread){ border-left-color:var(--color-accent-700); }
-html[data-style="modernist"] .add-form{ border-top:2px solid var(--color-divider); }
-html[data-style="modernist"] :is(.source-photo-img, .pdf-card){ border:2px solid var(--color-divider); }
+:is(.rv-section, .line-checks) h4{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+:is(.rv-section.rv-red, .line-checks.unread){ border-left-color:var(--color-accent-700); }
+.add-form{ border-top:2px solid var(--color-divider); }
+:is(.source-photo-img, .pdf-card){ border:2px solid var(--color-divider); }
 
 /* The Group Viewer: each dish's square and lane in its token colour (groupColour), the lane's words in the colour that reads on
    all four, the dish's name at 22px, its start time in red capitals, the chosen line-up in red. */
-html[data-style="modernist"] .stacked-recipe-head{ gap:10px; }
-html[data-style="modernist"] .stacked-recipe-head h3{ font-size:22px; font-weight:800; letter-spacing:-0.01em; }
-html[data-style="modernist"] .stacked-recipe .recipe-swatch{ width:12px; height:12px; }
-html[data-style="modernist"] :is(.stacked-recipe-serves, .stacked-recipe-start){ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+.stacked-recipe-head{ gap:10px; }
+.stacked-recipe-head h3{ font-size:22px; font-weight:800; letter-spacing:-0.01em; }
+.stacked-recipe .recipe-swatch{ width:12px; height:12px; }
+:is(.stacked-recipe-serves, .stacked-recipe-start){ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 /* "3 / 19 TICKED" beside a dish's name (#192): the single viewer sets it by the title, and a dish here has its header instead. */
-html[data-style="modernist"] .stacked-ticked{ display:inline; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .timeline-lane-abs[data-recipe-id] span{ color:var(--km-on-group); font-weight:700; }
-html[data-style="modernist"] .group-lineup .btn[aria-pressed="true"]{ border-color:var(--color-accent); color:var(--color-accent-700); }
+.stacked-ticked{ display:inline; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.timeline-lane-abs[data-recipe-id] span{ color:var(--km-on-group); font-weight:700; }
+.group-lineup .btn[aria-pressed="true"]{ border-color:var(--color-accent); color:var(--color-accent-700); }
 
 /* The toast: ink, with bold words. */
-html[data-style="modernist"] .toast{ padding:12px 18px; font-size:13px; font-weight:700; letter-spacing:.02em; }
+.toast{ padding:12px 18px; font-size:13px; font-weight:700; letter-spacing:.02em; }
 
 /* The sign-in card: a 2px ink frame, the app's name as a heading, 44px boxes, the red button. Its name stays "Kitchen" (D31). */
-html[data-style="modernist"] .login-card{ padding:32px; border:2px solid var(--color-text); background:var(--color-bg); }
-html[data-style="modernist"] .login-card h1{ margin-bottom:6px; font-size:32px; font-weight:800; letter-spacing:-0.02em; text-transform:none; }
-html[data-style="modernist"] .login-card p{ font-size:14px; color:var(--km-ink-72); }
-html[data-style="modernist"] .login-card label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] .login-card input{ min-height:44px; border:2px solid var(--color-divider); background:var(--color-surface); font-size:16px; }
-html[data-style="modernist"] .login-card input:focus{ border-color:var(--color-accent); }
-html[data-style="modernist"] .login-card button{ min-height:44px; background:var(--km-fill); color:var(--km-on-accent); font-size:13px; font-weight:800; letter-spacing:.06em; }
-html[data-style="modernist"] .login-card button:hover{ background:var(--km-fill-hover); }
-html[data-style="modernist"] .login-card button.login-forget{ min-height:44px; background:none; color:var(--color-text); font-size:13px; font-weight:600; letter-spacing:0; text-decoration:underline; }
-html[data-style="modernist"] .login-card button.login-forget:hover{ background:none; color:var(--color-accent-700); }
-html[data-style="modernist"] .login-error{ color:var(--color-accent-700); font-weight:600; }
+.login-card{ padding:32px; border:2px solid var(--color-text); background:var(--color-bg); }
+.login-card h1{ margin-bottom:6px; font-size:32px; font-weight:800; letter-spacing:-0.02em; text-transform:none; }
+.login-card p{ font-size:14px; color:var(--km-ink-72); }
+.login-card label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+.login-card input{ min-height:44px; border:2px solid var(--color-divider); background:var(--color-surface); font-size:16px; }
+.login-card input:focus{ border-color:var(--color-accent); }
+.login-card button{ min-height:44px; background:var(--km-fill); color:var(--km-on-accent); font-size:13px; font-weight:800; letter-spacing:.06em; }
+.login-card button:hover{ background:var(--km-fill-hover); }
+.login-card button.login-forget{ min-height:44px; background:none; color:var(--color-text); font-size:13px; font-weight:600; letter-spacing:0; text-decoration:underline; }
+.login-card button.login-forget:hover{ background:none; color:var(--color-accent-700); }
+.login-error{ color:var(--color-accent-700); font-weight:600; }
 
 @media (max-width: 860px){
-  html[data-style="modernist"] .offline-bar{ padding-left:16px; padding-right:16px; }
+  .offline-bar{ padding-left:16px; padding-right:16px; }
 }
 
 /* A WEEK (docs/PLAN-INSPIRE-ME.md, slice 3): the stepper, the proposals on the days and the UNDO bar, flat and square like the rest of this look. */
-html[data-style="modernist"] #view-planner .inspire-step{ border:2px solid var(--color-text); border-radius:0; }
-html[data-style="modernist"] #view-planner .inspire-step-name{ font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-html[data-style="modernist"] #view-planner .proposal{ border:2px dashed var(--color-accent-700); border-radius:0; background:transparent; }
-html[data-style="modernist"] #view-planner .proposal-tag{ font-size:13px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
-html[data-style="modernist"] #view-planner .proposal-btn{ border:2px solid var(--color-text); border-radius:0; font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-text); background:transparent; }
-html[data-style="modernist"] #view-planner .inspire-undo{ border:2px solid var(--color-text); border-radius:0; background:transparent; }
-html[data-style="modernist"] #view-planner .inspire-short{ border-left-color:var(--color-accent-700); }
+#view-planner .inspire-step{ border:2px solid var(--color-text); border-radius:0; }
+#view-planner .inspire-step-name{ font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+#view-planner .proposal{ border:2px dashed var(--color-accent-700); border-radius:0; background:transparent; }
+#view-planner .proposal-tag{ font-size:13px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
+#view-planner .proposal-btn{ border:2px solid var(--color-text); border-radius:0; font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--color-text); background:transparent; }
+#view-planner .inspire-undo{ border:2px solid var(--color-text); border-radius:0; background:transparent; }
+#view-planner .inspire-short{ border-left-color:var(--color-accent-700); }

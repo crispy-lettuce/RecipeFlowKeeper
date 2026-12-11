@@ -271,10 +271,9 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
         (flushSeen.length !== 1 ? '; the flush rules have changed: ' + Object.keys(FLUSH).filter(k => !flushSeen.includes(k)).join(', ') : '') + (rootR.length === 1 && rootR[0] === '2px' ? '' : `; --r is ${rootR.join(' and ') || 'missing'}`));
 }
 
-/* ---- The second style, Modernist (docs/PLAN-MODERNIST.md) ----
-   It is a layer on top of Classic and must never reach it. Read from the sources, in Node, as the Classic lints above are;
-   smoke.js proves the switch in a browser. The Classic lints read only the first <style> block, so none of them sees
-   styles/modernist.css, and these are its own. */
+/* ---- The house style, styles/modernist.css (docs/PLAN-MODERNIST.md, the only style since 10 Dec 2026) ----
+   It is drawn over the page's own <style>, which is one @layer base. Read from the sources, in Node, as the lints above are;
+   those read only the page's <style>, and these are the file's own. */
 {
   const modSrc = fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8');
   const mod = modSrc.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -286,11 +285,14 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
     for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += ch; }
     return out.concat(cur).map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean); };
   const rules = [...mod.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: splitSelectors(m[1]), body: m[2] }));
-  const SCOPE = /^(?:html)?\[data-style="modernist"\](?![\w-])/;
-
-  const unscoped = rules.flatMap(r => r.sels).filter(s => !SCOPE.test(s));
-  check('every selector in styles/modernist.css begins [data-style="modernist"], so none of it can reach Classic',
-        rules.length > 5 && unscoped.length === 0, `${rules.length} rules` + (unscoped.length ? '; not scoped: ' + unscoped.slice(0, 4).join(' | ') : ''));
+  /* The page's <style> is wholly @layer base, so this file wins over it without a scope or a heavier selector. A rule left outside
+     the layer would compete on weight again, as every rule did until 10 Dec 2026 under [data-style="modernist"]. */
+  const baseOpen = classic.match(/^\s*@layer base \{/), baseBody = classic.replace(/\/\*[\s\S]*?\*\//g, '');
+  let depth = 0, outside = false;
+  for (const [i, ch] of [...baseBody].entries()) { if (ch === '{') depth++; else if (ch === '}') { depth--; if (depth === 0 && baseBody.slice(i + 1).trim()) outside = true; } }
+  check('the page\'s own <style> is all one @layer base, under the house stylesheet, and nothing names the old data-style scope',
+        !!baseOpen && !outside && depth === 0 && rules.length > 5 && !/data-style/.test(mod) && !/data-style/.test(pageSrc),
+        `${baseOpen ? 'opens with @layer base' : 'does not open with @layer base'}${outside ? '; something follows the layer' : ''}; data-style named ${/data-style/.test(mod) || /data-style/.test(pageSrc)}`);
 
   const radii = rules.flatMap(r => [...r.body.matchAll(/(?:^|[;\s])border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;]+)/g)].map(m => r.sels[0] + ' ' + m[1].trim()))
     .filter(x => !/ 0(?:px)?$/.test(x));
@@ -318,21 +320,29 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   /* Where it is linked, and the version in the link. */
   const link = pageSrc.match(/<link rel="stylesheet" href="styles\/modernist\.css\?v=([^"]*)">/);
   const classicEnd = pageSrc.indexOf('</style>');
-  check('the page links styles/modernist.css after Classic\'s <style>, and ?v= is the app version',
+  check('the page links styles/modernist.css after its own <style>, and ?v= is the app version',
         !!link && link.index > classicEnd && link[1] === appVersion, link ? `?v=${link[1]}, APP_VERSION ${appVersion}, linked ${link.index > classicEnd ? 'after' : 'BEFORE'} the <style>` : 'no link');
 
-  check('Classic\'s own <style> knows nothing of the second style',
-        !/data-style|modernist/i.test(classic) && /\.mod-only\{\s*display:none;\s*\}/.test((pageSrc.match(/<style id="style-base">([\s\S]*?)<\/style>/) || [])[1] || ''),
-        /data-style|modernist/i.test(classic) ? 'Classic\'s <style> mentions it' : 'no .mod-only base rule in <style id="style-base">');
+  /* A !important inside a layer outranks every !important outside it, the house stylesheet's included, so one in the base layer can
+     override the house style whatever it says. Outside print, only display:none and these, each checked against the stylesheet. */
+  const BASE_IMPORTANT = ['.box-cell.passthrough', '.timeline-lane-abs.edge', '.timeline-lane-abs.ticked', '.timeline-lane-abs.timeline-marker.ticked',
+    '.shop-merge-option', '.shop-merge-cancel', 'html[data-sb="open"] .app .sidebar'];
+  const screenBase = baseBody.replace(/@media print\{[\s\S]*$/, '');
+  const importantRules = [...screenBase.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => /!important/.test(m[2]))
+    .filter(m => !m[2].split(';').filter(d => /!important/.test(d)).every(d => /^\s*display\s*:\s*none\s*!important\s*$/.test(d)))
+    .map(m => m[1].trim().replace(/\s+/g, ' '));
+  const unlisted = importantRules.filter(sel => !BASE_IMPORTANT.includes(sel)), gone = BASE_IMPORTANT.filter(sel => !importantRules.includes(sel));
+  check('the base layer\'s !important declarations, which would beat the house style\'s, are display:none, print, or on the agreed list',
+        unlisted.length === 0 && gone.length === 0 && /@media print\{/.test(baseBody), [unlisted.length ? 'not listed: ' + unlisted.join(' | ') : '', gone.length ? 'listed but gone: ' + gone.join(' | ') : ''].filter(Boolean).join('; '));
 
-  /* One look since 10 Dec 2026 (docs/PLAN-MODERNIST-ONLY.md): a script in <head>, before any stylesheet, sets Modernist on
-     every device and clears the old choice, and nothing reads one. The typeface is served from fonts/, the files of the house
+  /* One look since 10 Dec 2026 (docs/PLAN-MODERNIST-ONLY.md): a script in <head>, before any stylesheet, clears the old choice
+     of style, and nothing reads one. The typeface is served from fonts/, the files of the house
      style, with their licence beside them; no font is fetched from anywhere else, IBM Plex included. */
   const head = pageSrc.slice(0, pageSrc.indexOf('</head>'));
-  const bootAt = head.indexOf("setAttribute('data-style', 'modernist')");
+  const bootAt = head.indexOf("localStorage.removeItem('kitchen.style')");
   const firstStyle = head.indexOf('<style>');
-  check('every device opens in Modernist: set in <head> before any stylesheet, the old STYLE choice cleared and never read',
-        bootAt > 0 && bootAt < firstStyle && /localStorage\.removeItem\('kitchen\.style'\)/.test(head) &&
+  check('every device opens in the one style: the old STYLE choice is cleared in <head> before any stylesheet, and never read',
+        bootAt > 0 && bootAt < firstStyle &&
         !/getItem\('kitchen\.style'\)/.test(pageSrc) && !/id="setStyle"/.test(pageSrc),
         `boot at ${bootAt}, first <style> at ${firstStyle}`);
   const base = (pageSrc.match(/<style id="style-base">([\s\S]*?)<\/style>/) || [])[1] || '';

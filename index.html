@@ -55,10 +55,8 @@
 </script>
 <script>
 /* One look, Modernist (docs/PLAN-MODERNIST-ONLY.md, 10 Dec 2026). Until then a device could choose Classic in Settings → APP →
- * STYLE, kept in localStorage as kitchen.style; the choice has gone, so a stored one is cleared and every device opens the same.
- * The attribute stays while the stylesheets are still written against it. */
+ * STYLE, kept in localStorage as kitchen.style; the choice has gone, so a stored one is cleared and every device opens the same. */
 (function(){
-  document.documentElement.setAttribute('data-style', 'modernist');
   try { localStorage.removeItem('kitchen.style'); }
   catch(e){ /* private browsing or blocked storage: nothing was stored */ }
 })();
@@ -71,6 +69,7 @@
 })();
 </script>
 <style>
+@layer base {
   :root{
     --paper:#F5F1E6;
     --shell:#EAE4D5;
@@ -565,7 +564,6 @@
      the same). The plan asked for --ink-mute here; READABILITY T made that a fill-only colour (3.4:1 on paper). */
   .ing-cell.done, .box-cell.done{ text-decoration:line-through; }
   .ing-cell.done{ color:var(--ink-soft); background:var(--well); }
-  .box-cell.done{ color:var(--ink-soft) !important; background:var(--well) !important; }
   .ing-cell.done::after, .box-cell.done::after{
     content:'✓'; position:absolute; top:6px; right:8px; width:26px; height:26px;
     border-radius:var(--r); background:var(--plum); color:var(--on-accent); font-size:15px;
@@ -1178,7 +1176,7 @@
   .shop-merge-filter{ font:inherit; font-size:14px; padding:3px 7px; min-width:140px;
     border:1px solid var(--line-soft); border-radius:var(--r); background:var(--paper); color:var(--ink); }
   .shop-merge-options{ display:flex; flex-wrap:wrap; gap:4px 10px; }
-  .shop-merge-option{ text-decoration:none !important; font-family:inherit !important;
+  .shop-merge-option{ text-decoration:none !important;
     font-size:14px !important; letter-spacing:normal !important; }
   .shop-merge-hint{ color:var(--ink-faint); }
   .shop-merge-confirm b{ font-weight:500; color:var(--ink); }
@@ -1783,7 +1781,7 @@
       width:0; padding-left:0; padding-right:0;
       border-right-width:0; overflow:hidden;
     }
-    html[data-sb="open"] .app .sidebar{ width:214px !important; border-right-width:1px !important; overflow-y:auto !important; }
+    html[data-sb="open"] .app .sidebar{ overflow-y:auto !important; }
   }
 
   @media (max-width: 860px){
@@ -1929,14 +1927,13 @@
     color:var(--danger); font-size:14px; margin-bottom:14px; min-height:0;
   }
   .login-error[hidden]{ display:none; }
+}
 </style>
-<!-- STYLE (docs/PLAN-MODERNIST.md). Classic's stylesheet above is not touched by it. An element that only Modernist draws
-     carries .mod-only: this one rule hides it, and styles/modernist.css shows it again under [data-style="modernist"] with
-     its own display. It is here, not in that file, so a Classic device is right even if the file has not loaded.
-     The file is linked after the <style> above on purpose (its variable blocks tie Classic's dark block, and the later wins).
-     Its ?v= is APP_VERSION: GitHub Pages caches each file separately, as it does core.js. test/core.test.js checks they match. -->
+<!-- The page's own stylesheet (above) is the base layer, @layer base; styles/modernist.css, linked below, is the house style
+     and is unlayered, so it wins wherever the two meet, whatever the selectors' weight (docs/PLAN-MODERNIST-ONLY.md, 10 Dec 2026).
+     Its ?v= is APP_VERSION: GitHub Pages caches each file separately, as it does core.js. test/core.test.js checks they match.
+     style-base holds what must be there before that file arrives: the typeface. -->
 <style id="style-base">
-  .mod-only{ display:none; }
   /* Archivo, the one typeface, from fonts/: the two files of the house style, cut to Latin and Latin Extended, each a variable
      font from 400 to 800. */
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin.woff2) format("woff2");
@@ -1966,12 +1963,12 @@
   <nav class="sidebar">
     <!-- The rail the sidebar folds to on the Planner and while cooking, and the name, square and hide button in its brand
          row. The rail opens the menu as .sidebar-peek. -->
-    <button class="nav-rail mod-only" id="navRailBtn" aria-label="Show the menu">
+    <button class="nav-rail off-by-default" id="navRailBtn" aria-label="Show the menu">
       <span class="brand-square" aria-hidden="true"></span>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       <span class="nav-rail-name">Recipe Wrangler</span>
     </button>
-    <div class="brand"><span class="brand-mod mod-only">Recipe Wrangler</span><span class="brand-square mod-only" aria-hidden="true"></span><button class="nav-hide-btn mod-only" id="navHideBtn" aria-label="Hide the menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></div>
+    <div class="brand"><span class="brand-mod off-by-default">Recipe Wrangler</span><span class="brand-square off-by-default" aria-hidden="true"></span><button class="nav-hide-btn off-by-default" id="navHideBtn" aria-label="Hide the menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></div>
     <button class="navlink active" data-view="recipes">RECIPES</button>
     <button class="navlink" data-view="planner">PLANNER</button>
     <button class="navlink" data-view="shortlist" id="navShortlist">SHORTLIST</button>
@@ -2034,7 +2031,7 @@
         <!-- Modernist sets the title and its count beside the search (docs/PLAN-MODERNIST.md); Classic shows neither, and the
              wrapper is an ordinary block to it. -->
         <div class="recipes-head-row">
-          <div class="recipes-titleblock mod-only"><h1>Recipes</h1><span class="recipes-count" id="recipesCountMod"></span></div>
+          <div class="recipes-titleblock off-by-default"><h1>Recipes</h1><span class="recipes-count" id="recipesCountMod"></span></div>
           <div class="searchbar">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8172" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
             <input id="searchInput" type="search" autocomplete="off"
@@ -2043,9 +2040,9 @@
             <div class="result-count" id="resultCount"></div>
           </div>
           <!-- Modernist only: the filters open in a sheet (docs/PLAN-MODERNIST.md, "The filter sheet"); Classic keeps its rows. -->
-          <button type="button" class="filters-btn mod-only" id="filtersBtn" aria-haspopup="dialog" aria-controls="filterSheet" aria-expanded="false" aria-label="Filters">FILTERS<span class="filters-badge" id="filtersBadge" hidden></span></button>
+          <button type="button" class="filters-btn off-by-default" id="filtersBtn" aria-haspopup="dialog" aria-controls="filterSheet" aria-expanded="false" aria-label="Filters">FILTERS<span class="filters-badge" id="filtersBadge" hidden></span></button>
         </div>
-        <div class="active-chips mod-only" id="activeChips" role="group" aria-label="Filters that are on" hidden></div>
+        <div class="active-chips off-by-default" id="activeChips" role="group" aria-label="Filters that are on" hidden></div>
       </div>
       <div id="pickBanner" class="assign-banner" style="display:none; margin:14px 30px 0;"></div>
       <div id="librarySwitch" class="library-switch" role="group" aria-label="Whose recipes" hidden></div>
@@ -2132,17 +2129,16 @@
           <div id="dayList"></div>
         </div>
         <aside class="shortlist-panel">
-          <!-- Modernist only (docs/PLAN-MODERNIST.md): the panel collapses to a 56px rail, opened again from the rail. Hidden
-               in Classic by .mod-only, where the panel never collapses. -->
-          <button class="sl-rail mod-only" id="shortlistRailBtn" aria-label="Open the shortlist" aria-expanded="false">
+          <!-- The panel collapses to a 56px rail, opened again from the rail (docs/PLAN-MODERNIST.md). Hidden until it is collapsed. -->
+          <button class="sl-rail off-by-default" id="shortlistRailBtn" aria-label="Open the shortlist" aria-expanded="false">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             <span class="sl-rail-name">Shortlist</span><span class="sl-rail-count" id="shortlistRailCount"></span>
           </button>
           <div class="shortlist-head">
             <div class="side-label">SHORTLIST</div>
-            <span class="sl-head-title mod-only">Shortlist</span>
+            <span class="sl-head-title off-by-default">Shortlist</span>
             <div class="shortlist-count" id="shortlistCount"></div>
-            <button class="sl-collapse-btn mod-only" id="shortlistCollapseBtn" aria-label="Collapse the shortlist" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <button class="sl-collapse-btn off-by-default" id="shortlistCollapseBtn" aria-label="Collapse the shortlist" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
           <input id="shortlistInput" class="shortlist-input" type="text" autocomplete="off"
                  placeholder="+ Jot down an idea…" aria-label="Jot down an idea">
@@ -7106,7 +7102,7 @@ function renderGroupViewer(){
         <h3>${escapeHtml(recipe.title)}</h3>
         ${serves ? `<span class="stacked-recipe-serves">SERVES ${serves}</span>` : ''}
         ${startAt(recipe)}
-        <span class="recipe-ticked stacked-ticked mod-only"></span>
+        <span class="recipe-ticked stacked-ticked off-by-default"></span>
         <span class="stacked-recipe-actions">
           <button class="btn" data-group-action="favourite">${recipe.favourite ? '★ FAVOURITE' : '☆ FAVOURITE'}</button>
           <button class="btn" data-group-action="edit">EDIT</button>
