@@ -1725,7 +1725,7 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       <span class="nav-rail-name">Recipe Wrangler</span>
     </button>
-    <div class="brand"><span class="brand-mod off-by-default">Recipe Wrangler</span><span class="brand-square off-by-default" aria-hidden="true"></span><button class="nav-hide-btn off-by-default" id="navHideBtn" aria-label="Hide the menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></div>
+    <div class="brand"><span class="brand-square" aria-hidden="true"></span><span class="brand-mod off-by-default">Recipe Wrangler</span><button class="nav-hide-btn off-by-default" id="navHideBtn" aria-label="Hide the menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></div>
     <button class="navlink active" data-view="recipes">RECIPES</button>
     <button class="navlink" data-view="planner">PLANNER</button>
     <button class="navlink" data-view="shortlist" id="navShortlist">SHORTLIST</button>
@@ -1899,7 +1899,7 @@
           </div>
           <input id="shortlistInput" class="shortlist-input" type="text" autocomplete="off"
                  placeholder="+ Jot down an idea…" aria-label="Jot down an idea">
-          <div class="shortlist-caption">FROM A RECIPE · A NOTE · A PHOTO OF A PAGE</div>
+          <div class="shortlist-caption">From a recipe, a note or a photo of a page.</div>
           <!-- INSPIRE ME (docs/PLAN-INSPIRE-ME-SHORTLIST.md): opens the panel above the days; what is accepted there is added to the list beneath. -->
           <button class="btn inspire-open" id="inspireBtn" type="button" aria-expanded="false" aria-controls="inspirePanel">INSPIRE ME</button>
           <div id="shortlistList" class="shortlist-list"></div>
@@ -2424,7 +2424,7 @@
       <p class="paste-read" id="bulkSummary" role="status"></p>
       <div id="bulkStray"></div>
       <div id="bulkSources"></div>
-      <div class="band-title">THE RECIPES — UNTICK ANY YOU DON'T WANT</div>
+      <div class="band-title">THE RECIPES <span class="meta-hint">Untick any you don't want</span></div>
       <div id="bulkList"></div>
       <div class="bulk-actions">
         <button class="btn primary" id="bulkAddBtn">ADD 0 RECIPES</button>
@@ -3083,7 +3083,7 @@ function buildTimelineHTML(timeline, run){
 
   return `<div class="timeline-strip">
     <div class="timeline-strip-head">
-      <span>OVERVIEW — TAP TO JUMP TO A STEP BELOW</span>
+      <span>OVERVIEW <span class="meta-hint">Tap to jump to a step below</span></span>
       <span>TOTAL: ${escapeHtml(formatMinutesForDisplay(timeline.totalSpan))}</span>
     </div>
     ${run ? runControlsHTML(run) : ''}
@@ -3267,7 +3267,7 @@ function buildGroupTimelineHTML(groupTimeline){
 
   return `<div class="timeline-strip">
     <div class="timeline-strip-head">
-      <span>OVERVIEW — TAP TO JUMP TO A STEP BELOW</span>
+      <span>OVERVIEW <span class="meta-hint">Tap to jump to a step below</span></span>
       <span class="group-lineup">
         <button type="button" class="btn" data-group-lineup="start" aria-pressed="${!finishing}">START TOGETHER</button>
         <button type="button" class="btn" data-group-lineup="finish" aria-pressed="${finishing}">FINISH TOGETHER</button>
@@ -3317,7 +3317,7 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
     return lookup;
   });
 
-  html += `<p class="hint">TAP ANY BOX TO TICK IT OFF — TICKING A STEP ALSO TICKS WHAT FED INTO IT — TICKING THE LAST COLUMN LOGS THIS AS COOKED TODAY</p>`;
+  html += `<p class="hint">Tap any box to tick it off. Ticking a step also ticks what fed into it; ticking the last column logs this as cooked today.</p>`;
   html += `<div class="tablewrap"><table style="--flow-cols:${columns.length}"><tbody>`;
   /* The 4px rule across the ingredients wherever a box in the first stage column starts: each group then lines up
      with the step it feeds. From the layout alone; nothing new is stored. */

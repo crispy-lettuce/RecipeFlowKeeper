@@ -102,6 +102,36 @@ html[data-theme="dark"]{
    (It was .mod-only, in the page's style-base, until Classic went on 10 Dec 2026.) */
 .off-by-default{ display:none; }
 
+/* CHIPS, as the house draws them: a 1px solid border in the rule colour and ink words; hover is an ink-5 ground; on is an ink
+   ground with bg words. Red was Classic's chip state. The ghost (INSPIRE ME's MORE) is told apart by its words, not a dashed edge. */
+.chip{ border:1px solid var(--km-rule); background:none; color:var(--color-text); }
+.chip:hover, .chip.ghost:hover{ border-color:var(--km-rule); background:var(--km-ink-5); color:var(--color-text); }
+.chip.on, .chip.on:hover{ border-color:var(--color-text); background:var(--color-text); color:var(--color-bg); }
+.chip.ghost{ border-style:solid; border-color:var(--km-rule); color:var(--km-ink-72); }
+
+/* FIELDS. Every field is the house's: the page's ground, a 1px ink border, and words at 16px and 400, which also keeps a tablet's
+   browser from zooming in when one takes focus. :where() weighs nothing, so a rule that places a field (the search bar's, which
+   draws no border of its own) still wins; it still beats the base layer, which is layered. A select reads as a control and keeps
+   its own size and capitals. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]), select, textarea){
+  background:var(--color-bg); border:1px solid var(--color-text); color:var(--color-text);
+}
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]), textarea){
+  min-height:44px; font-size:16px; font-weight:400;
+}
+
+/* The instruction after a spaced-capital label (OVERVIEW, THE RECIPES): a meta line in sentence case on the same line. */
+.meta-hint{ margin-left:8px; font-size:13px; font-weight:400; letter-spacing:0; text-transform:none; color:var(--km-ink-72); }
+
+/* TAP REACH. A text button drawn smaller than 44px (WRITE ONE BY HAND, CANCEL, THE WHOLE LIST, VIEW LIST) answers a tap at
+   44px through an invisible ::before centred on its words, as the house's chips and ticks do; What's new's issue numbers are
+   narrow too, so theirs reaches sideways as well. A rule that draws its own reach (History's back link) is weightier and
+   keeps it. */
+.link-btn, .backlink{ position:relative; }
+.link-btn::before, .backlink::before{ content:''; position:absolute; top:calc(50% - 22px); bottom:calc(50% - 22px); left:0; right:0; }
+#view-settings .whats-new-head a{ position:relative; }
+#view-settings .whats-new-head a::before{ content:''; position:absolute; inset:calc(50% - 22px); }
+
 /* ============================== TYPE AND FOCUS ============================== */
 /* One font. Classic names IBM Plex Mono on a number of rules, some of them more specific than anything here, so this is
    !important: it is the one place the "Archivo only" rule is enforced, rather than a rule per component. */
@@ -144,9 +174,8 @@ html[data-theme="dark"]{
   html[data-sb="hidden"] .app{ --mod-nav-w:56px; }
   html[data-sb="hidden"] .app .sidebar > :not(.nav-rail){ display:none; }
   html[data-sb="hidden"] .app .nav-rail{ display:flex; }
-  /* The brand row offers ‹ instead of the square on every screen, to hide the menu. */
-  .app .brand .brand-square{ display:none; }
-  .app .nav-hide-btn{ display:flex; }
+  /* The brand row ends in ‹, to hide the menu. */
+  .app .nav-hide-btn{ display:flex; margin-left:auto; }
 
   .nav-rail{
     flex:1; flex-direction:column; align-items:center; gap:16px;
@@ -157,12 +186,14 @@ html[data-theme="dark"]{
     writing-mode:vertical-rl; transform:rotate(180deg);
     font-size:18px; font-weight:600; letter-spacing:-0.01em; line-height:1;
   }
-  .brand-square{ display:inline-block; width:12px; height:12px; flex:none; background:var(--color-accent); }
+  /* The house's brand row: a 16px square in the decorative red, then the name. */
+  .brand-square{ display:inline-block; width:16px; height:16px; flex:none; background:var(--color-accent); }
 
+  /* 20px is the house's brand size (its component sheet), the one size off the type scale; at 28px the name took two lines. */
   .brand{
-    display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+    display:flex; align-items:center; gap:8px;
     padding:24px 24px 16px; border-bottom:2px solid var(--color-divider);
-    font-size:28px; font-weight:800; letter-spacing:-0.02em; line-height:1;
+    font-size:20px; font-weight:800; letter-spacing:-0.01em; line-height:1;
   }
   .brand-mod{ display:inline; }
   .nav-hide-btn{
@@ -249,11 +280,11 @@ html[data-theme="dark"]{
 }
 #view-recipes .searchbar{
   flex:1 1 320px; margin-left:auto; min-width:260px; height:48px; padding:0 16px; gap:12px;
-  background:var(--color-surface); border:2px solid var(--color-divider);
+  background:var(--color-bg); border:1px solid var(--color-text);
 }
 #view-recipes .searchbar:focus-within{ border-color:var(--color-accent); outline-color:var(--color-accent); }
 #view-recipes .searchbar svg{ flex:none; width:18px; height:18px; stroke:currentColor; stroke-width:2; stroke-linecap:square; }
-#view-recipes .searchbar input{ font-size:16px; color:var(--color-text); }
+#view-recipes .searchbar input{ border:0; background:transparent; font-size:16px; color:var(--color-text); }   /* the bar draws the field's border */
 /* Classic's "3 OF 34" inside the search bar: here the count is beside the title instead. */
 #resultCount{ display:none; }
 
@@ -403,16 +434,16 @@ html[data-theme="dark"]{
 .fs-count{ margin-bottom:12px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--km-ink-72); }
 .fs-two{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; }
 .fs-two select.sort{
-  width:100%; min-width:0; height:44px; padding:0 8px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
+  width:100%; min-width:0; height:44px; padding:0 8px; border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text);
   font-size:13px; font-weight:600; letter-spacing:.04em;
 }
 .fs-pills{ display:flex; flex-wrap:wrap; gap:8px; }
 .fs-pill{
-  min-height:44px; padding:0 12px; border:2px solid var(--color-text); background:transparent; color:var(--color-text);
+  min-height:44px; padding:0 12px; border:1px solid var(--km-rule); background:transparent; color:var(--color-text);
   font-size:11px; font-weight:800; letter-spacing:.04em; cursor:pointer;
 }
-.fs-pill.kw{ border-style:dashed; font-weight:600; }
-.fs-pill.on{ border-style:solid; background:var(--color-text); color:var(--color-bg); font-weight:800; }
+.fs-pill.kw{ font-weight:600; }   /* a keyword is told from a tag by its weight; the house has no dashed chip */
+.fs-pill.on{ border-color:var(--color-text); background:var(--color-text); color:var(--color-bg); font-weight:800; }
 .fs-pill:active{ border-style:solid; background:var(--color-accent-600); border-color:var(--color-accent-600); color:var(--km-on-accent); }
 @media (hover: hover){
   .fs-pill:not(.on):hover{ background:var(--color-accent-100); }
@@ -420,8 +451,7 @@ html[data-theme="dark"]{
 /* The find field narrows the keyword pills as you type. 16px, so a tablet browser does not zoom the page when it takes focus. */
 .fs-find{
   display:block; width:100%; height:44px; margin:0 0 12px; padding:0 12px;
-  border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
-  font-size:16px; font-weight:600;
+  border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text);
 }
 .fs-find:focus{ border-color:var(--color-accent); }
 .fs-empty{ margin:0 0 12px; font-size:13px; font-weight:600; letter-spacing:.02em; color:var(--color-accent-700); }
@@ -513,7 +543,7 @@ html[data-theme="dark"]{
 .scale-btn:hover{ border-color:var(--color-accent); color:var(--color-accent); }
 .scale-btn.active{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
 /* A box to type in cannot carry a hidden tap area, so it keeps Classic's 44px (decision 10). */
-#viewerServesCustom{ border:2px solid var(--color-divider); background:var(--color-bg); color:var(--color-text); font-size:14px; font-weight:600; }
+#viewerServesCustom{ border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text); }
 .viewer-scale-row .scale-note{ flex-basis:auto; margin:0 0 0 12px; font-size:13px; font-style:normal; color:var(--km-ink-72); }
 .equipment-warning{ border:0; border-left:4px solid var(--color-accent); background:var(--color-accent-100); color:var(--color-accent-800); }
 .viewer-body{ padding:24px 32px 32px; }
@@ -603,8 +633,9 @@ ol.setup li::before{
 .timeline-marker.ticked i,
 .timeline-lane-row:last-child .timeline-marker.ticked i{ background:var(--km-ink-45); }
 
+/* A long instruction is a meta line (13px, sentence case), not spaced capitals, which are for a label of a word or two. */
 #flowMount > p.hint, #groupFlowMount p.hint{
-  margin-bottom:12px; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--km-ink-72);
+  margin-bottom:12px; font-size:13px; font-weight:400; letter-spacing:0; color:var(--km-ink-72);
 }
 
 /* The flow table. It stays a <table> (rowspans, the sticky first column, PNG export and print all rely on it), drawn to the
@@ -700,7 +731,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
   font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text);
 }
 .cn-add{ margin:12px 0 12px; }
-.cn-add textarea, .cn-edit{ border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text); font-size:15px; }
+.cn-add textarea, .cn-edit{ border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text); }
 .cn-item{ gap:4px 16px; padding:12px 0; border-bottom:1px solid var(--color-divider); font-size:14px; }
 .cn-date{ min-width:64px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-text); font-variant-numeric:tabular-nums; }
 .cn-body{ color:var(--color-text); }
@@ -808,9 +839,9 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-recipe-course.bread{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 #view-planner .day-recipe-time{ width:auto; margin-right:auto; text-align:left; font-size:13px; font-weight:600; letter-spacing:0; color:var(--color-text); font-variant-numeric:tabular-nums; }
 #view-planner .day-recipe-remove{
-  margin:-12px -12px -12px 0; font-size:18px; font-weight:600; color:var(--color-text); opacity:.6;
+  margin:-12px -12px -12px 0; font-size:18px; font-weight:600; color:var(--km-ink-72);
 }
-#view-planner .day-recipe-remove:hover{ opacity:1; color:var(--color-accent); }
+#view-planner .day-recipe-remove:hover{ color:var(--color-text); }
 
 /* The pills: SERVES, PRE-MADE, COOKED ✓ and the calendar's two. 2px rules; PRE-MADE on is grey, cooked is ink. */
 #view-planner :is(.day-recipe-serves, .day-recipe-premade, .day-recipe-cooked, .day-cal-btn){
@@ -838,16 +869,16 @@ ul.swap-list li:last-child{ border-bottom:0; }
 /* UNDO takes the row's height, so all of the row's right end is the button. */
 #view-planner .day-clear{ align-self:stretch; padding:0 16px; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--color-accent-700); }
 
-/* SERVE WITH and OFTEN WITH: dashed squares for each side. */
+/* SERVE WITH and OFTEN WITH: a chip for each side. */
 #view-planner .day-side-offer{ gap:16px 12px; margin:0; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--km-ink-72); }
 #view-planner .day-side-add{
-  position:relative; min-height:0; padding:4px 8px; border:2px dashed var(--color-divider);
+  position:relative; min-height:0; padding:4px 8px; border:1px solid var(--km-rule);
   font-size:11px; font-weight:800; letter-spacing:.04em; line-height:16px; color:var(--color-text);
 }
 #view-planner .day-side-add::before{ content:''; position:absolute; left:-2px; right:-2px; top:-10px; bottom:-10px; }
-#view-planner .day-side-add:hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
-#view-planner .day-side-hide{ font-size:16px; color:var(--color-text); opacity:.6; }
-#view-planner .day-side-hide:hover{ opacity:1; color:var(--color-accent); }
+#view-planner .day-side-add:hover{ background:var(--km-ink-5); }
+#view-planner .day-side-hide{ font-size:16px; color:var(--km-ink-72); }
+#view-planner .day-side-hide:hover{ color:var(--color-text); }
 
 /* Groups: a 4px ink bar ties a group's dishes; the GROUPED line is grey with the same bar. */
 #view-planner .group-tie{ width:4px; margin:0; background:var(--color-text); }
@@ -995,11 +1026,11 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .sl-head-title{ display:inline; margin-right:auto; font-size:28px; font-weight:800; letter-spacing:-0.02em; line-height:1; }
 #view-planner .shortlist-count{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-accent-700); }
 #view-planner .shortlist-input{
-  width:auto; height:46px; margin:0 24px; padding:0 12px; border:2px solid var(--color-accent); background:transparent;
-  color:var(--color-text); font-size:15px;
+  width:auto; height:46px; margin:0 24px; padding:0 12px; border:1px solid var(--color-text); background:var(--color-bg);
+  color:var(--color-text);
 }
 #view-planner .shortlist-input::placeholder{ color:var(--km-ink-70); opacity:1; }
-#view-planner .shortlist-caption{ margin:8px 24px 16px; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
+#view-planner .shortlist-caption{ margin:8px 24px 16px; font-size:13px; font-weight:400; letter-spacing:0; color:var(--km-ink-72); }
 
 /* Rows: the number, the name over its line, the ×. .sl-row1 steps aside (display:contents) so its parts sit on the row's grid.
    The ≡ was only ever a picture, and the number takes its place. */
@@ -1018,8 +1049,8 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .sl-title{ grid-column:2; grid-row:1; font-size:16px; font-weight:600; line-height:1.3; }
 #view-planner .sl-title.quoted{ font-style:normal; }
 #view-planner .sl-sub{ grid-column:2; grid-row:2; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--km-ink-72); }
-#view-planner .sl-remove{ grid-column:3; grid-row:1 / span 2; margin:-12px -16px -12px 0; font-size:18px; color:var(--color-text); opacity:.6; }
-#view-planner .sl-remove:hover{ opacity:1; color:var(--color-accent); }
+#view-planner .sl-remove{ grid-column:3; grid-row:1 / span 2; margin:-12px -16px -12px 0; font-size:18px; color:var(--km-ink-72); }
+#view-planner .sl-remove:hover{ color:var(--color-text); }
 #view-planner .sl-item:hover{ border-color:var(--color-divider); background:var(--color-surface); }
 #view-planner .sl-item.note:hover{ background:transparent; }
 /* A note that can go on a day (PR 3) answers a tap like a recipe on the shortlist: the surface on hover, the accent edge when picked. */
@@ -1084,14 +1115,14 @@ ul.swap-list li:last-child{ border-bottom:0; }
 .shop-head-right{ flex:0 1 auto; max-width:100%; flex-wrap:wrap; gap:8px; }   /* it was flex:none, so its wrap never had anything to wrap (tablet review F4) */
 /* The week select keeps 44px (decision 10: a select cannot carry an invisible tap area). */
 #shopWeekSelect{
-  padding:0 12px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
+  padding:0 12px; border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text);
   font-size:13px; font-weight:600; letter-spacing:.04em;
 }
 
 .shop-body{ display:block; columns:2; column-gap:32px; padding:24px 32px 32px; }
 /* ADD AN ITEM (#241): a band of its own under the heading, on the heading's margins. A ticked extra greys with its ×. */
 .shop-add{ margin:0; padding:16px 32px; border-bottom:1px solid var(--color-divider); }
-.shop-add input[type="text"]{ border:1px solid var(--color-divider); color:var(--color-text); }
+.shop-add input[type="text"]{ border:1px solid var(--color-text); color:var(--color-text); }
 .shop-extra-remove{ color:var(--km-ink-72); }
 .shop-regulars{ margin:0; padding:12px 32px; border-bottom:1px solid var(--color-divider); color:var(--km-ink-72); }
 .shop-extra-regular{ border-color:var(--color-divider); color:var(--km-ink-72); font-weight:800; }
@@ -1139,7 +1170,7 @@ ul.swap-list li:last-child{ border-bottom:0; }
 .shop-tools button:hover{ color:var(--color-accent); }
 .shop-aisle{ color:var(--km-ink-72); }
 .shop-aisle select, .shop-merge-filter{
-  border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
+  border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text);
 }
 .shop-aisle-warn{ font-style:normal; color:var(--color-accent-700); }
 .shop-suggest b, .shop-merge-confirm b{ font-weight:800; color:var(--color-text); }
@@ -1312,23 +1343,23 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-settings .subtle b{ color:var(--color-text); }
 #view-settings label.subtle{ display:block; margin-bottom:8px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 #view-settings label.subtle span{ font-weight:600; letter-spacing:.04em; color:var(--km-ink-72); }
-#view-settings label.lc-only{ display:inline-flex; margin-bottom:0; font-size:14px; font-weight:600; letter-spacing:0; }
+#view-settings label.lc-only{ display:inline-flex; align-items:center; min-height:44px; margin-bottom:0; font-size:14px; font-weight:600; letter-spacing:0; }
 #view-settings .empty{ font-size:14px; color:var(--km-ink-72); }
 #view-settings .field-error{ color:var(--color-accent-700); }
 
 #view-settings :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"]){
-  min-height:44px; padding:0 12px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text); font-size:15px;
+  min-height:44px; padding:0 12px; border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text);
 }
 #view-settings select.sort{
-  padding:0 12px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
+  padding:0 12px; border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text);
   font-size:13px; font-weight:600; letter-spacing:.04em;
 }
 #view-settings :is(input, select, textarea):focus{ border-color:var(--color-accent); outline-color:var(--color-accent); }
 /* REPORT A BUG OR AN IDEA (#198): the box is a text area, which the rule above does not reach; its labels read as the other forms'. */
-#view-settings textarea.report-body{ padding:12px 12px; border:2px solid var(--color-divider); border-radius:0; background:var(--color-surface); color:var(--color-text); font-size:15px; }
+#view-settings textarea.report-body{ padding:12px 12px; border:1px solid var(--color-text); border-radius:0; background:var(--color-bg); color:var(--color-text); }
 #view-settings #reportBlock .field-label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 #view-settings .report-kind .btn[aria-pressed="true"]{ background:var(--color-text); border-color:var(--color-text); color:var(--color-bg); }
-#view-settings #ingredientLookup{ max-width:520px; min-height:48px; margin:0 0 8px; border-color:var(--color-accent); font-size:16px; }
+#view-settings #ingredientLookup{ max-width:520px; min-height:48px; margin:0 0 8px; }
 #view-settings .lookup-line{ font-size:14px; color:var(--km-ink-72); }
 #view-settings .lookup-line b{ font-weight:800; color:var(--color-text); }
 
@@ -1401,9 +1432,9 @@ ul.swap-list li:last-child{ border-bottom:0; }
 .modal-close::before{ content:''; position:absolute; inset:-8px; }
 :is(.field-label, .source-photos-label, .mini-field span, .band-title){ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
 :is(.modal-panel, .mini-panel) :is(input[type="text"], input[type="email"], input[type="number"], input[type="date"], input[type="search"], select){
-  min-height:44px; border:2px solid var(--color-divider); background:var(--color-surface); color:var(--color-text);
+  min-height:44px; border:1px solid var(--color-text); background:var(--color-bg); color:var(--color-text);
 }
-textarea#importInput{ border:2px solid var(--color-divider); background:var(--color-surface); font-size:14px; }
+textarea#importInput{ border:1px solid var(--color-text); background:var(--color-bg); }
 :is(.modal-panel, .mini-panel) :is(input, select, textarea):focus{ border-color:var(--color-accent); }
 .meal-type-btn{ border:2px solid var(--color-divider); background:transparent; font-size:14px; font-weight:600; letter-spacing:.02em; }
 .meal-type-btn:hover{ border-color:var(--color-accent); color:var(--color-accent-700); }
@@ -1448,7 +1479,7 @@ textarea#importInput{ border:2px solid var(--color-divider); background:var(--co
 .login-card h1{ margin-bottom:8px; font-size:32px; font-weight:800; letter-spacing:-0.02em; text-transform:none; }
 .login-card p{ font-size:14px; color:var(--km-ink-72); }
 .login-card label{ font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
-.login-card input{ min-height:44px; border:2px solid var(--color-divider); background:var(--color-surface); font-size:16px; }
+.login-card input{ min-height:44px; border:1px solid var(--color-text); background:var(--color-bg); font-size:16px; }
 .login-card input:focus{ border-color:var(--color-accent); }
 .login-card button{ min-height:44px; background:var(--km-fill); color:var(--km-on-accent); font-size:13px; font-weight:600; letter-spacing:.06em; }
 .login-card button:hover{ background:var(--km-fill-hover); }

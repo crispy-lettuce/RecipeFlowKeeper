@@ -142,7 +142,9 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   const both = css + '\n' + houseCss;
   const allRules = [...both.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
   const SCALE = [11, 13, 14, 15, 16, 18, 28, 32, 44, 56];
-  const sizes = [...both.matchAll(/font-size\s*:\s*([\d.]+)px/g)].map(m => +m[1]);
+  /* The brand row is the one exception, at the house's own brand size (20px/800, from its component sheet). */
+  const BRAND = r => r.sel === '.brand';
+  const sizes = allRules.filter(r => !BRAND(r)).flatMap(r => [...r.body.matchAll(/font-size\s*:\s*([\d.]+)px/g)].map(m => +m[1]));
   const shorthand = allRules.filter(r => /(^|[;\s])font\s*:[^;]*\d+(\.\d+)?px/.test(r.body)).map(r => r.sel);
   const off = [...new Set(sizes.filter(v => !SCALE.includes(v)))];
   check('every font size in both stylesheets is on the house scale (11, 13, 14, 15, 16, 18, 28, 32, 44, 56px), and none is set in a font shorthand',
@@ -155,7 +157,7 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
         weights.length > 100 && offW.length === 0, `${weights.length} weights read` + (offW.length ? '; others: ' + offW.join(', ') : ''));
 
   /* 800 is for the spaced-capital label (11px) and for headings and big numbers (28px and up); text between is 400 or 600. */
-  const heavy = allRules.filter(r => /font-weight\s*:\s*800/.test(r.body)).filter(r => { const m = r.body.match(/font-size\s*:\s*([\d.]+)px/); return m && +m[1] > 11 && +m[1] < 28; }).map(r => r.sel);
+  const heavy = allRules.filter(r => !BRAND(r) && /font-weight\s*:\s*800/.test(r.body)).filter(r => { const m = r.body.match(/font-size\s*:\s*([\d.]+)px/); return m && +m[1] > 11 && +m[1] < 28; }).map(r => r.sel);
   check('weight 800 is set only on 11px labels and on sizes of 28px and up, where a rule sets both',
         heavy.length === 0, heavy.join(' | '));
   /* The house's spaces are 4, 8, 12, 16, 24 and 32px, nothing larger (Stage 4). Two kinds of number are not spaces and stay:

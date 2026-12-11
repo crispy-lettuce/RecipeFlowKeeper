@@ -11983,6 +11983,86 @@ const check = (name, pass, detail) => {
   check('    without the shopping_extra_aisles table an item is still added, and nothing is remembered, written there or exported',
         !xaOld.on && JSON.stringify(xaOld.tables) === JSON.stringify(['shopping_extras']) && !xaOld.exported && xaOld.row, JSON.stringify(xaOld));
 
+  /* THE HOUSE RULES ON SCREEN (docs/PLAN-MODERNIST-ONLY.md, Stage 4, 11 Dec 2026). core.test.js holds the stylesheets to the type
+     scale and the spaces; these are the rules a lint cannot see, read from what the browser draws on a tablet: every field on the
+     page's ground with a 1px ink border, every chip with a solid edge, the × buttons in ink-72, the brand square before the name,
+     long instructions as meta lines, and nothing to tap under 44px on the screens the design review measured. */
+  const hr = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+  hr.__label = 'house rules';
+  await hr.clock.setFixedTime(FIXTURE_NOW);
+  await hr.goto('file://' + path.join(__dirname, 'app-under-test.html'));
+  await hr.waitForTimeout(1200);
+  const hrScreens = {
+    planner: () => hr.evaluate(() => showView('planner')),
+    viewer: async () => { await hr.evaluate(() => showView('recipes')); await hr.locator('.rcard').first().click(); },
+    newRecipe: async () => { await hr.evaluate(() => showView('recipes')); await hr.evaluate(() => openAddModal()); },
+    diary: async () => { await hr.evaluate(() => showView('history')); await hr.getByRole('button', { name: '+ ENTRY' }).click(); },
+    filters: async () => { await hr.evaluate(() => showView('recipes')); await hr.click('#filtersBtn'); },
+    ingredients: async () => { await hr.evaluate(() => showView('settings')); await hr.click('[data-settings-tab-btn="ingredients"]'); },
+    library: async () => { await hr.evaluate(() => showView('settings')); await hr.click('[data-settings-tab-btn="library"]'); },
+    help: async () => { await hr.evaluate(() => showView('settings')); await hr.click('[data-settings-tab-btn="help"]'); }
+  };
+  const hrSeen = { fields: [], chips: [], xs: [], short: [], nFields: 0, nChips: 0, nXs: 0 };
+  for (const [name, reach] of Object.entries(hrScreens)) {
+    await hr.evaluate(() => { document.querySelectorAll('.modal-overlay.open .modal-close, .filter-sheet-close').forEach(b => b.click()); });
+    await reach(); await hr.waitForTimeout(300);
+    await hr.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+    const r = await hr.evaluate(name => {
+      const out = { fields: [], chips: [], xs: [], short: [], nFields: 0, nChips: 0, nXs: 0 };
+      const seen = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+      const id = e => name + ' ' + e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '');
+      const bg = getComputedStyle(document.body).backgroundColor, ink = getComputedStyle(document.body).color;
+      for (const f of document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]), select, textarea')) {
+        if (!seen(f) || f.closest('.searchbar')) continue; out.nFields++;
+        const c = getComputedStyle(f);
+        if (c.backgroundColor !== bg || c.borderTopWidth !== '1px' || c.borderTopStyle !== 'solid' || c.borderTopColor !== ink) out.fields.push(id(f) + ' ' + c.backgroundColor + ' ' + c.borderTopWidth + ' ' + c.borderTopStyle + ' ' + c.borderTopColor);
+      }
+      for (const ch of document.querySelectorAll('.chip, .fs-pill, .day-side-add')) {
+        if (!seen(ch)) continue; out.nChips++;
+        const c = getComputedStyle(ch);
+        if (c.borderTopStyle !== 'solid' || c.borderTopWidth !== '1px') out.chips.push(id(ch) + ' ' + c.borderTopWidth + ' ' + c.borderTopStyle);
+      }
+      for (const x of document.querySelectorAll('button')) {
+        if (!seen(x) || x.textContent.trim() !== '×' || x.closest('.modal-head, .filter-sheet-head') || x.classList.contains('modal-close')) continue; out.nXs++;
+        const c = getComputedStyle(x);
+        if (c.color !== 'rgba(32, 30, 29, 0.72)' || c.opacity !== '1') out.xs.push(id(x) + ' ' + c.color + ' ' + c.opacity);
+      }
+      for (const e of document.querySelectorAll('a[href], button, select, textarea, input:not([type=hidden]), label:has(input[type=checkbox])')) {
+        if (!seen(e) || (e.matches('input[type=checkbox], input[type=radio]') && e.closest('label'))) continue;
+        const b = e.getBoundingClientRect(), bf = getComputedStyle(e, '::before');
+        let w = b.width, h = b.height;
+        if (bf.content !== 'none' && bf.position === 'absolute') {
+          const n = v => parseFloat(v), t = n(bf.top), bo = n(bf.bottom), l = n(bf.left), ri = n(bf.right);
+          if (!isNaN(t) && !isNaN(bo)) h = Math.max(h, b.height - t - bo); if (!isNaN(l) && !isNaN(ri)) w = Math.max(w, b.width - l - ri);
+        }
+        if (h < 43.5 || w < 43.5) out.short.push(id(e) + ' "' + (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 20) + '" ' + Math.round(w) + 'x' + Math.round(h));
+      }
+      return out;
+    }, name);
+    for (const k of Object.keys(hrSeen)) hrSeen[k] = Array.isArray(hrSeen[k]) ? hrSeen[k].concat(r[k]) : hrSeen[k] + r[k];
+  }
+  check('house rules: every field is on the page\'s ground with a 1px solid ink border (planner, viewer, NEW RECIPE, + ENTRY, filters, three Settings tabs)',
+        hrSeen.nFields >= 20 && hrSeen.fields.length === 0, `${hrSeen.nFields} fields; ` + [...new Set(hrSeen.fields)].slice(0, 6).join(' | '));
+  check('    every chip, keyword pill and side chip has a 1px solid edge, none dashed',
+        hrSeen.nChips >= 5 && hrSeen.chips.length === 0, `${hrSeen.nChips} chips; ` + [...new Set(hrSeen.chips)].slice(0, 6).join(' | '));
+  check('    the × that removes a dish, a side or a shortlist idea is ink-72 at full strength, not faded',
+        hrSeen.nXs >= 3 && hrSeen.xs.length === 0, `${hrSeen.nXs} ×; ` + [...new Set(hrSeen.xs)].slice(0, 6).join(' | '));
+  check('    nothing on those screens answers a tap under 44px (VIEW LIST, WRITE ONE BY HAND, CANCEL, Library\'s two ticks, What\'s new\'s issue numbers, THE WHOLE LIST, the notes box)',
+        hrSeen.short.length === 0, [...new Set(hrSeen.short)].slice(0, 8).join(' | '));
+  await hr.evaluate(() => { document.querySelectorAll('.filter-sheet-close').forEach(b => b.click()); showView('recipes'); }); await hr.waitForTimeout(300);
+  const hrBrand = await hr.evaluate(() => { const b = document.querySelector('.brand'), sq = b.querySelector('.brand-square'), nm = b.querySelector('.brand-mod'), R = e => e.getBoundingClientRect();
+    return { first: b.firstElementChild === sq, sq: Math.round(R(sq).width) + 'x' + Math.round(R(sq).height) + ' ' + getComputedStyle(sq).backgroundColor,
+      before: R(sq).right <= R(nm).left, inside: R(nm).right <= R(document.querySelector('.sidebar')).right }; });
+  check('    the brand row is the house\'s: a 16px square in the decorative red, then the name, inside the menu',
+        hrBrand.first && hrBrand.sq === '16x16 rgb(236, 48, 19)' && hrBrand.before && hrBrand.inside, JSON.stringify(hrBrand));
+  await hr.locator('.rcard').first().click(); await hr.waitForTimeout(300);
+  const hrHint = await hr.evaluate(() => { const h = document.querySelector('#flowMount > p.hint'), m = document.querySelector('.timeline-strip-head .meta-hint'), c = e => getComputedStyle(e);
+    return h && m && { hint: [c(h).fontSize, c(h).fontWeight, c(h).letterSpacing, c(h).textTransform].join(' '), upper: h.textContent === h.textContent.toUpperCase(),
+      meta: [c(m).fontSize, c(m).fontWeight, c(m).textTransform].join(' ') }; });
+  check('    a long instruction is a meta line (13px, 400, sentence case), not spaced capitals: the step table\'s, and the overview\'s after its label',
+        !!hrHint && hrHint.hint === '13px 400 normal none' && !hrHint.upper && hrHint.meta === '13px 400 none', JSON.stringify(hrHint));
+  await hr.close();
+
   /* Nothing reached the network (F30): every http(s) request any page made was refused by the catch-all above or
      answered by the test's own route. A request is intercepted before it is sent, so one the catch-all had not got to
      yet (a late image on a page still open when this runs, or one dropped when its page closed) was held, not sent:
