@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recipe Wrangler: how to use it</title>
-<!-- The app's own look, so the guide reads as part of it. Light or dark follows the app's APPEARANCE
-     setting, which the app keeps in localStorage on this same origin; with none, the device's own. -->
+<!-- The app's own look (styles/pages.css). Light or dark follows this device's APPEARANCE, which the app keeps in localStorage on
+     this same origin; with none, the device's own. -->
 <script>
   (function(){
     var mode = 'system';
@@ -14,49 +14,8 @@
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --paper:#F5F1E6; --shell:#EAE4D5; --card:#FBF8F0; --ink:#2B2722; --ink-soft:#6E665A; --ink-mute:#8A8172;
-    --line:#D8CFB8; --plum:#5B2A4A; --plum-wash:rgba(91,42,74,.06); --sage:#7C9473;
-  }
-  :root[data-theme="dark"]{
-    --paper:#1C1915; --shell:#141210; --card:#232019; --ink:#EDE7DA; --ink-soft:#B8AE9C; --ink-mute:#958B7A;
-    --line:#3A352C; --plum:#C98FB4; --plum-wash:rgba(201,143,180,.10); --sage:#9DBE92;
-  }
-  *{ box-sizing:border-box; }
-  body{ margin:0; background:var(--shell); color:var(--ink); font:16px/1.6 'IBM Plex Sans', system-ui, sans-serif; font-weight:400; }
-  main{ max-width:46rem; margin:0 auto; padding:2rem 1rem 4rem; }
-  header{ margin-bottom:1.5rem; }
-  .brand{ font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.1em; color:var(--ink-mute); }
-  h1{ font-size:1.9rem; font-weight:300; margin:.25rem 0 .25rem; }
-  .lede{ color:var(--ink-soft); margin:0; }
-  h2{ font-size:1.3rem; font-weight:400; margin:0 0 .5rem; color:var(--plum); }
-  h3{ font-size:1rem; font-weight:500; margin:1.25rem 0 .25rem; }
-  section{ background:var(--card); border:1px solid var(--line); border-radius:2px; padding:1.25rem 1.25rem .75rem; margin:0 0 1rem; }
-  p, li{ margin:.35rem 0; }
-  ul, ol{ padding-left:1.3rem; margin:.35rem 0 .75rem; }
-  a{ color:var(--plum); }
-  b.ui, b.example{ font-family:'IBM Plex Mono', monospace; font-weight:500; font-size:.82em; letter-spacing:.04em;
-        background:var(--plum-wash); padding:.05em .35em; border-radius:2px; white-space:nowrap; }
-  .tip{ border-left:3px solid var(--sage); padding:.25rem .75rem; color:var(--ink-soft); margin:.75rem 0; }
-  nav.contents{ background:var(--paper); border:1px solid var(--line); padding:1rem 1.25rem; margin-bottom:1rem; }
-  nav.contents ol{ columns:2; column-gap:2rem; margin:0; }
-  nav.contents li{ break-inside:avoid; margin:0 0 .35rem; }
-  pre{ font-family:'IBM Plex Mono', monospace; font-size:.85em; background:var(--paper); border:1px solid var(--line);
-       padding:.75rem; overflow-x:auto; white-space:pre; }
-  footer{ color:var(--ink-mute); font-size:.9rem; text-align:center; margin-top:2rem; }
-  @media (max-width:600px){ nav.contents ol{ columns:1; } section{ padding:1rem .9rem .5rem; } }
-  @media print{
-    body{ background:#fff; color:#000; font-size:11pt; }
-    section, nav.contents{ border:none; padding:0; margin:0 0 .75rem; background:none; break-inside:auto; }
-    h2, h3{ break-after:avoid; }
-    li, p{ break-inside:avoid; }
-    a{ color:inherit; text-decoration:none; }
-    b.ui, b.example{ background:none; border:1px solid #999; }
-  }
-</style>
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/pages.css?v=2026-12-11.1">
 </head>
 <body>
 <main>
@@ -226,7 +185,7 @@
   <p>When a day has two or more recipes (a main and a side, say), <b class="ui">GROUP SOME TOGETHER</b> on the Planner lets
     you tick the ones you're cooking at once, then <b class="ui">GROUP SELECTED</b>. They then sit in one box headed <b>COOKED TOGETHER</b>; tap that heading to see them
     together: one timeline with a lane for each dish, each headed by the dish's name and colour, and each recipe's diagram below.
-    Ticking greys a dish's own bars only. <b class="ui">UNGROUP</b> separates them again; they stay on the day.</p>
+    Ticking greys a dish's own bars only. <b class="ui">UNGROUP</b> separates them again at once; they stay on the day, and <b class="ui">UNDO</b> in the bar that follows puts the box back.</p>
   <p id="finish-together">Above the timeline, <b class="ui">START TOGETHER</b> starts every dish at once, and
     <b class="ui">FINISH TOGETHER</b> lines them up to be ready at the same moment: the longest dish reads <b>START FIRST</b>, and
     each shorter one says when to begin it, as a time of day, for example <b>START AT 17:35</b>. The timeline's last mark is the time you eat
@@ -294,7 +253,7 @@
     <li><b class="ui">MARK DAY AWAY</b> (while choosing) marks a day as deliberately blank, such as eating out or away.</li>
     <li><b class="ui">OTHER</b> (the one with a <b>+</b>) adds something that isn't a recipe to that day, such as a takeaway, a meal out or
       leftovers: what it is and, if you like, the meal. It shows under the day's dishes, tagged <b>AD HOC</b>, with a <b>×</b> to take it off
-      (a day that hasn't happened yet asks nothing; today or earlier asks first). Tap its tag, <b>AD HOC</b> or for example <b>DINNER · AD HOC</b>, to
+      (it goes at once, on any day, with <b class="ui">UNDO</b> in the bar that follows). Tap its tag, <b>AD HOC</b> or for example <b>DINNER · AD HOC</b>, to
       set the meal, change it, or take it off. It is the same entry <b class="ui">+ ENTRY</b> makes on
       History, so it is in the food diary on that day. It isn't on the shopping list or in the Google Calendar.</li>
     <li><b>The SERVES button</b> sets how many people a dish is for on that day. The shopping list follows it, and so does the recipe when you open it from the Planner: it opens already worked out for that number, and <b class="ui">RESET</b> on the card puts it back to the amounts as the recipe is written.</li>
@@ -311,7 +270,7 @@
       Switched back on as a different meal, the food diary changes to match.</li>
     <li><b class="ui">COOK AHEAD</b> is for a batch you cook now for later. The dish stays on the shopping list, and when you tap <b class="ui">COOKED ✓</b> (or finish its recipe)
       it counts in your cooking: last cooked, times cooked, the streak and STATS. It does <i>not</i> go into the food diary, because nobody ate it that day;
-      the days you eat it are PRE-MADE. It then reads <b class="ui">✓ COOKED AHEAD</b>; tap that, and say yes, to take it out of your cooking stats again.
+      the days you eat it are PRE-MADE. It then reads <b class="ui">✓ COOKED AHEAD</b>; tap that to take it out of your cooking stats again (<b class="ui">UNDO</b> in the bar that follows puts it back).
       This appears once your household's database has been updated for it; until then the button is the old two-way TO COOK / PRE-MADE switch.</li>
     <li><b class="ui">COOKED ✓</b> appears on today's dishes. Tap it when you've cooked one without ticking through its recipe: it's
       logged just as finishing the recipe would, and asks which meal it was. Afterwards it reads <b>✓ COOKED</b>.</li>
@@ -526,14 +485,19 @@
       one ingredient on several lines (a splash of soy sauce, then more later) says so, with the two-different-units ones first, because a
       comparison with its page is what shows whether they add up (the box beside it shows only those); tidy
       <b class="ui">SOURCES</b> and <b class="ui">KEYWORDS</b>; look after recipe photos.</li>
-    <li><b class="ui">APP</b>: which day the Planner's and the shopping list's weeks start on, light or dark (<b class="ui">APPEARANCE</b>), the side menu (<b class="ui">MENU</b>), what counts as low effort when INSPIRE ME suggests a meal (<b class="ui">LOW EFFORT MEANS</b>, for this device), Google Calendar, and <b class="ui">RECIPE SHARING</b>. Changing the day weeks start on asks first if
+    <li><b class="ui">APP</b>: which day the Planner's and the shopping list's weeks start on, light or dark on this device (<b class="ui">APPEARANCE</b>), the side menu (<b class="ui">MENU</b>), what counts as low effort when INSPIRE ME suggests a meal (<b class="ui">LOW EFFORT MEANS</b>, for this device), Google Calendar, and <b class="ui">RECIPE SHARING</b>. Changing the day weeks start on asks first if
       anything on the shopping list is ticked, because the ticks belong to the old weeks and are cleared.</li>
     <li><b class="ui">HELP</b>: this guide, and the app's version with what changed lately.</li>
   </ul>
   <p id="style"><b>How it looks.</b> The app is flat and square, in one typeface, with red for the main action and for what is
-    switched on, in light or dark. (Until December 2026 Settings offered a second look, Classic, the paper and plum one; it has gone,
-    and every device now looks the same.) A few things are worth knowing:</p>
+    switched on, in light or dark. A few things are worth knowing:</p>
   <ul>
+    <li id="undo"><b>Undo, not "are you sure?".</b> Most things you take away go at once, and the bar at the foot of the screen says what went,
+      with <b class="ui">UNDO</b> for ten seconds: ungrouping, taking an entry off a day, unticking a recipe's list, forgetting a word match.
+      What can't be undone (deleting a recipe or a swap, merging sources or keywords, importing a backup, changing the day weeks start on
+      when there are ticks, disconnecting Google Calendar, no longer sharing with a household) asks first, in a box with
+      <b class="ui">CANCEL</b> and the action itself as its button. Esc, or a tap outside the box, is the same as <b class="ui">CANCEL</b>.</li>
+    <li><b>Light or dark is each device's own.</b> Set <b class="ui">APPEARANCE</b> on the tablet and the phone keeps its own choice.</li>
     <li>On <b class="ui">RECIPES</b> the filters are behind a <b class="ui">FILTERS</b> button beside the search, to leave the recipe cards the
       room. Tap it and a panel slides in from the right with <b class="ui">COURSE</b>, <b class="ui">SOURCE</b>, <b class="ui">SORT</b> and every
       <b class="ui">KEYWORD</b>, the ones that are on first and then the most used. The box above the keywords narrows them as you type (any
