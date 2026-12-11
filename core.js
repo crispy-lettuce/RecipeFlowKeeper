@@ -25,7 +25,7 @@
    hold a new index.html and an old core.js or the other way round. The page
    compares KITCHEN_CORE_VERSION with the version it was built for and asks
    for a reload rather than run on a mismatched pair. Bump both together. */
-const KITCHEN_CORE_VERSION = '2026-12-11.1';
+const KITCHEN_CORE_VERSION = '2026-12-11.2';
 
 
 /* ======================= quantity split ======================= */
@@ -885,12 +885,15 @@ function lineUpTimelines(timelines, mode){
    A plan is a timeline put on a clock. Times here are minutes on one axis the caller chooses (the page uses minutes since local
    midnight), so nothing in this section reads the clock or the page; the page passes "now" and "eat at" in. */
 
-/* A date written for the UK, the house's way: "22 Sep", "22 Sep 2026" with { year: true }, "Tue 22 Sep" with { weekday: true }.
+/* A date written for the UK, the house's way: "22 Sep", "22 Sep 2026" with { year: true }, "Tue 22 Sep" with { weekday: true },
+   "Tuesday 22 September" with { long: true }; { only: 'weekday' } is "Tue" (or "Tuesday"), and { only: 'month' } "September 2026".
    Written out here, not by toLocaleDateString: a browser in English (UK) writes "Sept", and one in another language its own
    words, and the household reads the same date on every device (docs/PLAN-MODERNIST-ONLY.md, Stage 7). Takes a Date or an
    ISO day ("2026-09-22", read as that day wherever the device is); anything else comes back as it was given. */
 const UK_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const UK_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const UK_MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const UK_WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 function ukDate(d, opts){
   const o = opts || {};
   let day;
@@ -902,7 +905,10 @@ function ukDate(d, opts){
   }
   else return d;
   if(isNaN(day.getTime())) return d;
-  return (o.weekday ? UK_WEEKDAYS[day.getDay()] + ' ' : '') + day.getDate() + ' ' + UK_MONTHS[day.getMonth()] + (o.year ? ' ' + day.getFullYear() : '');
+  const wd = (o.long ? UK_WEEKDAYS_LONG : UK_WEEKDAYS)[day.getDay()], mo = (o.long ? UK_MONTHS_LONG : UK_MONTHS)[day.getMonth()];
+  if(o.only === 'weekday') return wd;
+  if(o.only === 'month') return UK_MONTHS_LONG[day.getMonth()] + ' ' + day.getFullYear();
+  return (o.weekday || o.long ? wd + ' ' : '') + day.getDate() + ' ' + mo + (o.year ? ' ' + day.getFullYear() : '');
 }
 
 /* "17:50" for a time on that axis, rounded to the minute, wrapping at midnight. */

@@ -1593,7 +1593,9 @@ check('an hour or more is rounded before it is split: never "1h 60m"; 59.97 minu
   const EAT = 18 * 60 + 30;
   check('ukDate writes a day as the UK does: 22 Sep, 22 Sep 2026, Tue 22 Sep, from a Date or an ISO day; never "Sept"; anything else back as given',
         [core.ukDate('2026-09-22'), core.ukDate('2026-09-22', { year: true }), core.ukDate(new Date(2026, 8, 22), { weekday: true }), core.ukDate('2026-12-09', { year: true, weekday: true }), core.ukDate('soon'), core.ukDate('2026-13-45')].join(' | ')
-          === '22 Sep | 22 Sep 2026 | Tue 22 Sep | Wed 9 Dec 2026 | soon | 2026-13-45',
+          === '22 Sep | 22 Sep 2026 | Tue 22 Sep | Wed 9 Dec 2026 | soon | 2026-13-45'
+          && [core.ukDate('2026-09-22', { long: true }), core.ukDate('2026-09-22', { only: 'weekday' }), core.ukDate('2026-09-22', { only: 'weekday', long: true }), core.ukDate('2026-12-09', { only: 'month' })].join(' | ')
+          === 'Tuesday 22 September | Tue | Tuesday | December 2026',
         [core.ukDate('2026-09-22'), core.ukDate('2026-12-09', { year: true, weekday: true }), core.ukDate('2026-13-45')].join(' | '));
   const clk = core.formatClock;
 

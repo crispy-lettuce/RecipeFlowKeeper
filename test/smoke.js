@@ -23,6 +23,15 @@ const check = (name, pass, detail) => {
   console.log(`${pass ? 'ok  ' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
 };
 
+/* Stage 7 (Dec 2026): the app asks in its own dialog (askConfirm, #askOverlay), never the browser's confirm() box. This waits
+   for it, answers it, and returns what it said, heading and text. Call it after the action that asks: the action does not wait. */
+const answerAsk = async (p, yes) => {
+  await p.waitForSelector('#askOverlay.open', { timeout: 3000 });
+  const said = await p.evaluate(y => { const t = document.getElementById('askHeading').textContent + ' ' + document.getElementById('askText').textContent;
+    document.getElementById(y ? 'askOk' : 'askCancel').click(); return t; }, yes);
+  await p.waitForTimeout(150);
+  return said;
+};
 (async () => {
   const browser = await chromium.launch(launchOpts);
   const errors = [];
@@ -1066,16 +1075,16 @@ const check = (name, pass, detail) => {
         'combined=' + combinedTicks + ' single=' + singleTicks);
 
   // Clearing one mode must leave the other alone.
-  page.once('dialog', d => d.accept());
   await page.click('#shopClearBtn');
+  await answerAsk(page, true);
   await page.waitForTimeout(400);
   check('clear ticks empties this week', (await page.locator('.shop-item.checked').count()) === 0);
   await page.selectOption('#shopWeekSelect', 'both');
   await page.waitForTimeout(400);
   check('and leaves the combined list ticked', (await page.locator('.shop-item.checked').count()) === 1,
         (await page.locator('.shop-item.checked').count()) + ' still ticked');
-  page.once('dialog', d => d.accept());
   await page.click('#shopClearBtn');
+  await answerAsk(page, true);
   await page.waitForTimeout(400);
   await page.selectOption('#shopWeekSelect', '0');
   await page.waitForTimeout(300);
@@ -2740,7 +2749,7 @@ const check = (name, pass, detail) => {
   const ahHistory = await page.evaluate(d => { const list = historyByDate(loadRecipes()).get(d) || []; return list.map(e => [e.title, e.adHoc, e.mealType]); }, ahDay);
   check('    History lists the same entry on that day, as an ad-hoc entry with the meal', JSON.stringify(ahHistory) === JSON.stringify([['Test Takeaway', true, 'dinner']]), JSON.stringify(ahHistory));
 
-  /* Taking it off: nothing is asked for a day still to come; today asks, as History's REMOVE does. */
+  /* Taking it off: nothing is asked, on any day (Stage 7, Dec 2026); the toast offers UNDO, which puts the same entry back. */
   let ahAsked = 0; const ahCount = d => { ahAsked++; d.accept(); }; page.on('dialog', ahCount);
   const ahM2 = await page.evaluate(() => window.__WRITES__.length);
   await ahClick(`.day-row[data-date="${ahDay}"] [data-action="removeAdHoc"]`);
@@ -2750,14 +2759,17 @@ const check = (name, pass, detail) => {
   check('    × on a day still to come removes it with no question, and deletes the row', ahAsked === 0 && ahGone.left === 0 && ahGone.rows === 0 && ahDel.some(w => w.op === 'delete'), JSON.stringify([ahAsked, ahGone, ahDel.map(w => w.op)]));
   page.off('dialog', ahCount);
   await page.evaluate(t => { addDiaryEntry({ title: 'Test Late Snack', cookedOn: t, mealType: null }); renderPlanner(); }, ahToday);
-  let ahSaid = '';
-  page.once('dialog', d => { ahSaid = d.message(); d.dismiss(); });
+  const ahIdBefore = await page.evaluate(t => (loadDiary().find(e => e.cookedOn === t && e.title === 'Test Late Snack') || {}).id, ahToday);
   await ahClick(`.day-row[data-date="${ahToday}"] [data-action="removeAdHoc"]`);
-  const ahKept = await page.evaluate(t => loadDiary().filter(e => e.cookedOn === t && e.title === 'Test Late Snack').length, ahToday);
-  page.once('dialog', d => d.accept());
+  const ahGoneToday = await page.evaluate(t => ({ left: loadDiary().filter(e => e.cookedOn === t && e.title === 'Test Late Snack').length,
+    ask: document.getElementById('askOverlay').classList.contains('open'), toast: document.querySelector('.toast').textContent,
+    undo: !!document.querySelector('.toast.show .toast-undo') }), ahToday);
+  await page.click('.toast .toast-undo'); await ahDrain();
+  const ahBack = await page.evaluate(t => loadDiary().filter(e => e.cookedOn === t && e.title === 'Test Late Snack').map(e => e.id), ahToday);
+  check('    × on today removes it at once with UNDO in the toast, and UNDO puts the same entry back',
+        ahGoneToday.left === 0 && !ahGoneToday.ask && /Removed "Test Late Snack"/.test(ahGoneToday.toast) && ahGoneToday.undo
+        && ahBack.length === 1 && ahBack[0] === ahIdBefore, JSON.stringify([ahGoneToday, ahBack, ahIdBefore]));
   await ahClick(`.day-row[data-date="${ahToday}"] [data-action="removeAdHoc"]`);
-  const ahDone = await page.evaluate(t => loadDiary().filter(e => e.cookedOn === t && e.title === 'Test Late Snack').length, ahToday);
-  check('    × on today asks first, keeps it on "cancel", and removes it on "ok"', /Remove "Test Late Snack"/.test(ahSaid) && ahKept === 1 && ahDone === 0, JSON.stringify([ahSaid, ahKept, ahDone]));
 
   /* A day marked away: no button, but an entry it already has is still drawn; and what the shopping list and the sidebar say is unmoved. */
   const ahShop = () => page.evaluate(() => JSON.stringify(buildShoppingList(groupDaysByWeek(dayList())[0] || []).categories) + '|' + document.getElementById('shoppingPreviewText').textContent);
@@ -4275,8 +4287,8 @@ const check = (name, pass, detail) => {
     window.__WRITES__.length = 0;   // only the delete's own writes from here
     return { doomed, other, date, groupId: group && group.id, itemId: item && item.id };
   });
-  page.once('dialog', d => d.accept());
   await page.click('#viewerMoreBtn'); await page.click('#deleteBtn');
+  await answerAsk(page, true);
   await page.waitForTimeout(600);
   const del = await page.evaluate((s) => {
     const ws = window.__WRITES__ || [];
@@ -4388,8 +4400,8 @@ const check = (name, pass, detail) => {
   }));
   const recipeCount = JSON.parse(backupJson).recipes.length;
   await page.evaluate(() => { window.__WRITES__.length = 0; });
-  page.once('dialog', d => d.accept());
   await page.setInputFiles('#importFileInput', { name: 'kitchen-backup-test.json', mimeType: 'application/json', buffer: Buffer.from(backupJson) });
+  await answerAsk(page, true);
   await page.waitForTimeout(1200);
   const imp = await page.evaluate(() => {
     const ws = window.__WRITES__ || [];
@@ -4420,8 +4432,8 @@ const check = (name, pass, detail) => {
   const impExNew = (impExport.recipes || []).find(r => r.id === 'imp-new') || {};
   const impExNone = (impExport.recipes || []).find(r => r.id === 'imp-none') || {};
   await page.evaluate(() => { loadRecipes().forEach(r => { r.sourceCheck = null; }); window.__WRITES__.length = 0; });   // as if another device, which has never heard of it
-  page.once('dialog', d => d.accept());
   await page.setInputFiles('#importFileInput', impFile);
+  await answerAsk(page, true);
   await page.waitForTimeout(1200);
   const impRows = await page.evaluate(() => window.__WRITES__.filter(w => w.table === 'recipes' && w.op === 'upsert').flatMap(w => w.rows));
   const impBack = await page.evaluate(() => ({ nu: (loadRecipes().find(r => r.id === 'imp-new') || {}).sourceCheck, none: (loadRecipes().find(r => r.id === 'imp-none') || {}).sourceCheck }));
@@ -4438,8 +4450,8 @@ const check = (name, pass, detail) => {
   const impOldFile = require('path').join(require('os').tmpdir(), 'kitchen-backup-older.json');
   require('fs').writeFileSync(impOldFile, JSON.stringify(impOld));
   await page.evaluate(() => { window.__WRITES__.length = 0; });
-  page.once('dialog', d => d.accept());
   await page.setInputFiles('#importFileInput', impOldFile);
+  await answerAsk(page, true);
   await page.waitForTimeout(1200);
   const impOldRows = await page.evaluate(() => window.__WRITES__.filter(w => w.table === 'recipes' && w.op === 'upsert').flatMap(w => w.rows));
   const impOldCache = await page.evaluate(() => loadRecipes().map(r => r.sourceCheck || null));
@@ -4760,9 +4772,11 @@ const check = (name, pass, detail) => {
     prompt: document.getElementById('readChatPrompt').hidden ? null : document.getElementById('readChatPrompt').value,
     sent: readChat.sent ? readChat.sent.items.map(i => i.n + ':' + i.id) : null, skip: [...readChat.skip].filter(x => x.startsWith('cb-')).sort(),
     rows: [...document.querySelectorAll('#readChatList [data-rc-id]')].map(r => r.dataset.rcId + ':' + r.dataset.rcKind) }));
+  await page.evaluate(() => document.getElementById('readChatReadBtn').click());
   const rc0 = await rcUi();
-  check('READ BY CHAT: before any prompt it says how many recipes are waiting and for which the next prompt is, and READ REPLY is off',
-        /10 recipes waiting\. The next prompt is for 8: Chat 1; Chat 2;/.test(rc0.batch) && rc0.readOff && !rc0.copyOff && rc0.prompt === null, JSON.stringify(rc0));
+  check('READ BY CHAT: before any prompt it says how many recipes are waiting and for which the next prompt is; READ REPLY stays on, and pressed early says to COPY PROMPT first',
+        /10 recipes waiting\. The next prompt is for 8: Chat 1; Chat 2;/.test(rc0.batch) && !rc0.readOff && /Press COPY PROMPT first/.test(rc0.summary)
+        && !rc0.copyOff && rc0.prompt === null && rc0.rows.length === 0, JSON.stringify(rc0));
   await page.evaluate(() => document.getElementById('readChatCopyBtn').click());
   await page.waitForTimeout(300);
   const rc1 = await rcUi();
@@ -4801,7 +4815,7 @@ const check = (name, pass, detail) => {
         rcW.writes.length === 5 && rcW.writes.every(w => w.op === 'update' && w.cols === 'source_check,updated_at' && w.check.route === 'chat') && /Claude chat/.test(rcW.chip || ''), JSON.stringify([rcW.writes.map(w => w.cols), rcW.chip]));
   check('    the summary adds up (2 exact, 3 to look at, 2 unread, 1 skipped = 8), the unread and skipped are set aside for this session, and OPEN is on every row but the skipped',
         /2 matched exactly and are validated/.test(rc2.summary) && /3 recorded with differences or notes/.test(rc2.summary) && /2 could not be read by the chat/.test(rc2.summary) && /1 skipped/.test(rc2.summary)
-        && rc2.skip.join() === 'cb-3,cb-5,cb-7' && rc2.rows.sort().join() === 'cb-2:looked,cb-3:unread,cb-4:looked,cb-5:unread,cb-6:looked,cb-7:skipped' && rc2.sent === null && rc2.prompt === null && rc2.readOff, JSON.stringify(rc2));
+        && rc2.skip.join() === 'cb-3,cb-5,cb-7' && rc2.rows.sort().join() === 'cb-2:looked,cb-3:unread,cb-4:looked,cb-5:unread,cb-6:looked,cb-7:skipped' && rc2.sent === null && rc2.prompt === null && !rc2.readOff, JSON.stringify(rc2));
   await page.evaluate(() => document.getElementById('readChatCopyBtn').click());
   await page.waitForTimeout(200);
   const rc3 = await rcUi();
@@ -4934,10 +4948,8 @@ const check = (name, pass, detail) => {
         /Word match: “young jackfruit” means “jackfruit” FORGET/.test(lkMatchNew.match) && /Word match: “young jackfruit” means “jackfruit”/.test(lkMatchOld.match)
         && /The list calls it: jackfruit/.test(lkMatchNew.name) && /Word matches: none/.test(lkOther.match), JSON.stringify([lkMatchNew, lkMatchOld]));
   const lkForgetMark = await anMark();
-  await page.evaluate(() => { window.__lkConfirm = window.confirm; window.confirm = () => true; });
   await anClick('[data-lookup-forget="lk-alias"]');
   await page.waitForTimeout(300);
-  await page.evaluate(() => { window.confirm = window.__lkConfirm; });
   const lkForgot = await page.evaluate(m => ({ writes: window.__WRITES__.slice(m).map(w => w.table + ':' + w.op), left: cache.aliases.some(a => a.id === 'lk-alias'),
     match: document.querySelector('#ingredientLookupOut [data-lookup="match"]').textContent.trim() }), lkForgetMark);
   check('    and FORGET there is the Word Matches removal: one delete, and the lookup redraws',
@@ -5973,14 +5985,13 @@ const check = (name, pass, detail) => {
     window.Blob = function(parts){ payload = JSON.parse(parts[0]); return new real(parts); };
     try { exportAllData(); } catch(e){} window.Blob = real; return payload && payload.recipeNotes ? payload.recipeNotes.filter(n => n.recipeId === 'cn-one').length : -1; });
   const cnCount = await page.evaluate(() => notesForRecipe('cn-one').length);
-  const cnConfirm = await page.evaluate(() => { let msg = ''; const real = window.confirm; window.confirm = m => { msg = m; return true; };
-    document.getElementById('deleteBtn').click(); window.confirm = real; return msg; });
+  await page.evaluate(() => document.getElementById('deleteBtn').click());
+  const cnConfirm = await answerAsk(page, true);
   const cnDeleted = await page.evaluate(() => cache.recipeNotes.filter(n => n.recipeId === 'cn-one').length);
   check('    the export carries the notes, and deleting the recipe says its notes go with it and drops them',
         cnExport === cnCount && cnCount === 5 && new RegExp(`Its ${cnCount} cooking notes go with it`).test(cnConfirm) && cnDeleted === 0, JSON.stringify([cnExport, cnCount, cnConfirm, cnDeleted]));
   // Import: notes restored, but only on recipes the file restores.
   const cnImport = await page.evaluate(async () => {
-    const real = window.confirm; window.confirm = () => true;
     const base = { app: 'Kitchen', version: 3, exportedAt: new Date().toISOString(), plan: {}, shortlist: [], keywordVocab: [], shoppingChecked: {}, swaps: [], groups: [], aliases: [], diary: [],
       recipes: [{ id: 'cn-imp', title: 'CN Import', source: 'A family card', sourceUrl: '', servings: 2, tags: { course: '', keywords: [] }, history: [], dateAdded: '2026-09-06',
         syntax: 'TITLE: CN Import\nSOURCE: A family card\nSERVINGS: 2\n\nGROUP a:\n1 leek\n\nSTAGE:\nMERGE a -> done: Cook [5 min]' }],
@@ -5988,8 +5999,10 @@ const check = (name, pass, detail) => {
         { id: 'cn-imp-2', recipeId: 'not-in-the-file', body: 'Dropped', createdAt: '2026-09-10T10:00:00.000Z' }] };
     const mark = window.__WRITES__.length;
     importAllData(new File([JSON.stringify(base)], 'backup.json', { type: 'application/json' }));
+    /* The house dialog asks (Stage 7); answered here, in the page, once it is open. */
+    for(let i = 0; i < 40 && !document.getElementById('askOverlay').classList.contains('open'); i++) await new Promise(r => setTimeout(r, 50));
+    document.getElementById('askOk').click();
     await new Promise(r => setTimeout(r, 800));
-    window.confirm = real;
     const w = window.__WRITES__.slice(mark).filter(x => x.table === 'recipe_notes' && x.op === 'upsert').flatMap(x => x.rows);
     return { cache: cache.recipeNotes.map(n => n.id), rows: w.map(r => r.id) };
   });
@@ -6239,15 +6252,16 @@ const check = (name, pass, detail) => {
   // DISCONNECT.
   await page.evaluate(() => { showView('settings'); showSettingsTab('app');
     window.__INVOKE_REPLY__ = call => call.name === 'calendar-auth' ? { data: { ok: true }, error: null } : { data: null, error: null };
-    window.__CAL_CONFIRM__ = ''; window.__REAL_CONFIRM__ = window.confirm; window.confirm = m => { window.__CAL_CONFIRM__ = m; return true; }; });
+  });
   const calPlanBefore = await page.evaluate(() => JSON.stringify(cache.plan));
   calM = await calMark();
   await page.click('#calDisconnectBtn');
+  const calAsked = await answerAsk(page, true);
   await page.waitForTimeout(300);
   await calDrain();
   calS = await calSince(calM);
-  const calDc = await page.evaluate(() => { window.confirm = window.__REAL_CONFIRM__;
-    return { msg: window.__CAL_CONFIRM__, plan: JSON.stringify(cache.plan), connected: calendarConn.connected, connect: !!document.getElementById('calConnectBtn') }; });
+  const calDc = await page.evaluate(m => {
+    return { msg: m, plan: JSON.stringify(cache.plan), connected: calendarConn.connected, connect: !!document.getElementById('calConnectBtn') }; }, calAsked);
   check('    DISCONNECT asks first, saying the calendar stays in Google, then asks calendar-auth to disconnect and changes nothing in the plan',
         /stay in your Google account/.test(calDc.msg) && JSON.stringify(calS.auths) === JSON.stringify([{ action: 'disconnect' }])
         && calS.plan.length === 0 && calS.syncs.length === 0 && calDc.plan === calPlanBefore && calDc.connected === false && calDc.connect,
@@ -6623,19 +6637,19 @@ const check = (name, pass, detail) => {
         && shRefused.toast === 'No account uses that email' && shRefused.list === 0 && /Sharing our recipes with The Testers/.test(shShared.toast)
         && JSON.stringify(shShared.rows) === JSON.stringify(['The Testers STOP SHARING']) && await sh.inputValue('#shareName') === 'The Cooks',
         JSON.stringify([shRefused, shShared]));
-  await sh.evaluate(() => { window.__CONFIRMS__ = []; window.confirm = msg => { window.__CONFIRMS__.push(msg); return window.__CONFIRMS__.length > 1; }; });
   await sh.click('#sharingSettings [data-stop-share]');
-  await sh.waitForTimeout(150);
+  const shAsked = await answerAsk(sh, false);
   const shKept = await sh.evaluate(() => ({ stops: window.__RPCS__.filter(c => c.name === 'stop_sharing_with').length, list: shared.iShareWith.length }));
   /* Clicked in the page, not by Playwright: if Cancel had not kept the row, there is no button left, and the check below
      must fail by name rather than the run dying on a timeout. */
   await sh.evaluate(() => { const b = document.querySelector('#sharingSettings [data-stop-share]'); if(b) b.click(); });
+  await answerAsk(sh, true).catch(() => {});
   await sh.waitForTimeout(200);
   const shStop = await sh.evaluate(() => ({ stops: window.__RPCS__.filter(c => c.name === 'stop_sharing_with').map(c => c.args), list: shared.iShareWith.length,
-    confirms: window.__CONFIRMS__, text: document.getElementById('sharingSettings').textContent }));
+    text: document.getElementById('sharingSettings').textContent }));
   check('    STOP SHARING asks first, does nothing on Cancel, and on OK calls stop_sharing_with for that household and drops it from the list',
         shKept.stops === 0 && shKept.list === 1 && JSON.stringify(shStop.stops) === JSON.stringify([{ p_household: '99999999-9999-4999-8999-999999999999' }])
-        && shStop.list === 0 && /Stop letting The Testers browse our recipes/.test(shStop.confirms[0]) && /Nobody yet/.test(shStop.text), JSON.stringify([shKept, shStop]));
+        && shStop.list === 0 && /Stop letting The Testers browse our recipes/.test(shAsked) && /Nobody yet/.test(shStop.text), JSON.stringify([shKept, shStop, shAsked]));
 
   /* They stop sharing with us: the next load drops their library, and the switch goes. */
   await sh.evaluate(async () => { state.library = '99999999-9999-4999-8999-999999999999';
@@ -6951,8 +6965,8 @@ const check = (name, pass, detail) => {
   }, [PM_TODAY, PM_TOMORROW]);
   const pmBackup = await pmPage.evaluate(() => JSON.stringify(exportPayload()));
   pmM = await pmPage.evaluate(() => window.__WRITES__.length);
-  pmPage.once('dialog', d => d.accept());
   await pmPage.setInputFiles('#importFileInput', { name: 'kitchen-backup-pm.json', mimeType: 'application/json', buffer: Buffer.from(pmBackup) });
+  await answerAsk(pmPage, true);
   await pmPage.waitForTimeout(1200);
   await pmDrain(pmPage);
   const pmImp = await pmPage.evaluate(([m, tomorrow]) => {
@@ -7106,21 +7120,23 @@ const check = (name, pass, detail) => {
   check('    EXPORT DATA carries cookAhead on the day and on the diary entries only where set',
         JSON.stringify(caExport.plan) === '[true,false]' && caExport.plainDay && caExport.diary === 2 && caExport.ordinary >= 1, JSON.stringify(caExport));
 
-  /* Undo: tapping ✓ COOKED AHEAD asks, and on yes deletes that row and takes the date out of the history. */
+  /* Tapping ✓ COOKED AHEAD takes it out at once, with UNDO in the toast (Stage 7, Dec 2026): UNDO writes the same row back,
+     and tapping again takes it out for good. */
   caM = await caPage.evaluate(() => window.__WRITES__.length);
-  caPage.once('dialog', d => d.dismiss());
   await caPage.click(`.day-row[data-date="${PM_TODAY}"] [data-action="uncookAhead"]`);
+  await caPage.waitForTimeout(150);
+  await caPage.click('.toast .toast-undo');
   await pmDrain(caPage);
-  const caKept = await caPage.evaluate(([m, today, r1]) => ({ deletes: window.__WRITES__.slice(m).filter(w => w.table === 'recipe_logs').length,
+  const caKept = await caPage.evaluate(([m, today, r1]) => ({ ops: window.__WRITES__.slice(m).filter(w => w.table === 'recipe_logs').map(w => w.op),
     history: loadRecipes().find(r => r.id === r1).history.includes(today) }), [caM, PM_TODAY, PM_R1]);
-  caPage.once('dialog', d => d.accept());
+  caM = await caPage.evaluate(() => window.__WRITES__.length);
   await caPage.click(`.day-row[data-date="${PM_TODAY}"] [data-action="uncookAhead"]`);
   await caPage.waitForTimeout(200); await pmDrain(caPage);
   const caUndone = await caPage.evaluate(([m, today, r1]) => ({ ops: window.__WRITES__.slice(m).filter(w => w.table === 'recipe_logs').map(w => w.op),
     history: loadRecipes().find(r => r.id === r1).history.includes(today), stats: computeHistoryStats(loadRecipes()).totalMeals,
     pill: (document.querySelector(`.day-row[data-date="${today}"] .day-recipe-cooked`) || {}).textContent || '' }), [caM, PM_TODAY, PM_R1]);
-  check('    ✓ COOKED AHEAD asks first (cancel changes nothing); yes deletes that one log and takes the date out of the history and the stats',
-        caKept.deletes === 0 && caKept.history && JSON.stringify(caUndone.ops) === '["delete"]' && !caUndone.history
+  check('    ✓ COOKED AHEAD takes it out at once and UNDO writes it back; taken out, the one log is deleted and the date leaves the history and the stats',
+        JSON.stringify(caKept.ops) === '["delete","insert"]' && caKept.history && JSON.stringify(caUndone.ops) === '["delete"]' && !caUndone.history
         && caUndone.stats === caStatsBefore && caUndone.pill === 'COOKED ✓', JSON.stringify([caKept, caUndone, caStatsBefore]));
 
   /* PRE-MADE over COOK AHEAD clears it, and a removed dish takes its slot with it (the lists stay in step). */
@@ -7561,8 +7577,8 @@ const check = (name, pass, detail) => {
   /* Writes held back for the import, so the cache is read as the import set it, before its history write lands and
      rebuilds it from the rows it sent: each holds a gap of its own, and the two are checked apart. */
   const [lxM2, lxL2] = await lx.evaluate(() => { window.__WRITE_DELAY__ = 1500; return [window.__WRITES__.length, window.__LOG__.length]; });
-  lx.once('dialog', d => d.accept());
   await lx.setInputFiles('#importFileInput', { name: 'lx-backup.json', mimeType: 'application/json', buffer: Buffer.from(lxBackup) });
+  await answerAsk(lx, true);
   await lx.waitForTimeout(500);
   const lxImpEarly = await lx.evaluate(([missing, l]) => ({ cache: loadDiary().some(e => e.recipeId === missing), total: loadDiary().length,
     sentYet: window.__LOG__.slice(l).includes('write-done:recipe_logs') }), [LC_MISSING, lxL2]);
@@ -7669,8 +7685,8 @@ const check = (name, pass, detail) => {
   await lx.evaluate(y => { state.historySelectedDate = y; showView('history'); }, LC_YESTERDAY);
   await lx.waitForTimeout(250);
   let lxConfirm = '';
-  lx.once('dialog', d => { lxConfirm = d.message(); d.accept(); });
   await lx.click(`[data-delete-log="${lxEntry}"]`);
+  lxConfirm = await answerAsk(lx, true);
   await lx.waitForTimeout(250);
   await lxDrain();
   const lxBack = await lx.evaluate(([y, id, entry]) => {
@@ -7909,11 +7925,20 @@ const check = (name, pass, detail) => {
 
   // F42: one setting sends its own column, nothing else from this tab's copy.
   const hhM1 = await hhNo.evaluate(() => window.__WRITES__.length);
-  await hhNo.evaluate(() => setSetting('darkMode', 'dark'));
+  await hhNo.evaluate(() => setSetting('weekStartDay', 4));
   await hhDrain(hhNo);
   const hhSet = await hhNo.evaluate(m => window.__WRITES__.slice(m).filter(w => w.table === 'household_settings').map(w => Object.keys(w.rows || {}).sort().join(',')), hhM1);
-  check('    changing DARK MODE sends that column only, not the week\'s first day this tab last saw (F42)',
-        JSON.stringify(hhSet) === JSON.stringify(['dark_mode,household_id,updated_at']), JSON.stringify(hhSet));
+  check('    changing the week\'s first day sends that column only, nothing else this tab last saw (F42)',
+        JSON.stringify(hhSet) === JSON.stringify(['household_id,updated_at,week_start_day']), JSON.stringify(hhSet));
+
+  /* APPEARANCE is this device's own (Dec 2026, PLAN-MODERNIST-ONLY §1.4): choosing it writes nothing to the household. */
+  const hhMTheme = await hhNo.evaluate(() => window.__WRITES__.length);
+  await hhNo.evaluate(() => { renderSettings(); const el = document.getElementById('setDarkMode'); el.value = 'dark'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await hhDrain(hhNo);
+  const hhDark = await hhNo.evaluate(m => ({ theme: document.documentElement.getAttribute('data-theme'), mirror: localStorage.getItem('kitchen.darkMode'),
+    writes: window.__WRITES__.slice(m).filter(w => w.table === 'household_settings').length }), hhMTheme);
+  check('    choosing APPEARANCE paints this device and writes nothing to the household\'s settings',
+        hhDark.theme === 'dark' && hhDark.mirror === 'dark' && hhDark.writes === 0, JSON.stringify(hhDark));
 
   // F25: a recipe save names no favourite; a source merge updates three columns of each recipe it touches.
   const hhM2 = await hhNo.evaluate(() => window.__WRITES__.length);
@@ -7961,6 +7986,18 @@ const check = (name, pass, detail) => {
         hhCopy === 'Test Soup', String(hhCopy));
   await hhNo.close();
 
+  /* A device that has never stored an APPEARANCE starts from the household's old shared choice, so nothing changes on the
+     day; one that has its own keeps it, whatever the household row says. */
+  const hhSeedRow = { household_settings: [{ household_id: HH_HOUSE, week_start_day: 5, dark_mode: 'dark' }] };
+  const hhSeed = await hhOpen('appearance seed', hhSeedRow);
+  const seedOut = await hhSeed.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), mirror: localStorage.getItem('kitchen.darkMode') }));
+  await hhSeed.close();
+  const hhOwn = await hhOpen('appearance own', hhSeedRow, () => { try { localStorage.setItem('kitchen.darkMode', 'light'); } catch (e) {} });
+  const ownOut = await hhOwn.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), mirror: localStorage.getItem('kitchen.darkMode') }));
+  await hhOwn.close();
+  check('    a new device starts from the household\'s dark_mode; a device with its own APPEARANCE keeps it',
+        seedOut.theme === 'dark' && seedOut.mirror === 'dark' && ownOut.theme === 'light' && ownOut.mirror === 'light', JSON.stringify([seedOut, ownOut]));
+
   // F40: changing the week's first day asks, then clears the ticks it would strand; cancelling changes nothing.
   const hhWeek = await hhOpen('week start');
   const hhTick = await hhWeek.evaluate(() => {
@@ -7971,14 +8008,14 @@ const check = (name, pass, detail) => {
   });
   await hhDrain(hhWeek);
   let hhAsk = '';
-  hhWeek.once('dialog', d => { hhAsk = d.message(); d.dismiss(); });
   await hhWeek.evaluate(to => { const s = document.getElementById('setWeekStart'); s.value = String(to); s.dispatchEvent(new Event('change')); }, hhTick.to);
+  hhAsk = await answerAsk(hhWeek, false);
   await hhWeek.waitForTimeout(200);
   const hhKept = await hhWeek.evaluate(t => ({ start: weekStartDay(), select: document.getElementById('setWeekStart').value,
     ticked: !!(loadShoppingChecked()[t.week] || {})['made-up item'] }), hhTick);
   const hhM4 = await hhWeek.evaluate(() => window.__WRITES__.length);
-  hhWeek.once('dialog', d => d.accept());
   await hhWeek.evaluate(to => { const s = document.getElementById('setWeekStart'); s.value = String(to); s.dispatchEvent(new Event('change')); }, hhTick.to);
+  await answerAsk(hhWeek, true);
   await hhWeek.waitForTimeout(200);
   await hhDrain(hhWeek);
   const hhMoved = await hhWeek.evaluate(([m, t]) => ({ start: weekStartDay(), ticked: !!(loadShoppingChecked()[t.week] || {})['made-up item'],
@@ -11754,8 +11791,7 @@ const check = (name, pass, detail) => {
   xtM = await xtMark();
   /* The fixture's own tick for this week (it names nothing on the list) is counted in the question with the one made above. */
   let xtAsked = '';
-  xt.once('dialog', d => { xtAsked = d.message(); d.accept(); });
-  await xt.click('#shopClearBtn'); await xt.waitForTimeout(200); await xtDrain();
+  await xt.click('#shopClearBtn'); xtAsked = await answerAsk(xt, true); await xt.waitForTimeout(200); await xtDrain();
   const xtClear = await xtWrites(xtM), xtAfterClear = await xtList();
   check('    CLEAR TICKS says the ticked extra will be taken off, deletes that one row by its id, and unticks the recipe row',
         /Untick all \d+ items? on this list\?/.test(xtAsked) && /1 ticked item you added will be taken off/.test(xtAsked)
@@ -11770,8 +11806,8 @@ const check = (name, pass, detail) => {
         xtGone.length === 1 && xtGone[0].op === 'delete' && xtGone[0].ins === 'id:1' && !(await xtList()).some(r => r.name === 'Zq washing powder'), JSON.stringify(xtGone));
 
   xtM = await xtMark();
-  xt.once('dialog', d => d.accept());
   await xt.setInputFiles('#importFileInput', { name: 'kitchen-backup-xt.json', mimeType: 'application/json', buffer: Buffer.from(xtFile) });
+  await answerAsk(xt, true);
   await xt.waitForTimeout(1200); await xtDrain();
   const xtIn = (await xtWrites(xtM)).filter(w => w.table === 'shopping_extras' && w.op === 'upsert').flatMap(w => w.rows).map(r => [r.name, r.aisle, r.amount || '', !!r.ticked].join('|')).sort();
   const xtBack = (await xt.evaluate(() => loadShoppingExtras().map(x => x.name))).sort();
@@ -11835,8 +11871,7 @@ const check = (name, pass, detail) => {
   await xr.click('.shop-extra[data-name="Zq washing powder"] input', { force: true }); await xr.click('.shop-extra[data-name="Zq tea"] input', { force: true });
   await xr.waitForTimeout(150); await xrDrain();
   xrM = await xrMark();
-  xr.once('dialog', d => d.accept());
-  await xr.click('#shopClearBtn'); await xr.waitForTimeout(200); await xrDrain();
+  await xr.click('#shopClearBtn'); await answerAsk(xr, true); await xr.waitForTimeout(200); await xrDrain();
   const xrW3 = await xrWrites(xrM);
   await xr.click('#shopRegularsBtn'); await xr.waitForTimeout(150);
   const xr3 = await xrState();
@@ -11973,8 +12008,8 @@ const check = (name, pass, detail) => {
   const xaFile = await xa.evaluate(() => JSON.stringify(exportPayload()));
   const xaOut = (JSON.parse(xaFile).shoppingExtraAisles || []).map(m => [m.name, m.label, m.aisle].join('|')).sort();
   xaM = await xaMark();
-  xa.once('dialog', d => d.accept());
   await xa.setInputFiles('#importFileInput', { name: 'kitchen-backup-xa.json', mimeType: 'application/json', buffer: Buffer.from(xaFile) });
+  await answerAsk(xa, true);
   await xa.waitForTimeout(1200); await xaDrain();
   const xaIn = (await xaWrites(xaM)).filter(w => /^shopping_extra_aisles:upsert/.test(w));
   check('    EXPORT DATA carries the remembered aisles and IMPORT DATA puts them back, upserted on the household and the name',

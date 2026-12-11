@@ -1690,7 +1690,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2026-11-25.2">
+<link rel="stylesheet" href="styles/modernist.css?v=2026-12-11.1">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -2170,7 +2170,7 @@
           <div class="side-label">APPEARANCE</div>
           <p class="subtle">Follow the system and the app changes when your device does,
             which on most tablets means it goes dark in the evening. Light and dark
-            override that. The choice is shared with the household.</p>
+            override that. This device only.</p>
           <select class="sort" id="setDarkMode" aria-label="Appearance"></select>
         </div>
 
@@ -2332,6 +2332,17 @@
 </div>
 
 <!-- H1: asked immediately after a cook is logged, never before it. -->
+<!-- The house's "are you sure" (askConfirm), for what cannot be undone. Stage 7: the browser's confirm() box is no longer used. -->
+<div class="modal-overlay" id="askOverlay">
+  <div class="mini-panel" role="alertdialog" aria-modal="true" aria-labelledby="askHeading" aria-describedby="askText">
+    <h2 id="askHeading">Are you sure?</h2>
+    <p class="subtle" id="askText"></p>
+    <div class="mini-actions">
+      <button class="link-btn" id="askCancel">CANCEL</button>
+      <button class="btn primary" id="askOk">OK</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="mealTypeOverlay">
   <div class="mini-panel" role="dialog" aria-modal="true" aria-labelledby="mealTypeHeading">
     <h2 id="mealTypeHeading">Which meal was that?</h2>
@@ -2542,7 +2553,7 @@
   <div id="sourcePhotoBody"></div>
 </div>
 
-<script src="core.js?v=2026-12-11.1"></script>
+<script src="core.js?v=2026-12-11.2"></script>
 <script>
 /* The core this page was built for (see the header of core.js). A device
    can briefly hold one file new and the other old after a deploy, because
@@ -2550,12 +2561,12 @@
    have loaded at all on a flaky connection. Either way the page says so and
    offers a reload, rather than run on a mismatched pair. Bump this and
    KITCHEN_CORE_VERSION together; test/core.test.js fails if they differ. */
-const EXPECTED_CORE_VERSION = '2026-12-11.1';
+const EXPECTED_CORE_VERSION = '2026-12-11.2';
 /* The app's own version (issue #91, 11 Oct 2026): the first entry of changelog.json, which says in plain words what
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2026-11-25.2';
+const APP_VERSION = '2026-12-11.1';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
@@ -3586,7 +3597,7 @@ function mountFlow(container, parsed, opts){
 function exportNodeAsPng(node, filename, opts){
   opts = opts || {};
   if(typeof html2canvas === 'undefined'){
-    alert('PNG export needs an internet connection the first time it loads. Check your connection and reload.');
+    showToast('PNG export needs an internet connection the first time it loads. Check your connection and reload.');
     return;
   }
 
@@ -3675,7 +3686,7 @@ function exportNodeAsPng(node, filename, opts){
   }).catch(err=>{
     restore();
     console.error(err);
-    alert("Couldn't export the PNG — try again.");
+    showToast("Couldn't export the PNG. Try again.");
   });
 }
 
@@ -3721,7 +3732,7 @@ const DEFAULT_WEEK_START_DAY = 5;
 const cache = {
   recipes: [], keywords: [], plan: {}, shortlist: [],
   groups: [], swaps: [], shoppingChecked: {},
-  settings: { weekStartDay: DEFAULT_WEEK_START_DAY, darkMode: 'system', remindAt: 1200, calendarAuto: false, calendarAutoRemind: false },
+  settings: { weekStartDay: DEFAULT_WEEK_START_DAY, remindAt: 1200, calendarAuto: false, calendarAutoRemind: false },
   aliases: [],
   aisleOverrides: [],
   shoppingExtras: [],
@@ -3938,7 +3949,7 @@ function renderWhatsNew(){
   const list = document.getElementById('whatsNewList');
   if(!changelogCache){ list.innerHTML = `<p class="subtle">What's new needs a connection.</p>`; return; }
   list.innerHTML = changelogCache.slice(0, 5).map(e=> `<div class="whats-new-entry">
-      <div class="whats-new-head">${escapeHtml(new Date(e.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))} · ${escapeHtml(e.version)}${(e.issues || []).map(n=>
+      <div class="whats-new-head">${escapeHtml(ukDate(e.date))} · ${escapeHtml(e.version)}${(e.issues || []).map(n=>
         ` · <a href="https://github.com/crispy-lettuce/RecipeFlowKeeper/issues/${encodeURIComponent(n)}" target="_blank" rel="noopener">#${escapeHtml(String(n))}</a>`).join('')}</div>
       <ul>${(e.changes || []).map(c=> `<li>${escapeHtml(c)}</li>`).join('')}</ul>
     </div>`).join('');
@@ -4227,7 +4238,6 @@ async function hydrate(opts){
   });
   cache.settings = {
     weekStartDay: settings.data ? settings.data.week_start_day : DEFAULT_WEEK_START_DAY,
-    darkMode: (settings.data && settings.data.dark_mode) || 'system',
     remindAt: validRemindAt(settings.data && settings.data.calendar_remind_at),
     calendarAuto: !!(settings.data && settings.data.calendar_auto),
     calendarAutoRemind: !!(settings.data && settings.data.calendar_auto_remind),
@@ -4241,11 +4251,13 @@ async function hydrate(opts){
      row has nothing to tell by, and was read as "not in" (F23: two of three households, when the review looked), so
      for it the column is asked about on its own. */
   calendarAutoAvailable = settings.data ? 'calendar_auto' in settings.data : !autoColumns.error;
-  /* The database is the source of truth; the boot script painted from the
-     localStorage mirror. This is where the two are reconciled — on this
-     device for the first time, or after the setting was changed on another,
-     the mirror is wrong and this corrects it (and rewrites the mirror). */
-  applyTheme(cache.settings.darkMode);
+  /* APPEARANCE is this device's own since Dec 2026 (docs/PLAN-MODERNIST-ONLY.md §1.4): the localStorage mirror the boot
+     script paints from is the setting, and household_settings.dark_mode is no longer written. It is read here once, on a
+     device that has never stored a choice, so that the household's choice is where each device starts and nothing
+     changes on the day the new version arrives. After that the device's own choice is all there is. */
+  let storedTheme = null;
+  try { storedTheme = localStorage.getItem('kitchen.darkMode'); } catch(e){ /* blocked storage: the boot script's default stands */ }
+  if(storedTheme === null && settings.data && THEME_MODES.indexOf(settings.data.dark_mode) !== -1) applyTheme(settings.data.dark_mode);
   cache.aliases = aliases.data.map(row=>({
     id: row.id, kind: row.kind, alias: row.alias, canonical: row.canonical || ''
   }));
@@ -4455,7 +4467,6 @@ function saveSettings(next){
     const { error } = await sb.from('household_settings').upsert({
       household_id: HOUSEHOLD_ID,
       week_start_day: next.weekStartDay,
-      dark_mode: next.darkMode || 'system',
       /* Only once the migration is in: before it the column does not exist and the save would fail. */
       ...(calendarAvailable ? { calendar_remind_at: validRemindAt(next.remindAt) } : {}),
       /* The automatic toggles (add-calendar-auto), on the same terms: never a column that may not exist. */
@@ -4470,7 +4481,6 @@ function saveSettings(next){
    when it changed DARK MODE. The whole row stays for the import, where the file is the truth. */
 const SETTING_COLUMNS = {
   weekStartDay: v=> ({ week_start_day: v }),
-  darkMode: v=> ({ dark_mode: v || 'system' }),
   remindAt: v=> calendarAvailable ? { calendar_remind_at: validRemindAt(v) } : null,
   calendarAuto: v=> calendarAutoAvailable ? { calendar_auto: !!v } : null,
   calendarAutoRemind: v=> calendarAutoAvailable ? { calendar_auto_remind: !!v } : null,
@@ -4801,11 +4811,10 @@ function replaceRecipeNotes(list){
   cache.recipeNotes = list;
   return queueWrite('cooking notes', ()=> pushList('recipe_notes', list.map(recipeNoteToRow)), { whole: true });
 }
-/* A note's date in the British order, the same on every device: "30 SEP 2026". */
-const NOTE_MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+/* A note's date in the British order, the same on every device: "30 SEP 2026", ukDate in a label's capitals. */
 function noteDateLabel(iso){
   const d = new Date(iso);
-  return isNaN(d) ? '' : `${d.getDate()} ${NOTE_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return isNaN(d) ? '' : ukDate(d, { year: true }).toUpperCase();
 }
 
 /* Whole-table replace. Import only — see pushList. */
@@ -5845,9 +5854,9 @@ function isoLocal(d){
   return `${y}-${m}-${day}`;
 }
 function todayStr(){ return isoLocal(new Date()); }
+/* "15 Sep", with the year when it is not this year's (ukDate, core.js: one way of writing a date on every device, Stage 7). */
 function formatDate(iso){
-  try{ return new Date(iso+'T00:00:00').toLocaleDateString(undefined, {day:'numeric', month:'short'}); }
-  catch(e){ return iso; }
+  return ukDate(iso, { year: typeof iso === 'string' && iso.slice(0, 4) !== todayStr().slice(0, 4) });
 }
 
 /* =====================================================================
@@ -6088,18 +6097,99 @@ function clearAllFilters(){
 }
 
 /* ============================= TOAST ============================= */
-function showToast(msg){
+/* A toast, or with { undo } one that carries UNDO for ten seconds (Stage 7: undo, not "Are you sure?"). What can be put back is done
+   at once and UNDO puts it back; a later toast replaces this one, and its UNDO with it, as one action follows another. */
+function showToast(msg, opts){
+  const o = opts || {};
   let toast = document.querySelector('.toast');
   if(!toast){
     toast = document.createElement('div');
     toast.className = 'toast';
+    toast.setAttribute('role', 'status');
     document.body.appendChild(toast);
   }
   toast.textContent = msg;
+  toast.classList.toggle('has-undo', !!o.undo);
+  if(o.undo){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-undo';
+    b.textContent = 'UNDO';
+    b.addEventListener('click', ()=>{
+      toast.classList.remove('show', 'has-undo');
+      b.remove();
+      o.undo();
+    }, { once: true });
+    toast.appendChild(b);
+  }
   toast.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(()=> toast.classList.remove('show'), 2600);
+  toast._t = setTimeout(()=>{ toast.classList.remove('show'); toast.querySelectorAll('.toast-undo').forEach(x=> x.remove()); }, o.undo ? 10000 : 2600);
 }
+
+/* The house's own "are you sure", for what cannot be undone (Stage 7): never the browser's box, which is drawn in the browser's
+   style and, in a tablet's app window, can be stopped from showing at all. Resolves true for the button, false for CANCEL, Esc or the
+   backdrop. */
+function askConfirm(text, opts){
+  const o = opts || {};
+  const ov = document.getElementById('askOverlay');
+  document.getElementById('askHeading').textContent = o.title || 'Are you sure?';
+  document.getElementById('askText').textContent = text;
+  const ok = document.getElementById('askOk');
+  ok.textContent = o.ok || 'OK';
+  ok.classList.toggle('danger-fill', !!o.danger);
+  return new Promise(resolve=>{
+    const done = v=>{ ov.classList.remove('open'); ok.onclick = null; document.getElementById('askCancel').onclick = null; ov._close = null; resolve(v); };
+    ok.onclick = ()=> done(true);
+    document.getElementById('askCancel').onclick = ()=> done(false);
+    ov._close = ()=> done(false);
+    ov.classList.add('open');
+    ok.focus();
+  });
+}
+
+/* One way to open an overlay (Stage 7). Whatever opens a dialog or a sheet, this layer sees it open: focus moves into it, and the page
+   behind is inert; Esc, or a tap on the backdrop, closes it as its own close control would; and focus returns to what opened it. Each
+   overlay keeps its own open and close functions, which do its own work, and this does only what every one of them should. */
+(function overlayLayer(){
+  const app = document.querySelector('.app');
+  const list = ()=> [...document.querySelectorAll('.modal-overlay, .filter-sheet')];
+  const isOpen = o=> o.classList.contains('filter-sheet') ? !o.hidden : o.classList.contains('open');
+  const openers = new Map();
+  const closer = o=> o._close || (()=>{
+    const c = o.querySelector('#filterSheetClose, .modal-close, [data-overlay-close], .mini-actions .link-btn, [id$="Cancel"], [id$="CancelBtn"], [id$="CloseBtn"]');
+    if(c) c.click();
+  });
+  const sync = o=>{
+    if(isOpen(o)){
+      if(!openers.has(o)){
+        openers.set(o, document.activeElement);
+        requestAnimationFrame(()=>{
+          if(!isOpen(o) || o.contains(document.activeElement)) return;
+          const f = o.querySelector('[autofocus], input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])');
+          if(f) f.focus({ preventScroll: true });
+        });
+      }
+    } else if(openers.has(o)){
+      const back = openers.get(o);
+      openers.delete(o);
+      const at = document.activeElement;
+      if(back && back.isConnected && back !== document.body && (!at || at === document.body || o.contains(at))) back.focus({ preventScroll: true });
+    }
+    app.inert = list().some(isOpen);
+  };
+  const watch = new MutationObserver(ms=> ms.forEach(m=> sync(m.target)));
+  list().forEach(o=>{
+    watch.observe(o, { attributes: true, attributeFilter: ['class', 'hidden'] });
+    o.addEventListener('click', e=>{ if(e.target === o && isOpen(o)) closer(o)(); });
+  });
+  /* Last of the page's listeners, so an overlay that already answers Esc itself has closed by now and is left alone. */
+  document.addEventListener('keydown', e=>{
+    if(e.key !== 'Escape' || e.defaultPrevented) return;
+    const top = list().filter(isOpen).pop();
+    if(top){ e.preventDefault(); closer(top)(); }
+  });
+})();
 
 /* ============================= VIEW SWITCHING ============================= */
 function showView(name){
@@ -6999,10 +7089,9 @@ document.getElementById('groupExportPngBtn').addEventListener('click', ()=>{
 document.getElementById('groupUngroupBtn').addEventListener('click', ()=>{
   const group = loadGroups().find(g=>g.id === state.selectedGroupId);
   if(!group) return;
-  if(!confirm('Ungroup these recipes? They\'ll stay assigned to the day, just no longer tied together.')){
-    return;
-  }
+  /* Done at once, with UNDO, which saves the same group back (Stage 7): the dishes never left the day. */
   deleteGroup(group.id);
+  showToast('Ungrouped: the dishes stay on the day', { undo: ()=>{ saveGroup(group); if(state.view === 'planner') renderPlanner(); } });
   showView('planner');
   renderPlanner();
 });
@@ -7652,11 +7741,12 @@ document.getElementById('shortlistBtn').addEventListener('click', ()=>{
   showToast(`Added "${recipe.title}" to the shortlist`);
 });
 
-document.getElementById('deleteBtn').addEventListener('click', ()=>{
+document.getElementById('deleteBtn').addEventListener('click', async ()=>{
   const recipe = loadRecipes().find(r=>r.id === state.selectedRecipeId);
   if(!recipe) return;
   const noteCount = notesForRecipe(recipe.id).length;
-  if(!confirm(`Delete "${recipe.title}"?${noteCount ? ` Its ${noteCount === 1 ? 'cooking note goes' : noteCount + ' cooking notes go'} with it.` : ''} This can't be undone.`)) return;
+  if(!(await askConfirm(`${noteCount ? `Its ${noteCount === 1 ? 'cooking note goes' : noteCount + ' cooking notes go'} with it, and so does` : 'So does'} its cooking history. This can't be undone.`,
+    { title: `Delete "${recipe.title}"?`, ok: 'DELETE', danger: true }))) return;
   /* Plan days, groups and shortlist entries pointing at it are tidied by
      deleteRecipe. They used to be left dangling on purpose, to render as
      "Recipe removed" rather than look unplanned; the count only ever grew. */
@@ -7694,7 +7784,7 @@ function dayList(){
   return days;
 }
 function formatDayLabel(d){
-  return d.toLocaleDateString(undefined,{weekday:'short'}).toUpperCase() + ' ' + d.getDate();
+  return ukDate(d, { only: 'weekday' }).toUpperCase() + ' ' + d.getDate();
 }
 /* Which day a week starts on is a household setting (Settings screen), because
    a shop done every Friday wants its weeks to break on Fridays. Everything that
@@ -7722,8 +7812,8 @@ function weekBucketLabel(i, bucketDays){
    alike (docs/PLAN-MODERNIST.md). The week after next has its dates, so it needs no "WEEK OF" date of its own. */
 function weekDatesLabel(days){
   if(!days.length) return '';
-  /* Fixed, not the browser's: a British browser calls September "Sept", and the design's labels are three letters. */
-  const month = d => ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()];
+  /* ukDate's month, never the browser's (a British browser calls September "Sept"), in a label's capitals. */
+  const month = d => ukDate(d).split(' ')[1].toUpperCase();
   const first = days[0], last = days[days.length - 1];
   return first.getMonth() === last.getMonth()
     ? `${first.getDate()}–${last.getDate()} ${month(last)}` : `${first.getDate()} ${month(first)}–${last.getDate()} ${month(last)}`;
@@ -8313,7 +8403,7 @@ function pastDayHtml(d, iso, entry, recipes, adHoc){
     inner = `<div class="day-main day-main-empty"><span class="day-away">NOTHING PLANNED</span></div>`;
   }
   return `<div class="day-row past" data-date="${iso}">
-    <div class="day-num"><span class="day-dow">${d.toLocaleDateString(undefined,{weekday:'short'}).toUpperCase()}</span><span class="day-date">${d.getDate()}</span></div>
+    <div class="day-num"><span class="day-dow">${ukDate(d, { only: 'weekday' }).toUpperCase()}</span><span class="day-date">${d.getDate()}</span></div>
     ${inner}
   </div>`;
 }
@@ -8518,7 +8608,7 @@ function renderPlannerDays(){
       }
 
       html += `<div class="day-row${isToday?' today':''}${folded ? ' in-folded-week' : ''}${(state.selectedShortlistId && state.groupingDate!==iso)?' assignable':''}" data-date="${iso}">
-        <div class="day-num"><span class="day-dow">${d.toLocaleDateString(undefined,{weekday:'short'}).toUpperCase()}</span><span class="day-date">${d.getDate()}</span>${isToday?'<span class="today-tag">TODAY</span>':''}${dayCal}</div>
+        <div class="day-num"><span class="day-dow">${ukDate(d, { only: 'weekday' }).toUpperCase()}</span><span class="day-date">${d.getDate()}</span>${isToday?'<span class="today-tag">TODAY</span>':''}${dayCal}</div>
         ${inner}
       </div>`;
     });
@@ -8733,7 +8823,7 @@ document.getElementById('premadeCancel').addEventListener('click', closePremadeA
 document.getElementById('premadeOverlay').addEventListener('click', e=>{ if(e.target.id === 'premadeOverlay') closePremadeAsk(); });
 
 function initPlannerListeners(){
-  document.getElementById('dayList').addEventListener('click', e=>{
+  document.getElementById('dayList').addEventListener('click', async e=>{
     /* Before the day-row test: the week label sits outside every day row. */
     const weekBtn = e.target.closest('[data-action="calWeek"]');
     if(weekBtn){
@@ -8877,11 +8967,9 @@ function initPlannerListeners(){
       const entry = loadDiary().find(x=> x.id === actionEl.dataset.logId);
       if(!entry) return;
       const name = diaryEntryTitle(entry);
-      /* A day still to come has had nothing eaten, so nothing is asked. Today or earlier is history by now, and takes the question
-         History's REMOVE asks. */
-      if(entry.cookedOn <= todayStr() && !confirm(`Remove "${name}" from ${formatDate(entry.cookedOn)}?`)) return;
+      /* Done at once, with UNDO, which writes the same row back under the same id (Stage 7): nothing about it is lost. */
       deleteDiaryEntry(entry.id);
-      showToast(`Removed "${name}"`);
+      showToast(`Removed "${name}"`, { undo: ()=>{ addDiaryEntry({ ...entry }); renderPlanner(); updateSidebarCounts(); } });
       renderPlanner();
     } else if(action === 'removeOne'){
       const idx = parseInt(actionEl.dataset.idx, 10);
@@ -8930,10 +9018,10 @@ function initPlannerListeners(){
       }
     } else if(action === 'ungroup'){
       const groupId = actionEl.dataset.groupId;
-      if(confirm('Ungroup these recipes? They\'ll stay assigned to the day, just no longer tied together.')){
-        deleteGroup(groupId);
-        renderPlanner();
-      }
+      const group = loadGroups().find(g=> g.id === groupId);
+      deleteGroup(groupId);
+      renderPlanner();
+      if(group) showToast('Ungrouped: the dishes stay on the day', { undo: ()=>{ saveGroup(group); renderPlanner(); } });
     } else if(action === 'viewGroup'){
       openGroup(actionEl.dataset.groupId, 'planner');
     } else if(action === 'premade'){
@@ -8954,11 +9042,11 @@ function initPlannerListeners(){
     } else if(action === 'uncookAhead'){
       const id = planRecipeIds(loadPlan()[date])[parseInt(actionEl.dataset.idx, 10)];
       const ahead = loadDiary().find(e=> e.cookAhead && e.recipeId === id && e.cookedOn === date);
-      if(ahead && confirm('Take this out of your cooking stats? It was cooked ahead, so it is not in the food diary either.')){
+      if(ahead){
         deleteDiaryEntry(ahead.id);
         renderPlanner();
         updateSidebarCounts();
-        showToast('Taken out of your cooking stats');
+        showToast('Taken out of your cooking stats', { undo: ()=>{ addDiaryEntry({ ...ahead }); renderPlanner(); updateSidebarCounts(); } });
       }
     } else if(action === 'cooked'){
       const ents = planEntries(loadPlan()[date]);
@@ -9564,15 +9652,17 @@ function initShoppingListeners(){
     if(state.shoppingRecipe) openRecipe(state.shoppingRecipe.recipeId, 'recipes');
   });
 
-  document.getElementById('shopClearBtn').addEventListener('click', ()=>{
+  document.getElementById('shopClearBtn').addEventListener('click', async ()=>{
     const body = document.getElementById('shopBody');
     const weekStart = body.dataset.weekStart;
     if(body.dataset.recipeId){
       const held = state.shoppingRecipeTicks[body.dataset.recipeId] || {};
       const n = Object.keys(held).length;
-      if(!n || !confirm(`Untick all ${n} item${n===1?'':'s'} on this list?`)) return;
-      delete state.shoppingRecipeTicks[body.dataset.recipeId];
+      if(!n) return;
+      const id = body.dataset.recipeId;
+      delete state.shoppingRecipeTicks[id];
       renderShopping();
+      showToast(`Unticked ${n} item${n===1?'':'s'}`, { undo: ()=>{ state.shoppingRecipeTicks[id] = held; renderShopping(); } });
       return;
     }
     const all = loadShoppingChecked();
@@ -9583,7 +9673,7 @@ function initShoppingListeners(){
     if(!keys.length && !done.length) return;
     const ask = (keys.length ? `Untick all ${keys.length} item${keys.length===1?'':'s'} on this list?` : '')
       + (done.length ? `${keys.length ? ' ' : ''}The ${done.length} ticked item${done.length===1?'':'s'} you added will be taken off the list.` : '');
-    if(!confirm(ask)) return;
+    if(!(await askConfirm(ask, { title: 'Clear the ticks?', ok: 'CLEAR TICKS' }))) return;
     if(keys.length){
       keys.forEach(k=> delete all[weekStart][k]);
       if(!Object.keys(all[weekStart]).length) delete all[weekStart];
@@ -9971,7 +10061,7 @@ function renderHistoryCalendar(){
   /* A word at the foot of a cell: TODAY, COOKED or AD HOC (docs/PLAN-MODERNIST.md). */
 
   document.getElementById('historyMonthLabel').textContent =
-    new Date(year, month, 1).toLocaleDateString(undefined, {month:'long', year:'numeric'});
+    ukDate(new Date(year, month, 1), { only: 'month' });
 
   document.getElementById('historyWeekdayLabels').innerHTML =
     weekdaysInDisplayOrder().map(wd=>`<span>${WEEKDAY_NAMES[wd]}</span>`).join('');
@@ -10016,7 +10106,7 @@ function renderHistoryDayDetail(){
   }
   const iso = state.historySelectedDate;
   const entries = historyByDate(loadRecipes()).get(iso) || [];
-  const label = new Date(iso+'T00:00:00').toLocaleDateString(undefined, {weekday:'long', day:'numeric', month:'long'});
+  const label = ukDate(iso, { long: true });
 
   const body = entries.length
     ? entries.map(e=>{
@@ -10045,7 +10135,7 @@ function renderHistoryDayDetail(){
     btn.addEventListener('click', ()=> openRecipe(btn.dataset.recipeId, 'history'));
   });
   el.querySelectorAll('[data-delete-log]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
+    btn.addEventListener('click', async ()=>{
       const entry = loadDiary().find(x=>x.id === btn.dataset.deleteLog);
       if(!entry) return;
       const name = diaryEntryTitle(entry);
@@ -10054,8 +10144,8 @@ function renderHistoryDayDetail(){
          dish on the Planner, and does. */
       const day = entry.premade ? planEntries(loadPlan()[entry.cookedOn]) : [];
       const planned = day.findIndex((_, i)=> premadeLogIdAt(entry.cookedOn, day, i) === entry.id);
-      if(!confirm(planned === -1 ? `Remove "${name}" from ${label}?`
-        : `Remove "${name}" from ${label}? It is planned as pre-made that day, so PRE-MADE comes off it on the Planner too, or it would come back.`)) return;
+      if(!(await askConfirm(planned === -1 ? 'It comes out of the food diary.'
+        : 'It is planned as pre-made that day, so PRE-MADE comes off it on the Planner too, or it would come back.', { title: `Remove "${name}" from ${label}?`, ok: 'REMOVE' }))) return;
       if(planned !== -1) setPlanPremadeAt(entry.cookedOn, planned, '');
       deleteDiaryEntry(entry.id);
       showToast(`Removed "${name}"`);
@@ -10916,7 +11006,7 @@ document.getElementById('viewerProvenance').addEventListener('click', e=>{
 let pendingFold = null;   // { noteId, line }
 function foldedNoteLine(note){
   const d = new Date(note.createdAt);
-  const when = isNaN(d) ? '' : `${d.getDate()} ${NOTE_MONTHS[d.getMonth()].charAt(0)}${NOTE_MONTHS[d.getMonth()].slice(1).toLowerCase()} ${d.getFullYear()}: `;
+  const when = isNaN(d) ? '' : ukDate(d, { year: true }) + ': ';
   return when + String(note.body).replace(/\s*\n\s*/g, ' ').trim();
 }
 /* The line goes at the end of the general NOTES: section, before any VARIATIONS:, STORING: and so on;
@@ -11103,12 +11193,12 @@ function renderSourcesList(){
   }).join('');
 
   list.querySelectorAll('.source-merge-select').forEach(sel=>{
-    sel.addEventListener('change', ()=>{
+    sel.addEventListener('change', async ()=>{
       const from = sel.dataset.source;
       const to = sel.value;
       if(!to) return;
       const n = counts.get(from);
-      if(!confirm(`Merge all ${n} recipe${n===1?'':'s'} from "${from}" into "${to}"? This can't be undone.`)){
+      if(!(await askConfirm(`All ${n} recipe${n===1?'':'s'} from "${from}" will say "${to}". This can't be undone.`, { title: 'Merge these sources?', ok: 'MERGE' }))){
         sel.value = '';
         return;
       }
@@ -11195,12 +11285,12 @@ function renderKeywordsList(){
   }).join('');
 
   list.querySelectorAll('.source-merge-select').forEach(sel=>{
-    sel.addEventListener('change', ()=>{
+    sel.addEventListener('change', async ()=>{
       const from = sel.dataset.kw;
       const to = sel.value;
       if(!to) return;
       const n = counts.get(from);
-      if(!confirm(`Merge "${from}" (${n} recipe${n===1?'':'s'}) into "${to}"? This can't be undone.`)){
+      if(!(await askConfirm(`"${from}" (${n} recipe${n===1?'':'s'}) becomes "${to}". This can't be undone.`, { title: 'Merge these keywords?', ok: 'MERGE' }))){
         sel.value = '';
         return;
       }
@@ -11212,11 +11302,11 @@ function renderKeywordsList(){
     });
   });
   list.querySelectorAll('[data-delete-kw]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
+    btn.addEventListener('click', async ()=>{
       const kw = btn.dataset.deleteKw;
       const n = counts.get(kw);
       const usageNote = n ? ` It's currently on ${n} recipe${n===1?'':'s'} — deleting removes it from those too.` : '';
-      if(!confirm(`Delete "${kw}"?${usageNote} This can't be undone.`)) return;
+      if(!(await askConfirm(`${usageNote.trim()} This can't be undone.`.trim(), { title: `Delete "${kw}"?`, ok: 'DELETE', danger: true }))) return;
       deleteKeywordEverywhere(kw);
       showToast(`Deleted "${kw}"`);
       renderKeywordsList();
@@ -11239,7 +11329,8 @@ function renderSettings(){
   sel.innerHTML = WEEKDAY_NAMES.map((name, i)=>
     `<option value="${i}"${i === weekStartDay() ? ' selected' : ''}>${name}</option>`
   ).join('');
-  const current = (loadSettings() && loadSettings().darkMode) || 'system';
+  let current = 'system';
+  try { current = localStorage.getItem('kitchen.darkMode') || 'system'; } catch(e){ /* blocked storage */ }
   document.getElementById('setDarkMode').innerHTML = THEME_MODES.map(m=>
     `<option value="${m}"${m === current ? ' selected' : ''}>${THEME_LABELS[m]}</option>`
   ).join('');
@@ -11268,7 +11359,7 @@ function renderSettings(){
 function calendarWhen(iso){
   const d = new Date(iso);
   if(isNaN(d)) return '';
-  return d.toLocaleString('en-GB', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  return `${ukDate(d, { weekday: true })}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 function renderCalendarSettings(){
   const box = document.getElementById('calendarSettings');
@@ -11560,7 +11651,7 @@ async function shareOurRecipes(){
 async function stopSharingWith(id){
   const h = shared.iShareWith.find(x=> x.id === id);
   if(!h) return;
-  if(!confirm(`Stop letting ${h.name} browse our recipes?\n\nAny they have already added to theirs stay theirs.`)) return;
+  if(!(await askConfirm('Any they have already added to theirs stay theirs.', { title: `Stop letting ${h.name} browse our recipes?`, ok: 'STOP SHARING' }))) return;
   const { error } = await shareRpc('stop_sharing_with', { p_household: id });
   if(error){ showToast(`Couldn't stop sharing${error.message ? ': ' + error.message : ''}`); return; }
   shared.iShareWith = shared.iShareWith.filter(x=> x.id !== id);
@@ -11683,9 +11774,9 @@ async function connectCalendar(){
 }
 
 async function disconnectCalendar(){
-  if(!confirm('Disconnect Google Calendar?\n\nThe RecipeWrangler calendar and the meals already in it stay in your Google account; '
+  if(!(await askConfirm('The RecipeWrangler calendar and the meals already in it stay in your Google account; '
     + 'the app just stops updating them. Your plan here does not change. The weekly backup to Google Drive stops too; '
-    + 'the backups already there stay.')) return;
+    + 'the backups already there stay.', { title: 'Disconnect Google Calendar?', ok: 'DISCONNECT' }))) return;
   let data = null, error = null;
   try { ({ data, error } = await sb.functions.invoke('calendar-auth', { body: { action: 'disconnect' } })); }
   catch(e){ error = e; }
@@ -11782,13 +11873,13 @@ document.querySelectorAll('[data-settings-tab-btn]').forEach(b=> b.addEventListe
 /* A tick belongs to the week it was made in, keyed by that week's first day, so a new first day leaves every tick
    under a key no list will ask for again (12 Oct 2026, the October review, F40). They used to be left there, unseen
    and never deleted, while the comment on the key said they were cleared. Now the change asks first, and clears them. */
-document.getElementById('setWeekStart').addEventListener('change', e=>{
+document.getElementById('setWeekStart').addEventListener('change', async e=>{
   const n = parseInt(e.target.value, 10);
   if(isNaN(n) || n === weekStartDay()) return;
   const ticked = Object.entries(loadShoppingChecked()).filter(([week, items])=>
     new Date(week + 'T00:00:00').getDay() !== n && Object.keys(items || {}).length);
-  if(ticked.length && !confirm(`Weeks will start on ${WEEKDAY_NAMES[n]}. The shopping items you've ticked will be cleared, `
-      + `because each tick belongs to a week starting on ${WEEKDAY_NAMES[weekStartDay()]}.`)){
+  if(ticked.length && !(await askConfirm(`The shopping items you've ticked will be cleared, `
+      + `because each tick belongs to a week starting on ${WEEKDAY_NAMES[weekStartDay()]}.`, { title: `Start weeks on ${WEEKDAY_NAMES[n]}?`, ok: 'CHANGE IT' }))){
     e.target.value = String(weekStartDay());
     return;
   }
@@ -11899,9 +11990,9 @@ document.getElementById('setMenu').addEventListener('change', e=>{
 document.getElementById('setDarkMode').addEventListener('change', e=>{
   const mode = e.target.value;
   if(THEME_MODES.indexOf(mode) === -1) return;
+  /* This device only: applyTheme writes the mirror, which is the setting (see hydrate). */
   applyTheme(mode);
-  setSetting('darkMode', mode);
-  showToast(mode === 'system' ? 'Appearance now follows your device' : `Appearance set to ${mode}`);
+  showToast(mode === 'system' ? 'Appearance now follows this device' : `Appearance set to ${mode}, on this device`);
 });
 
 /* ------------------------------- Word matches ------------------------------- */
@@ -11954,9 +12045,8 @@ function renderAliasesList(){
     btn.addEventListener('click', ()=>{
       const entry = loadAliases().find(a=>a.id === btn.dataset.forget);
       if(!entry) return;
-      if(!confirm('Forget this match? The app may ask about these two again.')) return;
       removeAlias(entry.id);
-      showToast('Forgotten');
+      showToast('Forgotten: the app may ask about these two again', { undo: ()=>{ addAlias(entry.kind, entry.alias, entry.canonical); renderAliasesList(); } });
       renderAliasesList();
       if(state.view === 'shopping') renderShopping();
     });
@@ -12222,7 +12312,8 @@ function renderReadByChat(){
     : waiting.length ? `${waiting.length} recipe${waiting.length === 1 ? '' : 's'} waiting. The next prompt is for ${Math.min(CHAT_BATCH, waiting.length)}: ${titles}.`
     : 'No recipe is waiting to be read by a chat.';
   copyBtn.disabled = !sent && !waiting.length;
-  document.getElementById('readChatReadBtn').disabled = !sent;
+  /* READ REPLY is never greyed out (Stage 7, Dec 2026): pressed before COPY PROMPT, it says what to do first, which a dead button
+     cannot. */
   const open = readChat.results.filter(x=> x.kind !== 'exact' && sourceResultOpen(x));
   const count = k=> k === 'exact' ? readChat.results.filter(x=> x.kind === 'exact').length : open.filter(x=> x.kind === k).length;
   const bits = [
@@ -12257,7 +12348,7 @@ function copyChatPrompt(){
 }
 function readChatReply(){
   const sent = readChat.sent;
-  if(!sent) return;
+  if(!sent){ readChat.note = 'Press COPY PROMPT first, paste the prompt into your chat, then paste its reply here.'; renderReadByChat(); return; }
   const replyEl = document.getElementById('readChatReply');
   if(!replyEl.value.trim()){ readChat.note = "Paste your chat's reply into the box first."; renderReadByChat(); return; }
   const parsed = parseSourceReply(replyEl.value, sent.items);
@@ -12560,9 +12651,8 @@ document.getElementById('ingredientLookupOut').addEventListener('click', e=>{
   if(forget){
     const entry = loadAliases().find(a=> a.id === forget.dataset.lookupForget);
     if(!entry) return;
-    if(!confirm('Forget this match? The app may ask about these two again.')) return;
     removeAlias(entry.id);
-    showToast('Forgotten');
+    showToast('Forgotten: the app may ask about these two again', { undo: ()=>{ addAlias(entry.kind, entry.alias, entry.canonical); renderAliasesList(); } });
     renderAliasesList();
     renderIngredientLookup();
     if(state.view === 'shopping') renderShopping();
@@ -12746,11 +12836,11 @@ function renderSwaps(){
   renderIngredientsHeads();
 
   list.querySelectorAll('[data-delete-swap]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
+    btn.addEventListener('click', async ()=>{
       const id = btn.dataset.deleteSwap;
       const swap = swaps.find(s=>s.id===id);
       if(!swap) return;
-      if(!confirm(`Delete the swap "${swap.original} → ${swap.replacement}"? This can't be undone.`)) return;
+      if(!(await askConfirm(`"${swap.original} → ${swap.replacement}". This can't be undone.`, { title: 'Delete this swap?', ok: 'DELETE', danger: true }))) return;
       deleteSwap(id);
       showToast('Deleted swap');
       renderSwaps();
@@ -14333,16 +14423,17 @@ function exportDiaryCsv(){
    this is deliberately the simpler, safer default until that's needed. */
 function importAllData(file){
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
     let data;
     try{ data = JSON.parse(reader.result); }
-    catch(e){ alert("That doesn't look like a valid backup file — couldn't read it as JSON."); return; }
+    catch(e){ showToast("That doesn't look like a backup file: it couldn't be read."); return; }
     if(!data || !Array.isArray(data.recipes)){
-      alert("That file doesn't look like a Recipe Wrangler backup — no recipes found in it.");
+      showToast("That file doesn't look like a Recipe Wrangler backup: there are no recipes in it.");
       return;
     }
     const n = data.recipes.length;
-    if(!confirm(`Import ${n} recipe${n===1?'':'s'}? This replaces everything currently in your library — your existing recipes, plan, and shortlist will be gone, on every device. This can't be undone.`)) return;
+    if(!(await askConfirm(`This replaces everything currently in your library — your existing recipes, plan, and shortlist will be gone, on every device. This can't be undone.`,
+      { title: `Import ${n} recipe${n===1?'':'s'}?`, ok: 'IMPORT', danger: true }))) return;
 
     /* The one place the whole-table replace is still used: every table
        below becomes what the file says, on every device — see pushList. */
@@ -14424,7 +14515,7 @@ function importAllData(file){
     updateSidebarCounts();
     showToast(`Imported ${n} recipe${n===1?'':'s'}`);
   };
-  reader.onerror = () => alert("Couldn't read that file — try again.");
+  reader.onerror = () => showToast("Couldn't read that file. Try again.");
   reader.readAsText(file);
 }
 

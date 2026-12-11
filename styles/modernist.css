@@ -1657,6 +1657,16 @@ textarea#importInput{ border:1px solid var(--color-text); background:var(--color
 
 /* The toast: ink, with bold words. */
 .toast{ padding:12px 16px; font-size:13px; font-weight:600; letter-spacing:.02em; }
+/* UNDO in a toast (Stage 7): the words, then UNDO, a 44px tap, in the toast's own colours. The toast takes taps only while it has one. */
+.toast.has-undo{ display:flex; align-items:center; gap:16px; padding-top:0; padding-bottom:0; }
+.toast.show.has-undo{ pointer-events:auto; }
+.toast-undo{
+  min-height:44px; padding:0 12px; margin-right:-12px; border:0; background:none; cursor:pointer;
+  color:inherit; font-size:11px; font-weight:800; letter-spacing:.1em; text-decoration:underline; text-underline-offset:4px;
+}
+/* The house confirm's button for a deletion: the red fill, the dialog's one. */
+#askOk.danger-fill{ background:var(--km-fill); border-color:var(--km-fill); color:var(--km-on-accent); }
+#askOverlay .mini-actions{ display:flex; justify-content:flex-end; align-items:center; gap:16px; }
 
 /* The sign-in card: a 2px ink frame, the app's name as a heading, 44px boxes, the red button. Its name stays "Kitchen" (D31). */
 .login-card{ padding:32px; border:2px solid var(--color-text); background:var(--color-bg); }
