@@ -10183,7 +10183,7 @@ function renderHistoryCalendar(){
 
     return `<button class="${classes.join(' ')}" data-date="${iso}">
       <span class="history-day-num">${date.getDate()}</span>
-      ${info}${tag ? `<span class="history-day-tag">${tag}</span>` : ''}
+      ${info}${tag ? `<span class="history-day-tag${tag === 'COOKED' ? ' tag-cooked' : ''}">${tag}</span>` : ''}
     </button>`;
   }).join('');
 }

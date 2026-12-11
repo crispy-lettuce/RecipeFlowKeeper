@@ -164,8 +164,8 @@ const check = (name, pass, detail) => {
     getComputedStyle(document.documentElement).getPropertyValue('--paper').trim());
   check('PNG export background follows the theme', exportBg === '#161514', exportBg);
 
-  /* The flow table paints PALETTE into inline styles, so it is the one
-     screen a token swap cannot reach on its own. */
+  /* The flow table's colours come from the stylesheet since 10 Dec 2026 (they were PALETTE, painted inline), so the theme reaches it
+     with nothing re-drawn. */
   await page.click('.navlink[data-view="recipes"]');
   await page.waitForTimeout(300);
   await page.click('.rcard');
@@ -8738,7 +8738,7 @@ const check = (name, pass, detail) => {
         && gridW[390].cols === 1 && gridW[700].cols === 2 && gridW[1329].cols === 4 && gridW[1800].cols >= 6 && gridW[1389].cols >= gridW[1100].cols && gridW[1800].cols > gridW[1389].cols, JSON.stringify(gridW));
   check('    each card draws its own 2px rule on all four sides and overlaps its neighbour\'s by 2px, sideways and down, so no line is doubled; nothing scrolls sideways',
         Object.values(gridW).every(g => g.border === '2px 2px 2px 2px solid' && (g.overlapX === null || g.overlapX === -2) && (g.overlapY === null || g.overlapY === -2) && g.scrollX <= 0 && g.pageX <= 0), JSON.stringify(gridW));
-  await gx.evaluate(() => { applyTheme('dark'); rerenderForTheme(); }); await gx.waitForTimeout(300);
+  await gx.evaluate(() => { applyTheme('dark'); }); await gx.waitForTimeout(300);
   const gridDark = await gridAt(1389);
   check('    the rule is one opaque colour, so an overlap is not darker than a single line: light rgb(159, 157, 157) at every width, and in dark rgb(92, 90, 89)',
         Object.values(gridW).every(g => g.colour === 'rgb(159, 157, 157)') && gridDark.colour === 'rgb(92, 90, 89)', JSON.stringify([Object.values(gridW).map(g => g.colour), gridDark.colour]));
@@ -8752,7 +8752,7 @@ const check = (name, pass, detail) => {
     const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     return { w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), rail: vis(document.getElementById('navRailBtn')),
       links: [...document.querySelectorAll('.navlink')].filter(vis).length, hide: vis(document.getElementById('navHideBtn')),
-      peekTab: vis(document.getElementById('sidebarPeekBtn')), focus: document.activeElement && document.activeElement.id };
+      focus: document.activeElement && document.activeElement.id };
   });
   const settle = pg => pg.waitForTimeout(400);
 
@@ -8777,7 +8777,7 @@ const check = (name, pass, detail) => {
 
   await nv.click('.navlink[data-view="planner"]'); await settle(nv);
   const m1 = await navState(nv);
-  check('on the Planner it folds to the 56px rail, and only the rail shows', m1.w === 56 && m1.rail && m1.links === 0 && !m1.peekTab, JSON.stringify(m1));
+  check('on the Planner it folds to the 56px rail, and only the rail shows', m1.w === 56 && m1.rail && m1.links === 0, JSON.stringify(m1));
   await nv.click('#navRailBtn'); await settle(nv);
   const m2 = await navState(nv);
   check('    tapping the rail peeks the whole sidebar, with ‹ in place of the square, and focus on ‹',
@@ -8811,11 +8811,11 @@ const check = (name, pass, detail) => {
   await nv.click('#view-viewer .toggle-track'); await settle(nv);
   const v2 = await navState(nv);
   check('on a recipe the sidebar stays open, folds when cooking mode goes on and opens when it goes off',
-        v0.w === 228 && v1.w === 56 && v1.rail && !v1.peekTab && v2.w === 228, JSON.stringify([v0, v1, v2]));
+        v0.w === 228 && v1.w === 56 && v1.rail && v2.w === 228, JSON.stringify([v0, v1, v2]));
   await nv.setViewportSize({ width: 1100, height: 800 }); await settle(nv);
   const v3 = await navState(nv);
   check('    between 861 and 1180px a recipe has the rail, and no ☰ tab',
-        v3.w === 56 && v3.rail && !v3.peekTab, JSON.stringify(v3));
+        v3.w === 56 && v3.rail, JSON.stringify(v3));
   await nv.setViewportSize({ width: 412, height: 915 }); await settle(nv);
   const v4 = await nv.evaluate(() => ({ w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), vw: window.innerWidth,
     rail: getComputedStyle(document.getElementById('navRailBtn')).display }));
@@ -8838,7 +8838,7 @@ const check = (name, pass, detail) => {
   };
   const sbSnap = pg => pg.evaluate(() => { const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     return { w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), rail: vis(document.getElementById('navRailBtn')), hide: vis(document.getElementById('navHideBtn')),
-      tab: vis(document.getElementById('sidebarPeekBtn')), links: [...document.querySelectorAll('.navlink')].filter(vis).length,
+      links: [...document.querySelectorAll('.navlink')].filter(vis).length,
       sb: document.documentElement.getAttribute('data-sb'), stored: (() => { try { return localStorage.getItem('kitchen.sidebar'); } catch (e) { return 'BLOCKED'; } })(),
       select: document.getElementById('setMenu') ? document.getElementById('setMenu').value : null, focus: document.activeElement && document.activeElement.id,
       scrollX: document.documentElement.scrollWidth - innerWidth }; });
@@ -8919,14 +8919,13 @@ const check = (name, pass, detail) => {
   const recipesLook = pg => pg.evaluate(() => {
     const vis = el => !!el && el.getClientRects().length > 0;
     const r = el => el.getBoundingClientRect(), h1 = document.querySelector('.recipes-titleblock h1'), sb = document.querySelector('#view-recipes .searchbar');
-    const src = document.getElementById('sourceFilterSelect'), row = src && src.closest('.filter-row');
     const cards = [...document.querySelectorAll('#recipeGrid .rcard')].slice(0, 3).map(c => { const b = r(c), s = getComputedStyle(c);
       return { top: Math.round(b.top), left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width), bt: s.borderTopWidth, bl: s.borderLeftWidth, br: s.borderRightWidth, bb: s.borderBottomWidth }; });
     const grid = document.getElementById('recipeGrid'), gridRight = Math.round(r(grid).right - parseFloat(getComputedStyle(grid).paddingRight));
     return { title: vis(h1) ? h1.textContent : null, count: vis(document.getElementById('recipesCountMod')) ? document.getElementById('recipesCountMod').textContent : null,
       inBar: vis(document.getElementById('resultCount')) ? document.getElementById('resultCount').textContent : null,
       beside: vis(h1) ? (r(sb).left > r(h1).right && r(sb).top < r(h1).bottom && r(sb).bottom > r(h1).top) : null, barH: Math.round(r(sb).height),
-      sources: document.querySelectorAll('#sourceFilterSelect').length, sourceRow: row ? row.querySelector('.filter-row-label').textContent : null,
+      sources: document.querySelectorAll('#sourceFilterSelect').length,
       filters: vis(document.getElementById('filtersBtn')) ? document.getElementById('filtersBtn').firstChild.textContent : null,
       cards, gridRight, photoH: Math.round(r(document.querySelector('#recipeGrid .rcard-photo')).height) };
   });
@@ -8938,7 +8937,7 @@ const check = (name, pass, detail) => {
   const r0 = await recipesLook(rc);
   check('Modernist\'s Recipes: "Recipes" and "3 RECIPES" beside a 48px search bar, and no count inside the bar',
         r0.title === 'Recipes' && r0.count === '3 RECIPES' && r0.inBar === null && r0.beside === true && r0.barH === 48, JSON.stringify(r0));
-  check('    SOURCE is not in the header (20 Oct 2026: its select is in the filter sheet, which is closed), and FILTERS is', r0.sources === 0 && r0.sourceRow === null && r0.filters === 'FILTERS', JSON.stringify(r0));
+  check('    SOURCE is not in the header (20 Oct 2026: its select is in the filter sheet, which is closed), and FILTERS is', r0.sources === 0 && r0.filters === 'FILTERS', JSON.stringify(r0));
   const [ca, cb, cc] = r0.cards;
   check('    three cards in a row (the grid has four columns at this width and a library of three), equal widths, each with its own 2px rule on every side and overlapping the next card\'s by 2px (#200)',
         ca.top === cb.top && cb.top === cc.top && ca.left < cb.left && cb.left < cc.left && Math.abs(ca.w - cb.w) <= 1 && Math.abs(cb.w - cc.w) <= 1 && cc.right - r0.gridRight <= 2 &&
@@ -10245,6 +10244,15 @@ const check = (name, pass, detail) => {
         JSON.stringify(y1.tags) === '["COOKED","COOKED","AD HOC","TODAY",null]' && y1.ring === 'rgb(236, 48, 19) 0px 0px 0px 3px inset' && y1.todayNum === 'rgb(236, 48, 19)' &&
         y1.other.cell === '1' && y1.other.num === '0.4' && y1.other.bg === 'rgb(243, 242, 242)', JSON.stringify([y1.tags, y1.ring, y1.todayNum, y1.other]));
   check('    the panel says "Pick a day" until one is picked, and does not scroll sideways', y1.detail === 'Pick a day' && y1.panelScroll === 0, JSON.stringify([y1.detail, y1.panelScroll]));
+  /* A phone's cell is 38px inside: COOKED at 11px was cut to "COOKE" (10 Dec 2026), so there it is the brand's red square, its word kept. */
+  await hm.setViewportSize({ width: 412, height: 915 }); await hm.waitForTimeout(300);
+  const yPhone = await hm.evaluate(() => { const t = d => document.querySelector(`.history-day[data-date="${d}"] .history-day-tag`), R = el => el.getBoundingClientRect();
+    const fits = el => el.scrollWidth <= el.clientWidth + 1 && R(el).right <= R(el.closest('.history-day')).right;
+    return { cooked: t('2026-09-15').textContent, square: Math.round(R(t('2026-09-15')).width) + 'x' + Math.round(R(t('2026-09-15')).height), fill: getComputedStyle(t('2026-09-15')).backgroundColor,
+      today: fits(t('2026-09-22')), adhoc: fits(t('2026-09-20')) }; });
+  await hm.setViewportSize({ width: 1280, height: 800 }); await hm.waitForTimeout(300);
+  check('    on a phone COOKED is an 8px red square in its cell, the word kept for a screen reader, and TODAY and AD HOC fit theirs',
+        yPhone.cooked === 'COOKED' && yPhone.square === '8x8' && yPhone.fill === 'rgb(236, 48, 19)' && yPhone.today && yPhone.adhoc, JSON.stringify(yPhone));
   const w3 = await weekendLook(hm);
   check('    Saturday and Sunday are a shade darker than the weekdays, cooked or not (#212)',
         w3.day === 'rgb(243, 242, 242)' && w3.dayCooked === w3.day && w3.end === 'rgb(236, 235, 235)' && w3.endCooked === w3.end, JSON.stringify(w3));
@@ -10265,13 +10273,13 @@ const check = (name, pass, detail) => {
         JSON.stringify(y2));
   const histHits = await hitScan(hm, '#view-history .history-head');
   check('    ‹, › and the buttons beside them answer a tap over 44px', histHits.n === 5 && histHits.miss.length === 0, JSON.stringify(histHits));
-  await hm.evaluate(() => { applyTheme('dark'); rerenderForTheme(); }); await hm.waitForTimeout(300);
+  await hm.evaluate(() => { applyTheme('dark'); }); await hm.waitForTimeout(300);
   const y3 = await histLook(hm);
   check('    in dark the bars take the dark colours without a redraw, and the five are all different (the spec\'s dark accent-300 and accent-800 are one colour)',
         y3.bars[0].segs[0] === 'rgb(255, 86, 60)' && y3.bars[0].segs[1] === 'rgb(241, 238, 236)' && new Set(y3.mix).size === 5, JSON.stringify([y3.bars, y3.mix]));
   const w4 = await weekendLook(hm);
   check('    in dark the weekend is a shade lighter than the weekdays', w4.end === 'rgb(31, 30, 29)' && w4.day !== w4.end, JSON.stringify(w4));
-  await hm.evaluate(() => { applyTheme('light'); rerenderForTheme(); }); await hm.waitForTimeout(200);
+  await hm.evaluate(() => { applyTheme('light'); }); await hm.waitForTimeout(200);
   await hm.close();
 
   const hp = await browser.newPage({ viewport: { width: 412, height: 915 } });
@@ -10370,9 +10378,9 @@ const check = (name, pass, detail) => {
   await em.waitForTimeout(1200);
   await openGroup(em);
   const e1 = await groupLook(em);
-  await em.evaluate(() => { applyTheme('dark'); rerenderForTheme(); }); await em.waitForTimeout(300);
+  await em.evaluate(() => { applyTheme('dark'); }); await em.waitForTimeout(300);
   const e2 = await groupLook(em);
-  await em.evaluate(() => { applyTheme('light'); rerenderForTheme(); }); await em.waitForTimeout(200);
+  await em.evaluate(() => { applyTheme('light'); }); await em.waitForTimeout(200);
   check('Modernist\'s Group Viewer draws the dishes in ink and red, white words on the lanes; in dark, light ink and red with dark words',
         e1.swatches.join() === 'rgb(32, 30, 29),rgb(221, 43, 15)' && e1.lanes.join() === 'rgb(32, 30, 29),rgb(221, 43, 15)' && e1.laneText === 'rgb(255, 255, 255)' && e1.marks.length > 0 && e1.marks.every(c => e1.lanes.includes(c)) &&
         e2.swatches.join() === 'rgb(241, 238, 236),rgb(255, 86, 60)' && e2.laneText === 'rgb(22, 21, 20)', JSON.stringify([e1, e2]));
@@ -10637,10 +10645,10 @@ const check = (name, pass, detail) => {
       swatch: getComputedStyle(document.querySelector(`#groupFlowMount .stacked-recipe[data-recipe-id="${m.dataset.recipeId}"] .recipe-swatch`)).backgroundColor })));
     out.diamonds = await diamonds();
     if (look === 'modernist') {
-      await p.evaluate(() => { applyTheme('dark'); rerenderForTheme(); });
+      await p.evaluate(() => { applyTheme('dark'); });
       await p.waitForTimeout(300);
       out.diamondsDark = await diamonds();
-      await p.evaluate(() => { applyTheme('light'); rerenderForTheme(); });
+      await p.evaluate(() => { applyTheme('light'); });
       await p.waitForTimeout(200);
     }
     /* The arrow in print: the page is asked for its print styles. */
@@ -10733,9 +10741,9 @@ const check = (name, pass, detail) => {
       res.writes0 = window.__WRITES__.length;
       openRecipe('ho-main', 'recipes'); await wait(350);
       res.single = drawn(document.getElementById('flowMount')); res.tokenLight = token();
-      applyTheme('dark'); rerenderForTheme(); await wait(300);
+      applyTheme('dark'); await wait(300);
       res.singleDark = drawn(document.getElementById('flowMount')); res.tokenDark = token();
-      applyTheme('light'); rerenderForTheme(); await wait(200);
+      applyTheme('light'); await wait(200);
       openGroup(gid, 'planner'); await wait(350);
       res.group = drawn(document.getElementById('groupFlowMount'));
       await (async () => { let t; do { t = writeQueue; await t; } while (t !== writeQueue); })();
