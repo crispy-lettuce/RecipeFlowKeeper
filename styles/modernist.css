@@ -63,6 +63,10 @@ html{
 
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px;
   --radius-sm:0px; --radius-md:0px; --radius-lg:0px;
+
+  /* Kept from the page's first palette, where nothing in the house tokens says the same: the photo viewer's bar, the timeline's
+     stripes on an open-ended or hands-off step, and History's weekend under the base layer (the house style draws its own). */
+  --weekend-card:#F1EEE6; --weekend-sage-wash:rgba(99,114,90,.145); --photo-bar:rgba(20,18,16,.96); --lane-stripe:rgba(255,255,255,.18); --lane-hatch:rgba(255,255,255,.34);
   color-scheme:light;
 }
 html[data-theme="dark"]{
@@ -87,62 +91,11 @@ html[data-theme="dark"]{
      fifth a mid grey, each set apart from the ink and from the other three. */
   --km-mix-1:#ff563c; --km-mix-2:#f1eeec; --km-mix-3:#ffc4b8; --km-mix-4:#9c2a17; --km-mix-5:#77726f;
   --km-group-1:#f1eeec; --km-group-2:#ff563c; --km-group-3:#ffc4b8; --km-group-4:#bab6b6; --km-on-group:#161514;
+
+  --weekend-card:#1C1A14; --weekend-sage-wash:rgba(38,46,35,.248); --photo-bar:rgba(20,18,16,.96); --lane-stripe:rgba(28,25,21,.18); --lane-hatch:rgba(28,25,21,.34);
   color-scheme:dark;
 }
 
-/* ============== THE BRIDGE: Classic's own variables, pointed at the tokens ==============
-   Classic's stylesheet is written entirely in --paper, --ink, --plum, --line and so on. Re-pointing them here makes
-   everything this style does not draw on its own (the dialogs, the banners, the group viewer, the sign-in card) wear
-   the same colours, square corners and typeface, instead of sitting half-Classic beside the screens that are restyled.
-   Each screen's own rules go on top of this.
-
-   The selector list is deliberate: the first selector beats Classic's :root, the second beats Classic's
-   :root[data-theme="dark"], which is the only reason the dark values reach through.
-
-   --plum is the accent as TEXT (nav, links, chip labels), so it is accent-700, the red that reaches 4.5:1 on the
-   ground in both themes (--color-accent itself is 3.8:1 on #f3f2f2: the README says to keep it for fills and large
-   type). A rule that wants the vivid red as a fill names --color-accent itself. */
-html,
-html[data-theme="dark"]{
-  --paper:var(--color-bg);
-  --shell:var(--color-bg);
-  --card:var(--color-bg);
-  --well:var(--color-surface);
-  --ink:var(--color-text);
-  --ink-soft:var(--km-ink-72);
-  --ink-faint:var(--km-ink-70);
-  /* A fill only, as in Classic: no text uses it. */
-  --ink-mute:var(--km-ink-45);
-  --line:var(--color-divider);
-  --line-soft:var(--km-ink-20);
-  --line-faint:var(--km-ink-30);
-
-  --plum:var(--color-accent-700);
-  --plum-lift:var(--color-accent-600);
-  --plum-wash:var(--color-accent-100);
-  --plum-wash-soft:var(--km-ink-5);
-  --plum-select:var(--km-accent-28);
-
-  /* One accent. Classic's sage (done, ticked) and gold (warning) have no counterpart here: done is ink, a warning is red. */
-  --sage:var(--color-text);
-  --sage-wash:var(--color-surface);
-  --sage-wash-strong:var(--km-ink-10);
-  --sage-line:var(--color-divider);
-  --gold:var(--color-accent-700);
-  --gold-wash:var(--color-accent-100);
-  --danger:var(--color-accent-800);
-  --danger-wash:var(--color-accent-100);
-  --danger-line:var(--color-accent-300);
-
-  --on-accent:var(--km-on-accent);
-  --card-veil:var(--km-bg-92);
-  --ink-shadow:var(--km-shadow);
-  --ink-shadow-strong:var(--km-shadow-strong);
-  --scrim:var(--km-scrim);
-
-  /* Zero radius anywhere. Classic's corners are all var(--r), so this is the whole of it. */
-  --r:0px;
-}
 
 /* Hidden until a rule below shows it, with its own display: the rails that only a folded menu or shortlist shows, and the parts
    of a row that only some widths draw. Here, before every rule that shows one, so that each of those wins at the same weight.

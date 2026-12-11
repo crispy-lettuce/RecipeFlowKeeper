@@ -95,52 +95,37 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
         !/navigator\.serviceWorker/.test(pageSrc) && !fs.existsSync(path.join(ROOT, 'sw.js')) && !fs.existsSync(path.join(ROOT, 'service-worker.js')));
 }
 
-/* ---- The page's colours (READABILITY T, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
-   Read from the stylesheet's source, in Node: the pure-arithmetic half of T. The browser half (what actually lands on
-   screen, against the real backgrounds) is in smoke.js. Comments are stripped first because the :root block's own comments
-   name the strings these checks look for. */
+/* ---- The page's colours (READABILITY T, 14 Oct 2026, docs/PLAN-READABILITY.md; the house tokens since 10 Dec 2026) ----
+   Read from the stylesheets' source, in Node. The browser half (what actually lands on screen, against the real backgrounds, in
+   both themes) is in smoke.js. Until 10 Dec 2026 these checked Classic's own palette, defined in the page's :root; the colours are
+   now the house style's tokens, in styles/modernist.css, and the page's stylesheet names them and defines none. */
 {
   const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
-  const rootLight = (css.match(/:root\{([^}]*)\}/) || [])[1] || '';
-  const rootDark = (css.match(/:root\[data-theme="dark"\]\{([^}]*)\}/) || [])[1] || '';
-  const rules = css.replace(/:root\{[^}]*\}/, '').replace(/:root\[data-theme="dark"\]\{[^}]*\}/, '');
-  const found = rootLight.includes('--paper:') && rootDark.includes('--paper:');
+  const mod = fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const tokenBlocks = [...mod.matchAll(/(?:^|\n)html(?:\[data-theme="dark"\])?\{([^}]*)\}/g)].map(m => m[1]);
+  const defined = new Set(tokenBlocks.flatMap(b => [...b.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1])));
+  const setInCode = new Set([...pageSrc.matchAll(/setProperty\('(--[\w-]+)'/g)].map(m => m[1]).concat([...pageSrc.matchAll(/[\s"`;](--[\w-]+):\$\{/g)].map(m => m[1])));
+  const localVars = new Set([...(css + mod).matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:/g)].map(m => m[1]));
 
   /* A literal colour in a rule is a light-theme colour the dark theme cannot reach: a plum wash written as rgba(91,42,74,.09)
      was dark plum on a dark ground, 1.03:1 against its surface, i.e. not there. */
-  const literals = (rules.match(/[^;{}]*rgba\([^;}]*/g) || []).map(s => s.trim().slice(0, 70));
-  check('no rule in the stylesheet writes an rgba() colour; every tint, shadow and scrim is a token that has a dark value',
-        found && literals.length === 0, found ? literals.join(' | ') : 'the :root blocks were not found');
+  const literals = (css.match(/[^;{}]*rgba\([^;}]*/g) || []).map(x => x.trim().slice(0, 70));
+  check('no rule in the page\'s stylesheet writes an rgba() colour; every tint, shadow and scrim is a house token with a dark value',
+        tokenBlocks.length === 2 && literals.length === 0, literals.join(' | '));
+  check('the page\'s stylesheet defines no colour of its own: no :root block, the house tokens instead',
+        !/:root\s*(?:\[[^\]]*\])?\s*\{/.test(css), (css.match(/:root[^{]*\{/) || [''])[0]);
 
-  const hexOf = (block, name) => (block.match(new RegExp('--' + name + ':\\s*(#[0-9A-Fa-f]{6})\\s*;')) || [])[1];
-  const lum = hex => { const n = parseInt(hex.slice(1), 16); const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-                       return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255); };
-  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const short = [];
-  for (const [theme, block] of [['light', rootLight], ['dark', rootDark]])
-    for (const ink of ['ink-soft', 'ink-faint'])
-      for (const ground of ['paper', 'card', 'weekend-card']) {
-        const fg = hexOf(block, ink), bg = hexOf(block, ground);
-        const r = fg && bg ? ratio(fg, bg) : 0;
-        if (r < 4.5) short.push(`${theme} ${ink} ${fg} on ${ground} ${bg}: ${r.toFixed(2)}`);
-      }
-  check('--ink-soft and --ink-faint reach 4.5:1 on --paper, --card and --weekend-card, in the light and the dark theme',
-        found && short.length === 0, short.join('; '));
+  /* A name the stylesheets use but nothing defines resolves to nothing, and the colour silently falls back to inherited: what a
+     renamed or deleted token leaves behind. Defined means in the token blocks, set by a rule as a local variable, or set by the code. */
+  const used = [...new Set([...(css + mod + pageSrc.replace(/<style[\s\S]*?<\/style>/g, '')).matchAll(/var\((--[\w-]+)/g)].map(m => m[1]))];
+  /* A name ending in - is built in the code (var(--km-group-${n})): one defined token with that start is enough. */
+  const undefinedVars = used.filter(v => v.endsWith('-') ? ![...defined].some(d => d.startsWith(v)) : !defined.has(v) && !localVars.has(v) && !setInCode.has(v));
+  check('every variable the stylesheets and the page use is defined', used.length > 30 && undefinedVars.length === 0, undefinedVars.join(', '));
 
-  /* --ink-mute was 3.4:1 on paper and is kept only as a fill (the numbered-step badge). Text 18px or larger could use it
-     under WCAG; if that is ever wanted, this check is the place to say which rule. */
-  const muteText = (rules.match(/(?:^|[;{\s])color\s*:\s*var\(--ink-mute\)/g) || []).length;
-  check('no rule sets its text colour to --ink-mute', found && muteText === 0, muteText + ' rule(s)');
-
-  check("the sidebar's SAVED count is --ink-faint, not --line-faint (a border colour, 1.7:1)",
-        /\.side-count\{[^}]*[;\s]color:var\(--ink-faint\)/.test(rules));
-
-  /* The dark theme is one attribute swapping the whole palette (see the DARK THEME block): a token defined only in the light
-     block resolves to nothing in the dark one and the colour silently falls back to inherited. --r is a size, not a colour. */
-  const names = block => new Set([...block.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
-  const lightNames = names(rootLight), darkNames = names(rootDark);
-  const missingDark = [...lightNames].filter(n => n !== '--r' && !darkNames.has(n));
-  check('every colour token the light theme defines, the dark theme defines too', found && missingDark.length === 0, missingDark.join(', '));
+  /* --km-ink-45 is under 4.5:1 on the ground: a fill only (Classic's --ink-mute, the numbered-step badge). Text 18px or larger could
+     use it under WCAG; if that is ever wanted, this check is the place to say which rule. */
+  const faintText = ((css + mod).match(/(?:^|[;{\s])color\s*:\s*var\(--km-ink-45\)/g) || []).length;
+  check('no rule sets its text colour to --km-ink-45, the fill-only grey', faintText === 0, faintText + ' rule(s)');
 }
 
 /* ---- The type scale (READABILITY S, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
@@ -243,32 +228,26 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
 
   /* The frame carries the search input's ring; the side menu clips its sides (overflow-y:auto), so its links draw theirs inside. */
   const frame = rule('.searchbar:focus-within'), side = rule('.sidebar :focus-visible');
-  const frameOk = !!frame && /outline\s*:\s*2px solid var\(--plum\)/.test(frame.body) && /outline-offset\s*:\s*2px/.test(frame.body);
+  const frameOk = !!frame && /outline\s*:\s*2px solid var\(--color-accent-700\)/.test(frame.body) && /outline-offset\s*:\s*2px/.test(frame.body);
   const sideOk = !!side && /outline-offset\s*:\s*-2px/.test(side.body);
   check("the search bar's frame draws the ring, and the side menu draws it inside its links",
-        frameOk && sideOk, [frameOk ? '' : 'the search frame has no 2px plum ring', sideOk ? '' : 'the side menu has no inside ring'].filter(Boolean).join('; '));
+        frameOk && sideOk, [frameOk ? '' : 'the search frame has no 2px red ring', sideOk ? '' : 'the side menu has no inside ring'].filter(Boolean).join('; '));
 
 }
 
-/* ---- One corner radius (READABILITY R, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
-   There were twelve values: circles (50%), pills (20px, 999px) and five small ones beside --r. Read from the stylesheet's source;
-   smoke.js looks at the corners that are drawn. */
+/* ---- Square corners (READABILITY R, 14 Oct 2026; the house style's 0 since 10 Dec 2026) ----
+   There were twelve values: circles (50%), pills (20px, 999px) and five small ones; then one, Classic's 2px --r, which the house
+   style set to 0. Since --r went, the page's stylesheet writes 0 itself. Read from the source; smoke.js looks at what is drawn. */
 {
   const css = pageSrc.slice(pageSrc.indexOf('<style>') + 7, pageSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim().replace(/\s+/g, ' ')), body: m[2] }));
-  /* One corner is square on purpose because it sits against another edge, where a round one would leave a notch: the Equipment
-     warning is a full-width strip. (Classic's peek tab, square on its window side, went with Classic on 10 Dec 2026.) */
-  const FLUSH = { '#viewerEquipmentWarning': '0' };
   const found = [];
   for (const r of rules) for (const m of r.body.matchAll(/(?:^|[;\s])border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;]+)/g))
     found.push({ sel: r.sels.join(', '), value: m[1].trim().replace(/\s+/g, ' ') });
-  const stray = found.filter(f => f.value !== 'var(--r)' && FLUSH[f.sel] !== f.value);
-  const flushSeen = Object.keys(FLUSH).filter(k => found.some(f => f.sel === k && f.value === FLUSH[k]));
-  const rootR = [...pageSrc.matchAll(/--r\s*:\s*([^;]+);/g)].map(m => m[1].trim());
-  check('every corner in the stylesheet is var(--r) (2px), except the one rule that sits flush against an edge',
-        found.length > 60 && stray.length === 0 && flushSeen.length === 1 && rootR.length === 1 && rootR[0] === '2px',
-        `${found.length} declarations` + (stray.length ? '; not var(--r): ' + stray.slice(0, 4).map(f => f.sel + ' ' + f.value).join(' | ') : '') +
-        (flushSeen.length !== 1 ? '; the flush rules have changed: ' + Object.keys(FLUSH).filter(k => !flushSeen.includes(k)).join(', ') : '') + (rootR.length === 1 && rootR[0] === '2px' ? '' : `; --r is ${rootR.join(' and ') || 'missing'}`));
+  const round = found.filter(f => !/^0(?:px)?(?: 0(?:px)?)*$/.test(f.value));
+  check('every corner in the page\'s stylesheet is square (0), and nothing defines a corner variable',
+        found.length > 60 && round.length === 0 && !/--r\s*:/.test(pageSrc),
+        `${found.length} declarations` + (round.length ? '; not 0: ' + round.slice(0, 4).map(f => f.sel + ' ' + f.value).join(' | ') : ''));
 }
 
 /* ---- The house style, styles/modernist.css (docs/PLAN-MODERNIST.md, the only style since 10 Dec 2026) ----
@@ -298,7 +277,7 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
     .filter(x => !/ 0(?:px)?$/.test(x));
   const radiusTokens = [...mod.matchAll(/--(?:radius-(?:sm|md|lg)|r)\s*:\s*([^;]+);/g)].map(m => m[1].trim());
   check('zero border-radius anywhere: no rule sets one, and every radius token is 0px',
-        radii.length === 0 && radiusTokens.length >= 4 && radiusTokens.every(v => v === '0px'), radii.concat(radiusTokens.filter(v => v !== '0px')).slice(0, 4).join(' | '));
+        radii.length === 0 && radiusTokens.length === 3 && radiusTokens.every(v => v === '0px'), radii.concat(radiusTokens.filter(v => v !== '0px')).slice(0, 4).join(' | '));
 
   const fonts = rules.flatMap(r => [...r.body.matchAll(/(?:^|[;\s])font-family\s*:\s*([^;]+)/g)].map(m => m[1].replace(/\s*!important/, '').trim()));
   const fontTokens = [...mod.matchAll(/--font-(?:heading|body)\s*:\s*([^;]+);/g)].map(m => m[1].trim());

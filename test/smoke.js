@@ -161,7 +161,7 @@ const check = (name, pass, detail) => {
   });
   const mixDark = await mixOf();
   const exportBg = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--paper').trim());
+    getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim());
   check('PNG export background follows the theme', exportBg === '#161514', exportBg);
 
   /* The flow table's colours come from the stylesheet since 10 Dec 2026 (they were PALETTE, painted inline), so the theme reaches it
@@ -232,9 +232,9 @@ const check = (name, pass, detail) => {
       return layers.reduceRight((under, layer) => over(layer, under), { r: 255, g: 255, b: 255, a: 1 });
     };
     const resolve = n => { const s = document.createElement('span'); s.style.color = 'var(--' + n + ')'; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); return c; };
-    /* Modernist's own quiet inks are measured beside the three it maps them to: text set straight in --km-ink-45 is the faint
-       grey the review found under 4.5:1. */
-    const quiet = new Set(['ink-soft', 'ink-faint', 'ink-mute', 'km-ink-72', 'km-ink-70', 'km-ink-45', 'km-ink-30', 'color-neutral-500'].map(resolve));
+    /* The house style's quiet inks (Classic's --ink-soft, --ink-faint and --ink-mute were these until 10 Dec 2026): text set straight in
+       --km-ink-45 is the faint grey the review found under 4.5:1. */
+    const quiet = new Set(['km-ink-72', 'km-ink-70', 'km-ink-45', 'km-ink-30', 'color-neutral-500'].map(resolve));
     let n = 0; const bad = [], small = [], seen = new Set();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let t; (t = walker.nextNode()); ) {
@@ -263,7 +263,7 @@ const check = (name, pass, detail) => {
     all.viewer = await page.evaluate(() => { const one = sel => document.querySelector('#view-viewer ' + sel); const px = sel => { const e = one(sel); return e && e.getBoundingClientRect().width > 0 ? parseFloat(getComputedStyle(e).fontSize) : null; };
       const bc = one('.box-cell'); return { sizes: { boxCell: px('.box-cell'), viewerMeta: px('.viewer-meta'), hint: px('.hint'), btn: px('.btn') }, boxFamily: bc ? getComputedStyle(bc).fontFamily : null }; });
     /* The done state is a class, so the check puts the class on and takes it off: no tick is made, nothing is logged as cooked. */
-    all.done = await page.evaluate(() => { const s = document.createElement('span'); s.style.color = 'var(--ink-soft)'; document.body.appendChild(s); const soft = getComputedStyle(s).color; s.remove(); const out = { soft };
+    all.done = await page.evaluate(() => { const s = document.createElement('span'); s.style.color = 'var(--km-ink-72)'; document.body.appendChild(s); const soft = getComputedStyle(s).color; s.remove(); const out = { soft };
       for (const sel of ['.ing-cell', '.box-cell']) { const c = document.querySelector('#view-viewer ' + sel); if (!c) { out[sel] = null; continue; }
         /* The cell fades its colours in over .15s, and a style read straight after the class goes on returns the start of the
            fade, not where it ends up; so the fade is switched off for the read. */
@@ -10580,7 +10580,7 @@ const check = (name, pass, detail) => {
       const boxOf = (root, recipe, handle, carried) => (recipe ? root.querySelector(`.stacked-recipe[data-recipe-id="${recipe}"]`) : root).querySelector(`.box-cell${carried ? '.passthrough' : ':not(.passthrough)'}[data-handle="${handle}"]`);
       const scrolls = () => [window.scrollY, ...[...document.querySelectorAll('.viewer-body')].map(e => e.scrollTop)].join(',');
       const paint = (root, id) => { const b = [...root.querySelectorAll('.timeline-lane-abs')].find(x => (x.dataset.recipeId || '') + ':' + x.dataset.handle === id);
-        const probe = document.createElement('i'); probe.style.background = 'var(--well)'; document.body.appendChild(probe); const well = getComputedStyle(probe).backgroundColor; probe.remove();
+        const probe = document.createElement('i'); probe.style.background = 'var(--color-surface)'; document.body.appendChild(probe); const well = getComputedStyle(probe).backgroundColor; probe.remove();
         const lab = b.querySelector('span'); return { bg: getComputedStyle(b).backgroundColor, well, tick: getComputedStyle(lab, '::before').content }; };
 
       /* The same walk in both viewers: tick the instant step's box (which ticks what fed it), tick the carried box, untick the first, redraw, reset. */
