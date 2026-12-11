@@ -2539,10 +2539,12 @@
       </div>
 
       <div id="addBeforeSave" style="display:none;"></div>
-      <div class="save-bar">
-        <button class="btn primary" id="saveBtn">SAVE RECIPE</button>
-        <p class="field-error" id="saveError" style="display:none;"></p>
-      </div>
+    </div>
+    <!-- Outside #addForm, in the panel itself (11 Dec 2026): a sticky bar cannot rise above the top of the box it is in, and the form
+         starts far down the dialog, so inside it SAVE began below the screen's foot on first opening. Shown only with the form. -->
+    <div class="save-bar">
+      <button class="btn primary" id="saveBtn">SAVE RECIPE</button>
+      <p class="field-error" id="saveError" style="display:none;"></p>
     </div>
   </div>
 </div>

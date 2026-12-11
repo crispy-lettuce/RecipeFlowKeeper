@@ -1628,9 +1628,10 @@ textarea#importInput{ border:1px solid var(--color-text); background:var(--color
 :is(.modal-panel, .mini-panel) .link-btn:hover{ color:var(--color-text); text-decoration-thickness:2px; }
 /* SAVE stays in reach (tablet review F3, 20 Oct 2026). In the add / edit dialog it was the last thing, 3 to 5 screens below the top on
    every recipe in the library, with the save error beside it. The bar sticks to the foot of the screen while the dialog scrolls and rests
-   at the dialog's own foot at the end; its negative margins are the panel's 32px padding, so it runs edge to edge. A sticky bar cannot rise
-   above the top of its form, and on first opening the form starts below the recipe box, about 800px down a tablet held sideways: so the
-   bar is as short as SAVE allows (8px above and below its 44px), or SAVE starts below the screen's foot (Stage 4). */
+   at the dialog's own foot at the end; its negative margins are the panel's 32px padding, so it runs edge to edge. It is the panel's own
+   child, not the form's: a sticky bar cannot rise above the top of the box it is in, and the form starts about 800px down a tablet held
+   sideways, so inside it SAVE began below the screen's foot on first opening (CI caught it 17px off, 11 Dec 2026). It shows only with the form. */
+#addModalOverlay #addForm[style*="none"] + .save-bar{ display:none; }
 #addModalOverlay .save-bar{
   position:sticky; bottom:0; z-index:3; margin:16px -32px -32px; padding:8px 32px;
   background:var(--color-bg); border-top:2px solid var(--color-divider);
