@@ -219,7 +219,7 @@
   body{
     background:var(--shell);
     color:var(--ink);
-    font-family:'IBM Plex Sans', system-ui, sans-serif;
+    font-family:var(--font-body);
     font-weight:400;
     -webkit-font-smoothing:antialiased;
   }
@@ -228,8 +228,6 @@
   /* READABILITY F: this ring is the one signal that says where the keyboard is, so nothing that can take focus turns it off with
      outline:none. The search input is the single exception, because its frame draws the ring instead (below). */
   :focus-visible{ outline:2px solid var(--plum); outline-offset:2px; }
-
-  .mono{ font-family:'IBM Plex Mono', monospace; }
 
   /* ============================= SHELL ============================= */
   .app{
@@ -279,7 +277,7 @@
 
   .side-spacer{ flex:1; }
   .side-count{
-    padding:0 22px; font-family:'IBM Plex Mono', monospace;
+    padding:0 22px;
     font-size:13px; line-height:1.6; letter-spacing:.06em; color:var(--ink-faint);
   }
   .new-recipe{
@@ -319,17 +317,10 @@
     font-size:16px; font-weight:400; color:var(--ink);
   }
   .result-count{
-    flex:none; font-family:'IBM Plex Mono', monospace; font-size:14px;
+    flex:none; font-size:14px;
     letter-spacing:.1em; color:var(--ink-faint);
   }
 
-  .filter-rows{ display:flex; flex-direction:column; gap:8px; }
-  .filter-row{ display:flex; align-items:flex-start; gap:14px; }
-  .filter-row-label{
-    width:92px; flex:none; padding-top:7px;   /* 68px held the old 10px mono; KEYWORD in 14px Plex Sans is wider */
-    font-size:14px; line-height:1;
-    letter-spacing:.04em; color:var(--ink-faint); font-weight:500;
-  }
   .chips{ display:flex; gap:7px; flex-wrap:wrap; align-items:center; flex:1; min-width:0; }
 
   .chip{
@@ -340,20 +331,10 @@
   }
   .chip:hover{ border-color:var(--plum); color:var(--plum); }
   .chip.on{ border-color:var(--plum); background:var(--plum-wash); color:var(--plum); }
-  .chip.removable{ display:flex; align-items:center; gap:8px; padding-right:10px; }
   .chip .x{ font-size:13px; line-height:1; }
   .chip.ghost{ border-style:dashed; border-color:var(--line-faint); color:var(--ink-faint); }
   .chip.ghost:hover{ border-color:var(--plum); color:var(--plum); }
 
-  .kw-input{
-    padding:6px 10px; border:1px solid var(--line); border-radius:var(--r);
-    background:var(--card); color:var(--ink);
-    font-size:14px; letter-spacing:.04em;
-    width:150px; font-weight:500;
-  }
-  .kw-input:focus{ border-color:var(--plum); }
-
-  .sort-wrap{ margin-left:auto; display:flex; align-items:center; gap:8px; flex:none; }
   select.sort{
     border:1px solid var(--line); border-radius:var(--r); background:var(--card);
     color:var(--ink-soft); padding:6px 8px; cursor:pointer;
@@ -479,7 +460,7 @@
     color:var(--ink-soft); margin-right:2px; flex:none; font-weight:500;
   }
   .scale-btn{
-    font-family:'IBM Plex Mono', monospace; font-size:14px; letter-spacing:.03em;
+    font-size:14px; letter-spacing:.03em;
     padding:6px 12px; border:1px solid var(--line); border-radius:var(--r);
     background:var(--card); color:var(--ink-soft); cursor:pointer;
   }
@@ -487,7 +468,7 @@
   .scale-btn.active{ background:var(--plum); border-color:var(--plum); color:var(--on-accent); }
   #viewerServesCustom{
     width:80px; padding:6px 8px; border:1px solid var(--line); border-radius:var(--r);
-    background:var(--card); font-family:'Newsreader', Georgia, serif; font-size:13px;
+    background:var(--card); font-size:13px;
   }
   .viewer-scale-row .scale-note{
     font-size:14px; color:var(--ink-soft); font-style:italic; flex-basis:100%; margin-top:2px;
@@ -537,7 +518,7 @@
   ol.setup{ list-style:none; margin-bottom:16px; display:flex; flex-direction:column; gap:6px; counter-reset:step; }
   ol.setup li{ counter-increment:step; display:flex; align-items:baseline; gap:10px; font-size:16px; }
   ol.setup li::before{
-    content:counter(step); font-family:'IBM Plex Mono', monospace; font-size:14px;
+    content:counter(step); font-size:14px;
     color:var(--on-accent); background:var(--ink-mute); width:24px; height:24px; border-radius:var(--r);
     display:inline-flex; align-items:center; justify-content:center; flex:none;
   }
@@ -558,7 +539,7 @@
     padding-right:40px;   /* keeps a ticked line clear of the 26px tick, so ticking never reflows the row */
   }
   .qty{
-    font-family:'IBM Plex Mono', monospace; font-size:14px; color:var(--plum);
+    font-size:14px; color:var(--plum);
     background:var(--plum-wash); padding:2px 6px; border-radius:var(--r);
     margin-right:6px; white-space:nowrap;
   }
@@ -593,7 +574,7 @@
   .ing-cell.done{ position:sticky; }
   .step-duration{
     display:block; font-size:13px; letter-spacing:.06em; opacity:.72;
-    margin-top:3px; font-family:'IBM Plex Mono', monospace;
+    margin-top:3px;
   }
   .step-duration.open-ended{ font-style:italic; opacity:.6; }
 
@@ -612,7 +593,7 @@
   .timeline-strip-head > :last-child{ margin-left:auto; }
   .timeline-track{ position:relative; }
   .timeline-ruler{
-    position:relative; height:16px; font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--ink-faint);
+    position:relative; height:16px; font-size:13px; color:var(--ink-faint);
   }
   .timeline-tick{ position:absolute; top:0; border-left:1px solid var(--line-soft); padding-left:3px; white-space:nowrap; }
   /* The last tick ends at the strip's right edge instead of starting there, so its label is never cut off; fitTimelineStrip hides a
@@ -694,8 +675,8 @@
   .timeline-playhead{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--danger); pointer-events:none; z-index:6; }
   .planned-mark{ position:absolute; top:2px; height:16px; width:0; border-left:2px dotted var(--ink-faint); pointer-events:none; }
   .timeline-mode-note{ margin:0 0 10px; font-size:14px; line-height:1.5; color:var(--ink-soft); }
-  .timeline-eat .eat-time{ font-family:'IBM Plex Mono', monospace; font-size:19px; letter-spacing:0; color:var(--ink); padding:0 4px; }
-  .step-at{ display:block; font-size:13px; letter-spacing:.06em; opacity:.72; margin-top:3px; font-family:'IBM Plex Mono', monospace; }
+  .timeline-eat .eat-time{ font-size:19px; letter-spacing:0; color:var(--ink); padding:0 4px; }
+  .step-at{ display:block; font-size:13px; letter-spacing:.06em; opacity:.72; margin-top:3px; }
   .hands-row, .oven-row{ position:relative; height:20px; margin-bottom:3px; }
   .oven-row{ height:20px; }
   .hands-row i, .oven-row i{ position:absolute; top:0; height:100%; display:block; font-style:normal; overflow:hidden; }
@@ -732,7 +713,7 @@
     background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:var(--r); }
   .cooking-notes-log{ list-style:none; margin:0; padding:0; }
   .cn-item{ display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line-soft); font-size:14px; }
-  .cn-date{ font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:.06em; color:var(--ink-faint); min-width:88px; }
+  .cn-date{ font-size:13px; letter-spacing:.06em; color:var(--ink-faint); min-width:88px; }
   .cn-body{ flex:1 1 300px; color:var(--ink); white-space:pre-wrap; }
   .cn-edit{ flex:1 1 300px; }
   .cn-actions button, .cn-undo button{ background:none; border:none; padding:0; margin-left:6px; cursor:pointer; color:var(--plum);
@@ -864,13 +845,13 @@
   /* FINISH TOGETHER (#87): the switch sits in the group strip's head; each dish says when to start it. */
   .group-lineup{ display:inline-flex; gap:6px; flex-wrap:wrap; }
   .group-lineup .btn[aria-pressed="true"]{ border-color:var(--ink); color:var(--ink); }
-  .stacked-recipe-start{ font-family:'IBM Plex Mono', monospace; font-size:14px; letter-spacing:.06em; color:var(--gold); }
+  .stacked-recipe-start{ font-size:14px; letter-spacing:.06em; color:var(--gold); }
   /* Settings → INGREDIENTS folds (#95): each list's heading is a full-width button with its count; a folded section is
      that one line, and folded sections sit closer together. */
   .ingr-head{ display:flex; align-items:baseline; gap:6px; width:100%; min-height:44px; padding:0; background:none; border:none;
     cursor:pointer; text-align:left; color:inherit; font:inherit; flex-wrap:wrap; }
   .ingr-head .side-label{ margin-bottom:0; }
-  .ingr-count{ font-family:'IBM Plex Mono', monospace; font-size:14px; letter-spacing:.06em; color:var(--ink-faint); }
+  .ingr-count{ font-size:14px; letter-spacing:.06em; color:var(--ink-faint); }
   .ingr-chevron{ margin-left:auto; color:var(--ink-faint); }
   .ingr-body[hidden]{ display:none !important; }
   .settings-block.ingr-folded{ margin-bottom:-22px; }   /* the tab's 34px gap less 22: 12px between folded sections */
@@ -897,7 +878,7 @@
   .day-row.today{ background:var(--plum-wash-soft); }
   .day-num{
     width:78px; flex:none; padding-top:2px;
-    font-family:'IBM Plex Mono', monospace; font-size:14px; letter-spacing:.04em; color:var(--ink-soft);
+    font-size:14px; letter-spacing:.04em; color:var(--ink-soft);
   }
   .day-row.today .day-num{ color:var(--plum); font-weight:500; }
   .day-num .today-tag{ display:block; font-size:13px; letter-spacing:.08em; color:var(--plum); margin-top:2px; }
@@ -940,7 +921,7 @@
   .day-main-empty > .day-choose.day-add-more{ align-self:center; margin:0 0 0 auto; }
   .day-recipe-time{
     flex:none; min-width:60px; text-align:right; white-space:nowrap;
-    font-family:'IBM Plex Mono', monospace; font-size:14px; letter-spacing:.03em; color:var(--ink-soft);
+    font-size:14px; letter-spacing:.03em; color:var(--ink-soft);
   }
   .day-recipe-serves{
     flex:none; background:none; border:1px solid transparent; border-radius:var(--r); cursor:pointer;
@@ -1048,7 +1029,7 @@
   .stacked-recipe-head{ display:flex; align-items:center; gap:9px; margin-bottom:10px; }
   .stacked-recipe-head h3{ font-size:19px; font-weight:600; margin:0; color:var(--ink); }
   .stacked-recipe-serves{
-    font-family:'IBM Plex Mono', monospace; font-size:14px;
+    font-size:14px;
     letter-spacing:.04em; color:var(--ink-soft); flex:none;
   }
   .stacked-recipe-actions{ display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
@@ -1070,7 +1051,7 @@
   }
   .shortlist-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px; }
   .shortlist-count{
-    font-family:'IBM Plex Mono', monospace; font-size:14px; letter-spacing:.08em; color:var(--ink-faint);
+    font-size:14px; letter-spacing:.08em; color:var(--ink-faint);
   }
   .shortlist-input{
     width:100%; padding:13px 14px; border:1px solid var(--plum); border-radius:var(--r);
@@ -1235,7 +1216,7 @@
      rule for today below is the same weight and later, so today's number stays plum. */
   .history-day.weekend .history-day-num{ color:var(--ink); }
   .history-day-num{
-    font-family:'IBM Plex Mono', monospace; font-size:14px; color:var(--ink-soft); flex:none;
+    font-size:14px; color:var(--ink-soft); flex:none;
   }
   .history-day.today .history-day-num{ color:var(--plum); font-weight:500; }
   .history-day-info{
@@ -1277,13 +1258,11 @@
   .hstat-weekday-table td:last-child{ color:var(--ink); }
   .hstat-weekday-empty{ color:var(--ink-faint); font-style:italic; }
   .hstat-pie-note{ font-size:14px; color:var(--ink-soft); line-height:1.4; margin-top:4px; }
-  .hstat-pie-wrap{ display:flex; align-items:center; gap:14px; margin-top:10px; }
-  .hstat-pie-wrap svg{ flex:none; }
   .hstat-legend{ display:flex; flex-direction:column; gap:5px; min-width:0; }
   .hstat-legend-row{ display:flex; align-items:center; gap:6px; font-size:14px; }
   .hstat-legend-swatch{ width:9px; height:9px; border-radius:var(--r); flex:none; }
   .hstat-legend-label{ color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .hstat-legend-value{ color:var(--ink-faint); font-family:'IBM Plex Mono', monospace; font-size:14px; margin-left:auto; padding-left:8px; }
+  .hstat-legend-value{ color:var(--ink-faint); font-size:14px; margin-left:auto; padding-left:8px; }
 
   /* ============================= MODAL ============================= */
   .modal-overlay{
@@ -1311,7 +1290,7 @@
   /* ---- Add several (docs/PLAN-BULK-ADD.md) ---- */
   #bulkOverlay{ padding:20px; }
   #bulkOverlay .modal-panel{ max-width:1100px; }
-  textarea#bulkText{ display:block; width:100%; min-height:220px; margin:6px 0 12px; padding:10px 12px; font-family:'IBM Plex Mono', monospace;
+  textarea#bulkText{ display:block; width:100%; min-height:220px; margin:6px 0 12px; padding:10px 12px;
     font-size:13px; line-height:1.5; border:1px solid var(--line); border-radius:var(--r); background:var(--paper); color:var(--ink); }
   textarea#bulkText:focus{ border-color:var(--plum); }
   #bulkFileBtn{ margin-bottom:14px; }
@@ -1356,7 +1335,7 @@
     border:1px solid var(--line); border-radius:var(--r); background:var(--well); text-align:center; }
   .pdf-card.source-photo-img{ width:180px; height:220px; }
   .pdf-card.photo-compare-img, .pdf-card.source-photo-full{ min-height:160px; margin-bottom:8px; }
-  .pdf-card-mark{ font-family:'IBM Plex Mono', monospace; font-size:22px; letter-spacing:.1em; color:var(--plum); }
+  .pdf-card-mark{ font-size:22px; letter-spacing:.1em; color:var(--plum); }
   .pdf-card-name{ font-size:13px; color:var(--ink); word-break:break-word; }
   .pdf-open{ font-size:14px; letter-spacing:.04em; color:var(--plum); font-weight:500; }
   .photo-missing{ font-size:13px; color:var(--ink-soft); padding:12px; border:1px dashed var(--line); border-radius:var(--r); }
@@ -1368,7 +1347,7 @@
   .photo-overlay{ position:fixed; inset:0; z-index:150; background:#141210; overflow:auto; display:none; }
   .photo-overlay.open{ display:block; }
   .photo-overlay-head{ position:sticky; top:0; display:flex; gap:16px; align-items:center; padding:12px 60px 12px 16px;
-    background:var(--photo-bar); color:#F4EFE6; font-family:'IBM Plex Mono', monospace; font-size:14px; letter-spacing:.06em; }
+    background:var(--photo-bar); color:#F4EFE6; font-size:14px; letter-spacing:.06em; }
   .photo-overlay-tip{ color:#B8AFA2; font-size:14px; }
   .photo-overlay-head .modal-close{ top:8px; right:12px; }
   .source-photo-page{ margin:0 auto 24px; padding:0 8px; max-width:1200px; text-align:center; }
@@ -1446,7 +1425,7 @@
   /* Half the screen tall, since editing a recipe is mostly scrolling this box (30 Sep 2026). */
   textarea#importInput{
     width:100%; min-height:max(240px, 50vh); resize:vertical;
-    font-family:'IBM Plex Mono', monospace; font-size:13px; line-height:1.65;
+    font-size:13px; line-height:1.65;
     color:var(--ink); background:var(--paper);
     border:1px solid var(--line); border-radius:var(--r);
     padding:14px; margin-bottom:14px;
@@ -1494,7 +1473,7 @@
   }
   #f-scale-servings{
     padding:8px 10px; border:1px solid var(--line); border-radius:var(--r);
-    background:var(--card); font-family:'Newsreader', Georgia, serif; font-size:14px;
+    background:var(--card); font-size:14px;
   }
   .equipment-warning{
     padding:12px 14px; margin-bottom:16px; background:var(--danger-wash);
@@ -1541,7 +1520,7 @@
   .rv-row:first-of-type{ border-top:none; }
   .rv-row .rv-note{ color:var(--ink-soft); font-size:13px; }
   .rv-row .rv-other{ font-size:14px; letter-spacing:.04em; color:var(--danger); font-weight:500; }
-  .rv-row code{ font-family:'IBM Plex Mono', monospace; font-size:13px; }
+  .rv-row code{ font-size:13px; }
   .rv-row button{ margin-left:6px; background:none; border:none; padding:0; cursor:pointer; color:var(--plum);
     font-size:14px; letter-spacing:.04em; text-decoration:underline; font-weight:500; }
   .rv-section.rv-red{ background:var(--danger-wash); border-color:var(--danger-line); }
@@ -1572,7 +1551,7 @@
   .rv-dup-detail ul{ margin:4px 0 0; padding-left:18px; }
   /* PR 4: the answers in place. Each is a tap that writes one row, or takes one step back. */
   .rv-undo{ padding:6px 0 0; font-size:13px; color:var(--ink-soft); }
-  .rv-undo code{ font-family:'IBM Plex Mono', monospace; font-size:13px; }
+  .rv-undo code{ font-size:13px; }
   .rv-undo button, .spell-row button{ margin-left:6px; background:none; border:none; padding:0; cursor:pointer; color:var(--plum);
     font-size:14px; letter-spacing:.04em; text-decoration:underline; font-weight:500; }
   .spell-row{ margin:-4px 0 14px; padding:10px 14px; background:var(--gold-wash); border:1px solid var(--line);
@@ -1584,14 +1563,14 @@
   .line-checks h4{ margin:0 0 6px; font-size:14px; letter-spacing:.04em; color:var(--ink-soft); font-weight:500; }
   .line-check{ padding:6px 0; border-top:1px solid var(--line-soft); }
   .line-check:first-of-type{ border-top:none; }
-  .line-check code{ font-family:'IBM Plex Mono', monospace; font-size:13px; }
+  .line-check code{ font-size:13px; }
   .line-check .hint{ color:var(--ink-soft); font-size:13px; }
   .line-check button{ margin-left:6px; background:none; border:none; padding:0; cursor:pointer; color:var(--plum);
     font-size:14px; letter-spacing:.04em; text-decoration:underline; font-weight:500; }
   .line-checks.unread{ background:var(--danger-wash); border-color:var(--danger-line); }
   textarea#sourcePasteInput{
     width:100%; resize:vertical; box-sizing:border-box;
-    font-family:'IBM Plex Mono', monospace; font-size:13px; line-height:1.5;
+    font-size:13px; line-height:1.5;
     color:var(--ink); background:var(--paper);
     border:1px solid var(--line); border-radius:var(--r);
     padding:10px; margin-bottom:8px;
@@ -1620,7 +1599,7 @@
   }
   .source-row-name{ font-size:16px; color:var(--ink); }
   .source-row-count{
-    font-family:'IBM Plex Mono', monospace; font-size:14px; letter-spacing:.06em;
+    font-size:14px; letter-spacing:.06em;
     color:var(--ink-faint); margin-top:2px;
   }
   .source-merge-select{ flex:none; max-width:200px; }
@@ -1699,7 +1678,7 @@
   #view-settings .settings-block[hidden], #dictionaryList[hidden]{ display:none !important; }
   .swap-row-detail{ font-size:14px; color:var(--ink-soft); margin-top:3px; }
   .swap-row-ratio{
-    font-family:'IBM Plex Mono', monospace; font-size:14px; color:var(--ink-faint);
+    font-size:14px; color:var(--ink-faint);
   }
 
   .toast{
@@ -1717,7 +1696,7 @@
      412x915. The × buttons are 44px wide as well as tall (they were 13px). The space around the bigger targets was trimmed
      (the Planner's day rows, the sidebar's saved views and data links) so the Planner grows 23%, not 49%, and the sidebar
      still fits an 800px-tall screen. */
-  .btn, .chip, .scale-btn, select.sort, .kw-input,
+  .btn, .chip, .scale-btn, select.sort,
   .day-recipe-premade, .day-recipe-cooked, .backlink, .toggle-switch,
   .day-choose, .day-recipe-title, .day-recipe-serves, .day-adhoc-meal, .day-recipe-remove, .day-side-add, .day-side-hide, .day-cal-btn,
   .group-badge, .group-badge-view, .group-ungroup, .sl-remove, .saved-view, .data-link, .new-recipe, .serve-with-link,
@@ -1835,9 +1814,6 @@
     .new-recipe{ margin:0 0 0 auto; height:38px; padding:0 14px; flex:none; }
     .filter-head, .grid, .viewer-head, .viewer-body, .viewer-scale-row, #viewerEquipmentWarning{ padding-left:18px; padding-right:18px; }
     .grid{ overflow:visible; grid-auto-rows:240px; }
-    .filter-row{ flex-direction:column; gap:6px; }
-    .filter-row-label{ padding-top:0; }
-    .sort-wrap{ margin-left:0; }
 
     .planner-wrap{ flex-direction:column; overflow:visible; }
     .planner-days{ overflow:visible; padding:18px; }

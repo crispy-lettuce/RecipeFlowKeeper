@@ -177,7 +177,6 @@ html[data-style="modernist"] :focus-visible{ outline-color:var(--color-accent); 
     background:var(--color-bg);
     counter-reset:nav;
   }
-  html[data-style="modernist"] .app .sidebar-peek-btn{ display:none !important; }
 
   /* Folded: the planner, or a viewer while cooking, unless peeked. Only while the menu is automatic (no html[data-sb]): a device that has
      chosen ALWAYS SHOWN or ALWAYS HIDDEN (#200, 26 Oct 2026) is not folded by the screen. */
@@ -208,8 +207,6 @@ html[data-style="modernist"] :focus-visible{ outline-color:var(--color-accent); 
     padding:22px 20px 18px; border-bottom:2px solid var(--color-divider);
     font-size:28px; font-weight:800; letter-spacing:-0.02em; line-height:1;
   }
-  html[data-style="modernist"] .brand-classic{ display:none; }
-  html[data-style="modernist"] .classic-only{ display:none !important; }
   html[data-style="modernist"] .brand-mod{ display:inline; }
   html[data-style="modernist"] .nav-hide-btn{
     position:relative; width:32px; height:32px; flex:none; align-self:center;
@@ -285,7 +282,6 @@ html[data-style="modernist"] :focus-visible{ outline-color:var(--color-accent); 
    The cards share 2px rules, three to a row. Photos stay in colour (a team decision that overrides the design system's
    grayscale rule). .filter-head is Settings' header too, so everything is under #view-recipes. */
 html[data-style="modernist"] #view-recipes .filter-head{ padding:16px 28px 12px; gap:10px; border-bottom:2px solid var(--color-divider); }
-html[data-style="modernist"] #view-recipes #filterRows{ display:none; }
 html[data-style="modernist"] #librarySwitch{ margin:8px 28px 0; }
 html[data-style="modernist"] .recipes-head-row{ display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap; }
 html[data-style="modernist"] .recipes-titleblock{ display:flex; align-items:flex-end; gap:16px; }

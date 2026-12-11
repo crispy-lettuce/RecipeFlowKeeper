@@ -157,17 +157,14 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   check('every font size in the stylesheet is on the scale (13, 14, 15, 16, 19, 22, 26px), and none is set in a font shorthand',
         sizes.length > 150 && off.length === 0 && shorthand.length === 0, `${sizes.length} sizes read` + (off.length ? '; off the scale: ' + off.join(', ') + 'px' : '') + (shorthand.length ? '; shorthand: ' + shorthand.join(' | ') : ''));
 
-  /* Mono is for figures, times and code, where its fixed width lines them up. A label in tracked mono capitals is wider in
-     Plex Sans, so a new label set in mono again would be the old stylesheet back. The list is exact: a rule that gains or loses
-     mono is a decision to make here, not a drift. */
-  const MONO_OK = ['.mono', '.qty', '.step-duration', '.day-recipe-time', '.day-num', '.scale-btn', '.history-day-num', '.side-count',
-    '.result-count', '.shortlist-count', '.ingr-count', '.source-row-count', 'ol.setup li::before', 'textarea#importInput',
-    'textarea#sourcePasteInput', 'textarea#bulkText', '.rv-row code', '.line-check code', '.rv-undo code', '.hstat-legend-value', '.swap-row-ratio',
-    '.timeline-ruler', '.cn-date', '.stacked-recipe-start', '.stacked-recipe-serves', '.photo-overlay-head', '.pdf-card-mark', '.step-at', '.timeline-eat .eat-time'];
-  const mono = rules.filter(r => /IBM Plex Mono/.test(r.body)).map(r => r.sel);
-  const stray = mono.filter(sel => !MONO_OK.includes(sel)), unused = MONO_OK.filter(sel => !mono.includes(sel));
-  check('IBM Plex Mono is on exactly the rules for numbers, times and code (29), and nowhere else',
-        mono.length > 0 && stray.length === 0 && unused.length === 0, [stray.length ? 'mono but not listed: ' + stray.join(' | ') : '', unused.length ? 'listed but not mono: ' + unused.join(' | ') : ''].filter(Boolean).join('; '));
+  /* One typeface, Archivo (docs/PLAN-MODERNIST-ONLY.md, 10 Dec 2026). Until then Classic set IBM Plex Mono on the rules for figures,
+     times and code, and a serif on two text boxes; Modernist overrode all of it. A family named anywhere now is the house face, its
+     variable, or inherit, in the page's stylesheet and in styles/modernist.css alike. */
+  const styleSrc = css + '\n' + fs.readFileSync(path.join(ROOT, 'styles', 'modernist.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const families = [...styleSrc.matchAll(/font-family\s*:\s*([^;}]+)/g)].map(m => m[1].replace(/\s*!important/, '').trim());
+  const otherFaces = [...new Set(families.filter(f => !/^(?:var\(--font-(?:body|heading)\)|inherit|"Archivo", system-ui, sans-serif)$/.test(f)))];
+  check('no typeface but Archivo: every font-family in the stylesheets is Archivo, its variable or inherit',
+        families.length > 0 && otherFaces.length === 0, otherFaces.length ? 'other faces: ' + otherFaces.join(' | ') : `${families.length} read`);
 
   /* Weight 300 is thin on the tablet. Titles of 19px and up keep it; body text is 400. */
   const bodyRule = rules.find(r => r.sel === 'body');
@@ -196,7 +193,7 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   const px = (r, prop) => { const m = r.body.match(new RegExp('(?:^|[;\\s])' + prop + '\\s*:\\s*([\\d.]+)px')); return m ? +m[1] : 0; };
   const has = (sel, prop, min) => rules.some(r => r.sels.includes(sel) && px(r, prop) >= min);
   /* A new button in the viewer, the Planner or the sidebar belongs on this list, and on the one in the stylesheet's TAP TARGETS block. */
-  const TALL = ['.btn', '.chip', '.scale-btn', 'select.sort', '.kw-input', '.day-recipe-premade', '.day-recipe-cooked', '.backlink', '.toggle-switch',
+  const TALL = ['.btn', '.chip', '.scale-btn', 'select.sort', '.day-recipe-premade', '.day-recipe-cooked', '.backlink', '.toggle-switch',
     '.day-choose', '.day-recipe-title', '.day-recipe-serves', '.day-recipe-remove', '.day-side-add', '.day-side-hide', '.day-cal-btn', '.group-badge', '.group-badge-view', '.group-ungroup',
     '.sl-remove', '.saved-view', '.data-link', '.new-recipe', '.navlink', '.serve-with-link', '#viewerServesCustom',
     '.library-switch button', '.assign-banner button', '.shop-aisle-select', '.shop-merge-with', '.day-undo button'];   // the last five: tablet review F6, F9 and F10, 20 Oct 2026
@@ -251,11 +248,6 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
   check("the search bar's frame draws the ring, and the side menu draws it inside its links",
         frameOk && sideOk, [frameOk ? '' : 'the search frame has no 2px plum ring', sideOk ? '' : 'the side menu has no inside ring'].filter(Boolean).join('; '));
 
-  /* The keyword box is replaced the moment it loses focus, so its idle border is rarely seen; the plan still asks for --line, then --plum. */
-  const kw = rule('.kw-input'), kwFocus = rule('.kw-input:focus');
-  check('the keyword box has a --line border until it has focus, and a --plum one then',
-        !!kw && /border\s*:\s*1px solid var\(--line\)/.test(kw.body) && !!kwFocus && /border-color\s*:\s*var\(--plum\)/.test(kwFocus.body),
-        kw ? kw.body.match(/border\s*:[^;]*/)?.[0] + ' / ' + (kwFocus ? kwFocus.body.trim() : 'no :focus rule') : 'no .kw-input rule');
 }
 
 /* ---- One corner radius (READABILITY R, 14 Oct 2026, docs/PLAN-READABILITY.md) ----
