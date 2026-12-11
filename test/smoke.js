@@ -5136,8 +5136,8 @@ const check = (name, pass, detail) => {
   const lyPhone = await lyDialog();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.evaluate(() => closeAddModal());
-  check('    the edit dialog fills the screen less its margin (was 780px), its recipe box half the screen tall; a phone still gets the whole width',
-        lyWide.w >= lyWide.vw - 40 && lyWide.w > 780 && lyWide.box >= Math.floor(lyWide.vh / 2) && lyPhone.w >= lyPhone.vw - 40 && lyPhone.box >= 400,
+  check('    the edit dialog fills the screen less its 24px margin (was 780px), its recipe box half the screen tall; a phone still gets the whole width',
+        lyWide.w >= lyWide.vw - 48 && lyWide.w > 780 && lyWide.box >= Math.floor(lyWide.vh / 2) && lyPhone.w >= lyPhone.vw - 48 && lyPhone.box >= 400,
         JSON.stringify([lyWide, lyPhone]));
 
   /* ---- Layout D, 30 Sep 2026 (docs/PLAN-LAYOUT.md): Shopping Aisles says where a name goes now ----
@@ -8774,7 +8774,7 @@ const check = (name, pass, detail) => {
         m0.w === 228 && m0.links === 6 && !m0.rail && m0.hide && mLook.brand === 'Recipe Wrangler' && /counter\(nav, decimal-leading-zero\)/.test(mLook.before),
         JSON.stringify([m0, mLook.brand, mLook.before]));
   check('    the shortlist count sits at the right of its row without its " · ", and the row\'s words are unchanged',
-        mLook.text === 'SHORTLIST · 1' && mLook.count === '1' && !mLook.sepShown && mLook.countGap >= 18 && mLook.countGap <= 24, JSON.stringify(mLook));
+        mLook.text === 'SHORTLIST · 1' && mLook.count === '1' && !mLook.sepShown && mLook.countGap >= 24 && mLook.countGap <= 28, JSON.stringify(mLook));
 
   await nv.click('.navlink[data-view="planner"]'); await settle(nv);
   const m1 = await navState(nv);
@@ -9844,7 +9844,7 @@ const check = (name, pass, detail) => {
   await pd.setViewportSize({ width: 412, height: 915 }); await pd.waitForTimeout(400);
   const d5 = await dishLine(pd, 'Test Short Dish'), d5w = await pd.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check('    a phone keeps its two lines: the name with its × beside it, the group under them, and nothing runs off the side',
-        Math.min(...d5.pillTops) >= d5.titleBottom - 10 && Math.abs(d5.xTop - d5.titleTop) <= 1 && d5w <= 0, JSON.stringify([d5, d5w]));
+        Math.min(...d5.pillTops) >= d5.titleBottom - 10 && Math.abs(d5.xTop + 22 - d5.titleMid) <= 1 && d5w <= 0, JSON.stringify([d5, d5w]));
   await pd.close();
 
   /* With the calendar connected (20 Oct 2026, the next change): IN CALENDAR and REMIND ME share ADD ANOTHER's line, at the right. The checks above all ran with

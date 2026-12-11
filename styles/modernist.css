@@ -604,6 +604,9 @@ ol.setup li::before{
 .timeline-lane-row:last-child .timeline-lane-abs.timeline-marker{ background:none; }
 .timeline-marker i{ background:var(--lane, var(--color-text)); }
 .timeline-lane-row:last-child .timeline-marker i{ background:var(--lane, var(--color-text)); }
+/* The last step's ◆ is outlined on the ground, as its bar is when it takes time (Stage 5). A recipe's own overview only: in the Group
+   Viewer each dish's ◆ is that dish's colour, which says whose it is. */
+#view-viewer .timeline-lane-row:last-child .timeline-marker i{ background:var(--color-bg); box-shadow:inset 0 0 0 2px var(--color-text); }
 .timeline-lane-abs.timeline-marker span,
 .timeline-lane-row:last-child .timeline-lane-abs.timeline-marker span,
 .timeline-lane-abs.timeline-marker[data-recipe-id] span{ color:var(--color-text); font-weight:800; }
@@ -822,11 +825,11 @@ ul.swap-list li:last-child{ border-bottom:0; }
    sized to fill the line less the × (44px and a 12px gap) and, on a grouped dish, the 4px tie, so what follows wraps.
    The name is 24px tall to see and 44px to tap (its padding is taken back by a negative margin): an invisible ::before
    cannot do it, as the name clips to its ellipsis. */
-#view-planner .day-recipe-row{ flex-wrap:wrap; gap:16px 12px; }
+#view-planner .day-recipe-row{ flex-wrap:wrap; gap:24px 12px; }
 /* The spacing is what the 44px taps need, and no more. The name reaches 10px past its line each way and a pill 8px past its
    border, so a name and the pills under it need 18px between them, as do one dish's pills and the next dish's name; a
    pill and a SERVE WITH square need 16. Less, and one would answer a tap meant for the other (test/smoke.js points at
-   each). The prototype's 8px would be tighter, at the cost of the household's 44px rule (docs/PLAN-READABILITY.md). */
+   each). 18px is off the house's spacing scale, so it is 24 (Stage 4). The prototype's 8px would be tighter, at the cost of the household's 44px rule (docs/PLAN-READABILITY.md). */
 #view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-recipe-row{ margin-top:12px; }
 #view-planner .day-main > .group-badge + .day-recipe-row{ margin-top:4px; }
 #view-planner .day-main > :is(.day-recipe-row, .day-side-offer) + .day-side-offer{ margin-top:8px; }
@@ -975,7 +978,9 @@ ul.swap-list li:last-child{ border-bottom:0; }
 #view-planner .day-ico svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:square; stroke-linejoin:miter; pointer-events:none; }
 #view-planner .day-num > .day-cal{ margin-top:8px; }
 /* The bell's place in front of a dish's name, filled or empty: with the name, ahead of the pills, on a phone too. */
-#view-planner .day-bell{ flex:none; width:18px; height:18px; order:-2; }
+/* Its place is 20px, its icon 18: with the 12px gap that puts the names, and + ADD's 32px offset beneath them, on the spacing scale (Stage 4). */
+#view-planner .day-bell{ flex:none; width:20px; height:18px; order:-2; }
+#view-planner .day-cal-btn.day-ico.day-bell{ width:20px; justify-content:center; }
 @media (max-width: 860px){
   #view-planner .day-bell + .day-recipe-title{ flex-basis:calc(100% - 86px); }
 }
@@ -1089,6 +1094,8 @@ ul.swap-list li:last-child{ border-bottom:0; }
   font-size:13px; font-weight:600; letter-spacing:.06em; text-decoration:none;
 }
 #view-planner #viewShoppingLink:hover{ background:var(--km-fill-hover); }
+/* The button is not positioned (a .btn is), so its ::after takes the whole block, not only the button. */
+#view-planner #viewShoppingLink{ position:static; }
 #view-planner #viewShoppingLink::after{ content:''; position:absolute; inset:0; }
 
 #view-planner .sl-collapse-btn{
@@ -1219,8 +1226,8 @@ ul.swap-list li:last-child{ border-bottom:0; }
 .history-head .btn{ order:2; margin-top:12px; }
 /* The title wraps its own words rather than push › onto a line of its own (it did upright, where the calendar is 482px wide and a 56px
    "September 2026" is wider than the room beside the two squares: they stacked). A wrapping row breaks lines before it shrinks anything,
-   so the cap is what is left beside the squares: 40 + 40 of them, 2 x 10 of gap and 2 x 6 of the title's own margin. */
-.history-head h1{ flex:0 1 auto; min-width:0; max-width:calc(100% - 112px); margin:0 8px; text-align:left; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
+   so the cap is what is left beside the squares: 40 + 40 of them, 2 x 12 of gap and 2 x 8 of the title's own margin. */
+.history-head h1{ flex:0 1 auto; min-width:0; max-width:calc(100% - 120px); margin:0 8px; text-align:left; font-size:56px; font-weight:800; line-height:.9; letter-spacing:-0.035em; }
 .history-head .backlink{
   position:relative; display:flex; align-items:center; justify-content:center; width:40px; height:40px; min-height:0; padding:0;
   border:2px solid var(--color-divider); background:none; color:var(--color-text); font-size:0;
@@ -1467,9 +1474,11 @@ textarea#importInput{ border:1px solid var(--color-text); background:var(--color
 :is(.modal-panel, .mini-panel) .link-btn:hover{ color:var(--color-text); text-decoration-thickness:2px; }
 /* SAVE stays in reach (tablet review F3, 20 Oct 2026). In the add / edit dialog it was the last thing, 3 to 5 screens below the top on
    every recipe in the library, with the save error beside it. The bar sticks to the foot of the screen while the dialog scrolls and rests
-   at the dialog's own foot at the end; its negative margins are the panel's 30px padding, so it runs edge to edge. */
+   at the dialog's own foot at the end; its negative margins are the panel's 32px padding, so it runs edge to edge. A sticky bar cannot rise
+   above the top of its form, and on first opening the form starts below the recipe box, about 800px down a tablet held sideways: so the
+   bar is as short as SAVE allows (8px above and below its 44px), or SAVE starts below the screen's foot (Stage 4). */
 #addModalOverlay .save-bar{
-  position:sticky; bottom:0; z-index:3; margin:16px -32px -32px; padding:12px 32px;
+  position:sticky; bottom:0; z-index:3; margin:16px -32px -32px; padding:8px 32px;
   background:var(--color-bg); border-top:2px solid var(--color-divider);
 }
 /* The review's notes and warnings: a red bar down the side on the red wash, no box. */
