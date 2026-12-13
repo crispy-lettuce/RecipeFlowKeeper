@@ -1,7 +1,7 @@
 # Household job list
 
 The jobs only the household can do: a session can't tap the tablet, decide for you, or deploy for you. **Last brought up to date
-25 Nov 2026**: ten jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal) and Job 19 (one look, and the design review's fixes).
+13 Dec 2026**: eleven jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal), Job 19 (one look, and the design review's fixes) and Job 20 (the flow table in lanes).
 
 **Testing is done in your household only** (decided 14 Oct): the one that has confirmed the converter. The other households sort
 out their own converter and need no steps here.
@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Ten jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), and Job 19, one look and the design review's fixes; a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Eleven jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, and Job 20, the flow table in lanes; a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -201,6 +201,29 @@ No database change and nothing to deploy. Steps 7 and 8 change things, and put t
 10. Open the how-to guide (Settings → HELP → **OPEN THE GUIDE ↗**). **You should see:** it in the app's look, light or dark as the tablet is set, with "Undo, not are you sure?" under How it looks.
 
 If a step does not do what it says, note which one and what you saw. When it is reported passed, `docs/PLAN-MODERNIST-ONLY.md` is deleted.
+
+---
+
+## Job 20: the flow table in lanes
+
+No database change and nothing to deploy. Nothing is written except a ticked recipe's cooked log, which step 5 avoids. Do it once in light and once in dark (Settings → APP → **APPEARANCE**).
+
+1. **Merge the pull request, then reload the app** so it is on version 2026-12-13.1. **You should see:** Settings → HELP shows it, and What's new begins
+   "A recipe's flow table reads in lanes".
+2. Open a recipe with several groups of ingredients (one with a pie, a stuffing or a sauce made separately is best). **You should see:** a thick line under each
+   group's last ingredient that carries on to the right, under the steps, and stops at the step that brings that group together with the one below. No thick line
+   stops short at the edge of the ingredients any more.
+3. Look at an ingredient that goes in late (a garnish, a sauce added at the end). **You should see:** a dotted line from it with an arrow just before the step
+   that uses it, and no empty boxes in between.
+4. Find a step that carries on while you do others (something cooling or chilling "while you make…"). **You should see:** its words once, then a dashed line on
+   to where it is used. Its words are no longer repeated, struck through, in each column.
+5. Tap a box near the middle, but not the last column. **You should see:** it and what fed it ticked, and the **n / N TICKED** count beside the title going up by
+   one for each box ticked, a carried step counting once. Press **RESET TICKS**.
+6. Find a step that brings two cooked things together. **You should see:** a grey box with a thick bar on its left and bold words, not a solid black (or, in dark,
+   white) box. Long steps sit in wider columns than short ones, and the last step's words wrap onto two or three lines, not one word to a line.
+7. Press **MORE → EXPORT PNG** and look at the picture. **You should see:** the same thick lines, dotted lines and arrows as on screen.
+
+If a step does not do what it says, note which one and what you saw.
 
 ---
 

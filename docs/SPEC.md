@@ -131,6 +131,12 @@ Sort: recently added, least cooked, most cooked, recently cooked, A to Z. Each c
 ### 5.2 Recipe viewer
 - The diagram; **tick** a box to tick everything that went into it; ticks last until reload; **RESET TICKS** clears them.
   **Ticking the last column logs the recipe as cooked** and asks which meal (with a note); SKIP logs without one.
+- **The diagram is drawn in lanes** (13 Dec 2026). A 4px ink rule runs along the bottom of each lane (a GROUP, then the box it
+  became) from the ingredients across every column, and stops at the step that combines it with the lane below. A lane waiting for
+  a later step is an open corridor with a dotted line and a chevron before that step, not a grid of empty cells. A step carried
+  into later columns is written once, then drawn as a dashed line (its words stay for a screen reader), and counts once in
+  `n / N TICKED`. A step that combines two or more steps has a 4px ink bar on its left and bold words; the last column is headed
+  LAST STEP. Each column is as wide as its longest step needs (150 to 280px; the last at least 240px). The same in light and dark.
 - **The timeline strip** above the diagram (hidden in cooking mode until SHOW TIMELINE) draws each step as a bar from the MERGE durations.
   A bar is at least 28 px wide, and an `[instant]` step is a diamond with its name beside it. A hands-off step's bar is hatched, a hands-on one solid. The ruler's last mark ends at the strip's right
   edge, and a middle mark that would collide with its neighbour is left out. **It follows the ticks:** a ticked box greys its bar with a ✓

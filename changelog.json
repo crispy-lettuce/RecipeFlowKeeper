@@ -1,4 +1,12 @@
 [
+  { "version": "2026-12-13.1", "date": "2026-12-13", "issues": [],
+    "changes": [
+      "A recipe's flow table reads in lanes: a thick line runs under each group of ingredients, across the steps, and stops at the step that brings it together with the group below, so you can follow a group to where it goes in.",
+      "Ingredients waiting for a later step show a dotted line with an arrow to that step, in place of rows of empty boxes.",
+      "A step that carries on while you do the next ones says what it is once, then a dashed line runs on to where it is used. It is counted once in the ticked count.",
+      "A step that brings two cooked things together has a thick bar on its left and bold words, in place of a solid dark box; each column is as wide as its words need."
+    ]
+  },
   { "version": "2026-12-11.1", "date": "2026-12-11", "issues": [200],
     "changes": [
       "One look: the Classic style has gone, and every device shows the flat, square style with the red buttons. STYLE has left Settings.",
