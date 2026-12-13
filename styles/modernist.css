@@ -744,17 +744,22 @@ ol.setup li::before{
   margin-bottom:12px; font-size:13px; font-weight:400; letter-spacing:0; color:var(--km-ink-72);
 }
 
-/* The flow table. It stays a <table> (rowspans, the sticky first column, PNG export and print all rely on it), drawn to the
-   prototype's grid: 2px rules between cells, a 2px ink frame, a 270px ingredient column and equal stage columns. Each cell
-   draws only its right and bottom rule (the last column and row draw none), so no translucent line is doubled. Cells say
-   what they are (buildFlowHTML): a step on grey with a 4px ink bar, a merge in ink, the last column in red. */
+/* The flow table. It stays a <table> (rowspans, the sticky first column, PNG export and print all rely on it). LANES (13 Dec 2026,
+   the design critique): lines say one thing each. A 4px ink rule along the bottom of a lane says "still separate from the one
+   below", from the ingredients across every column until the two are combined (buildFlowHTML marks .lane-end). Time is the
+   2px grey rule between columns. A 4px ink spine parts the ingredients from the method, and a 4px ink bar on a box's left says
+   lanes join here (.box-merge). Each cell draws only its right and bottom rule (the last column and row draw none), so no
+   translucent line is doubled. Borders and backgrounds only, never an inset shadow: html2canvas (EXPORT PNG) filled a whole
+   last-row cell black with one. */
 .tablewrap{ border:2px solid var(--color-text); background:var(--color-bg); }
-.tablewrap table{ table-layout:fixed; min-width:calc(270px + var(--flow-cols, 4) * 150px); }
+.tablewrap table{ table-layout:fixed; min-width:var(--flow-width, calc(270px + var(--flow-cols, 4) * 150px)); }
+.tablewrap col.col-ing{ width:270px; }
 .tablewrap td{
   height:44px; padding:8px 12px; border:0;
   border-right:2px solid var(--color-divider); border-bottom:2px solid var(--color-divider);
   font-size:15px; line-height:1.3; color:var(--color-text); background-color:var(--cell-bg, var(--color-bg));
 }
+.tablewrap td.lane-end{ border-bottom:4px solid var(--color-text); }
 .tablewrap td.col-last{ border-right:0; }
 .tablewrap td.row-last{ border-bottom:0; }
 /* The quantity hangs in a 58px column of its own, so a long name wraps under the name, not under the quantity: 82 is the 12px
@@ -762,42 +767,53 @@ ol.setup li::before{
    and a positioned quantity would jump. */
 .tablewrap td.ing-cell{
   --cell-bg:var(--color-bg); width:270px; min-width:0; padding:8px 44px 8px 82px; text-indent:-70px; font-weight:400;
+  border-right:4px solid var(--color-text);
 }
 .tablewrap .qty{
   display:inline-block; width:58px; margin:0 12px 0 0; padding:0; text-indent:0; background:none; vertical-align:top;
   white-space:normal; font-size:13px; font-weight:600; line-height:1.5; color:var(--color-text); font-variant-numeric:tabular-nums;
 }
 .tablewrap .ing-swap-icon{ text-indent:0; color:var(--color-accent-700); }
-/* The 4px ink rule where a group starts: the row above's 2px rule in ink, and 2px more above the row below, so it reads as
-   one line. Borders, not an inset shadow: html2canvas (EXPORT PNG) filled a whole last-row cell black with the shadow. */
-.tablewrap td.ing-cell.group-end{ border-bottom-color:var(--color-text); }
-.tablewrap td.ing-cell.group-top{ border-top:2px solid var(--color-text); }
 
+/* A step: the grey well and its words. No bar of its own any more: a bar the weight of a lane rule read as a group. */
 .tablewrap td.box-cell{
   --cell-bg:var(--color-surface); min-width:0; padding:12px 12px; font-size:15px; line-height:1.4;
-  border-left:4px solid var(--color-text);
 }
-.tablewrap td.box-cell.prep{ border-left-width:2px; padding-left:16px; }
+/* Two or more steps brought together: the same well, heavier words, and the 4px join bar where the lanes meet. It was a slab of
+   ink, which turned white in dark and was the loudest thing on the page, and two side by side ran into one block. */
 .tablewrap td.box-merge{
-  --cell-bg:var(--color-text); color:var(--color-bg); border-left:0;
-  padding:12px 16px; font-size:16px; font-weight:600; line-height:1.35;
+  border-left:4px solid var(--color-text); font-weight:600;
 }
 .tablewrap td.box-final{
-  --cell-bg:var(--color-bg); color:var(--color-text); border-left:2px solid var(--color-text);
+  --cell-bg:var(--color-bg); color:var(--color-text);
   padding:16px 16px; font-size:28px; font-weight:800; line-height:1.05; letter-spacing:-0.015em;
 }
-/* The last step is marked by its rule and a label, not a red fill (Stage 5, as the mockup draws it). The label is the cell's own
+/* The last step is marked by a label and its size, not a red fill (Stage 5, as the mockup draws it). The label is the cell's own
    ::before, so PNG export and print carry it, and a screen reader reads it before the step. */
 .tablewrap td.box-final::before{
   content:'LAST STEP'; display:block; margin-bottom:4px; font-size:11px; font-weight:800; letter-spacing:.1em; line-height:1.3; color:var(--km-ink-72);
 }
-/* Carried through unchanged: no fill, a dashed bar (drawn as a background, so nothing is positioned). */
-.tablewrap td.box-cell.passthrough{
-  --cell-bg:var(--color-bg); border-left:0;
-  background-image:repeating-linear-gradient(to bottom, var(--km-ink-45) 0 6px, transparent 6px 12px);
-  background-size:4px 100%; background-repeat:no-repeat; background-position:left top;
+/* Waiting: an open corridor, not a grid of empty cells. No rule between the cells of one lane, a dotted lead line through the
+   middle, and a chevron in the last cell before the step that takes it. */
+.tablewrap td.blank-cell{
+  --cell-bg:var(--color-bg); min-width:0; border-right-color:transparent;
+  background-image:linear-gradient(to right, var(--km-ink-45) 50%, transparent 50%);
+  background-size:10px 2px; background-repeat:repeat-x; background-position:left center;
 }
-.tablewrap td.blank-cell{ --cell-bg:var(--color-bg); min-width:0; }
+/* A step still going in a later column: a heavier dashed line onward, its words said once, where it is written. */
+.tablewrap td.box-cell.passthrough{
+  --cell-bg:var(--color-bg); opacity:1; border-left:0; border-right-color:transparent;
+  background-image:linear-gradient(to right, var(--km-ink-45) 60%, transparent 60%);
+  background-size:14px 3px; background-repeat:repeat-x; background-position:left center;
+}
+.tablewrap td.passthrough .carried-label{
+  position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
+}
+:is(.tablewrap td.blank-cell, .tablewrap td.box-cell.passthrough).feeds{ position:relative; }
+:is(.tablewrap td.blank-cell, .tablewrap td.box-cell.passthrough).feeds::before{
+  content:''; position:absolute; right:4px; top:calc(50% - 5px); width:8px; height:8px;
+  border-top:2px solid var(--km-ink-45); border-right:2px solid var(--km-ink-45); transform:rotate(45deg);
+}
 .tablewrap .step-duration{ display:block; margin-top:4px; font-size:11px; font-weight:800; letter-spacing:.08em; line-height:1.3; opacity:1; }
 .tablewrap .step-duration.open-ended{ font-style:normal; opacity:.75; }
 

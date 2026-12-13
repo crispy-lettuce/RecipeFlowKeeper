@@ -9658,10 +9658,17 @@ const answerAsk = async (p, yes) => {
       titleTop: top('.recipe-title'), overviewTop: top('.timeline-strip'), setupTops: [...m.querySelectorAll('ol.setup li')].map(li => Math.round(li.getBoundingClientRect().top)),
       inline: [...m.querySelectorAll('.box-cell')].filter(c => c.getAttribute('style')).length,
       step: (b => b && { bg: cs(b).backgroundColor, bar: cs(b).borderLeftWidth + ' ' + cs(b).borderLeftColor })(box('A')),
-      addRaw: box('D') && box('D').className, merge: (b => b && { cls: b.className, bg: cs(b).backgroundColor })(box('E')),
-      final: (b => b && { cls: b.className, bg: cs(b).backgroundColor, size: cs(b).fontSize, label: getComputedStyle(b, '::before').content, rule: cs(b).borderLeftWidth + ' ' + cs(b).borderLeftColor })(box('F')),
-      groupTops: [...m.querySelectorAll('.ing-cell')].map((c, i) => c.classList.contains('group-top') ? i : -1).filter(i => i >= 0),
-      groupRule: (c => c && cs(c).borderTopWidth + ' ' + cs(c).borderTopColor)(m.querySelector('.ing-cell.group-top')),
+      addRaw: box('D') && box('D').className, merge: (b => b && { cls: b.className, bg: cs(b).backgroundColor, bar: cs(b).borderLeftWidth + ' ' + cs(b).borderLeftColor, weight: cs(b).fontWeight })(box('E')),
+      final: (b => b && { cls: b.className, bg: cs(b).backgroundColor, size: cs(b).fontSize, label: getComputedStyle(b, '::before').content, rule: cs(b).borderLeftWidth })(box('F')),
+      laneEnds: [...m.querySelectorAll('.ing-cell')].map((c, i) => c.classList.contains('lane-end') ? i : -1).filter(i => i >= 0),
+      laneRule: (c => c && cs(c).borderBottomWidth + ' ' + cs(c).borderBottomColor)(m.querySelector('.ing-cell.lane-end')),
+      /* For each lane boundary (the last row above it), the stage columns whose cell ends there with the bold rule. */
+      laneCols: (() => { const by = {}; m.querySelectorAll('.tablewrap td[data-col].lane-end').forEach(td => {
+        const end = td.parentElement.rowIndex + td.rowSpan - 1; (by[end] = by[end] || []).push(+td.dataset.col); });
+        Object.keys(by).forEach(k => by[k].sort((a, b) => a - b)); return by; })(),
+      laneRuleCols: [...m.querySelectorAll('.tablewrap td[data-col].lane-end')].every(td => cs(td).borderBottomWidth === '4px' && cs(td).borderBottomColor === 'rgb(32, 30, 29)'),
+      waiting: [...m.querySelectorAll('.blank-cell')].map(td => ({ col: +td.dataset.col, feeds: td.classList.contains('feeds'), right: cs(td).borderRightColor })),
+      chevron: (c => c && getComputedStyle(c, '::before').content)(m.querySelector('.blank-cell.feeds')),
       firstCol: Math.round(m.querySelector('.ing-cell').getBoundingClientRect().width),
       /* A last step that is [instant] is a diamond (run-sheet PR 1), whose colour is the diamond's own; any other, the bar's. */
       lastLane: (l => l && { inline: /background/.test(l.getAttribute('style')), bg: cs(l.classList.contains('timeline-marker') ? l.querySelector('i') : l).backgroundColor, edge: cs(l).boxShadow })(m.querySelector('.timeline-lane-row:last-child .timeline-lane-abs')) };
@@ -9678,16 +9685,37 @@ const answerAsk = async (p, yes) => {
   check('Modernist\'s viewer: a 56px title (the house\'s page title) with "SERVES 4" and "0 / 14 TICKED" beside it, then the set-up notes side by side, then the overview',
         fm.row && fm.titleSize === '56px' && fm.serves === 'SERVES 4' && fm.ticked === '0 / 14 TICKED' && fm.titleTop < fm.overviewTop &&
         fm.setupTops.length === 2 && fm.setupTops[0] === fm.setupTops[1] && fm.setupTops[0] < fm.overviewTop, JSON.stringify(fm));
-  check('    boxes are drawn by kind, with no inline colours: a step on grey with a 4px ink bar, a merge of two steps in ink, the last column on the ground under LAST STEP, ruled off in ink',
-        fm.inline === 0 && fm.step.bg === 'rgb(234, 233, 233)' && fm.step.bar === '4px rgb(32, 30, 29)' && !/box-merge/.test(fm.addRaw) &&
-        /box-merge/.test(fm.merge.cls) && fm.merge.bg === 'rgb(32, 30, 29)' && /box-final/.test(fm.final.cls) && fm.final.bg === 'rgb(243, 242, 242)' && fm.final.size === '28px' && fm.final.label === '"LAST STEP"' && fm.final.rule === '2px rgb(32, 30, 29)',
+  check('    boxes are drawn by kind, with no inline colours: a step on grey with no bar of its own, a merge of two steps on the same grey in bold behind a 4px ink join bar, the last column on the ground under LAST STEP',
+        fm.inline === 0 && fm.step.bg === 'rgb(234, 233, 233)' && fm.step.bar === '0px rgb(32, 30, 29)' && !/box-merge/.test(fm.addRaw) &&
+        /box-merge/.test(fm.merge.cls) && fm.merge.bg === 'rgb(234, 233, 233)' && fm.merge.bar === '4px rgb(32, 30, 29)' && fm.merge.weight === '600' &&
+        /box-final/.test(fm.final.cls) && fm.final.bg === 'rgb(243, 242, 242)' && fm.final.size === '28px' && fm.final.label === '"LAST STEP"' && fm.final.rule === '0px',
         JSON.stringify([fm.step, fm.addRaw, fm.merge, fm.final]));
-  check('    a 4px ink rule across the ingredients where each group starts (rows 4, 6, 7 and 8), and a 270px ingredient column',
-        JSON.stringify(fm.groupTops) === '[3,5,6,7]' && fm.groupRule === '2px rgb(32, 30, 29)' && Math.abs(fm.firstCol - 270) <= 1, JSON.stringify([fm.groupTops, fm.groupRule, fm.firstCol]));
+  check('    lanes: a 4px ink rule under the last ingredient of each group (rows 3, 5, 6 and 7), and a 270px ingredient column',
+        JSON.stringify(fm.laneEnds) === '[2,4,5,6]' && fm.laneRule === '4px rgb(32, 30, 29)' && Math.abs(fm.firstCol - 270) <= 1, JSON.stringify([fm.laneEnds, fm.laneRule, fm.firstCol]));
+  /* a and b are combined in the third column, b and c in the second, c and d in the third, d and e in the fourth: each rule runs on
+     across every column before the one that combines the two lanes, and stops there. */
+  check('    each lane\'s rule runs on across the steps until the step that combines it with the lane below, and stops there',
+        JSON.stringify(fm.laneCols) === '{"2":[0,1],"4":[0],"5":[0,1],"6":[0,1,2]}' && fm.laneRuleCols, JSON.stringify(fm.laneCols));
+  check('    a lane waiting for its step is an open corridor (no rule between its cells), ending in a chevron before the step that takes it',
+        fm.waiting.length === 6 && fm.waiting.every(w => w.right === 'rgba(0, 0, 0, 0)') && JSON.stringify(fm.waiting.filter(w => w.feeds).map(w => w.col)) === '[0,1,2]' && fm.chevron === '""',
+        JSON.stringify([fm.waiting, fm.chevron]));
   check('    the overview\'s lanes are ink, the last step outlined in ink on the ground (not red), with no inline colour',
         fm.lastLane && !fm.lastLane.inline && fm.lastLane.bg === 'rgb(243, 242, 242)' && /rgb\(32, 30, 29\) 0px 0px 0px 1px inset/.test(fm.lastLane.edge), JSON.stringify(fm.lastLane));
   await vm.click('#flowMount .box-cell[data-handle="C"]'); await vm.waitForTimeout(200);
   check('    ticking "Grill" ticks what fed it, and the counter says 5 / 14', (await vm.textContent('#flowMount .recipe-ticked')) === '5 / 14 TICKED');
+  /* A step carried into a later column says its words once, where it is written, is counted once, and its line onward ends in a
+     chevron before the step that takes it; each column is as wide as its words need. Made up: "warm" is carried past "fry". */
+  await vm.evaluate(() => { loadRecipes().push({ id: 'mod-carry', title: 'Test Carried Step', source: 'Test Kitchen', time: '20 min', servings: 2,
+    tags: { course: 'Main', keywords: [] }, history: [], syntax: ['TITLE: Test Carried Step', 'SERVINGS: 2', '', 'GROUP a:', '1 test thing', '', 'GROUP b:', '1 test other', '',
+      'STAGE:', 'MERGE a -> A: Warm the test thing gently in a small pan while you get on with the rest of it [until warm]', 'MERGE b -> B: Chop [instant]', '',
+      'STAGE:', 'MERGE B -> C: Fry [5 min]', '', 'STAGE:', 'MERGE A, C -> D: Serve [instant]'].join('\n') }); openRecipe('mod-carry'); });
+  await vm.waitForTimeout(300);
+  const carry = await vm.evaluate(() => { const m = document.getElementById('flowMount'), c = m.querySelector('.box-cell.passthrough');
+    return { ticked: m.querySelector('.recipe-ticked').textContent, shown: (l => l ? Math.round(l.getBoundingClientRect().width) : null)(c && c.querySelector('.carried-label')), said: c && c.textContent.trim(), feeds: c && c.classList.contains('feeds'),
+      widths: [...m.querySelectorAll('.tablewrap col')].map(col => Math.round(col.getBoundingClientRect().width)) }; });
+  check('    a step carried into a later column says its words once (a screen reader still hears them), counts once ("0 / 6"), and leads on to the step that takes it; each column as wide as its words need',
+        carry.ticked === '0 / 6 TICKED' && carry.shown !== null && carry.shown <= 1 && /^Still going: Warm the test thing/.test(carry.said || '') && carry.feeds &&
+        carry.widths.length === 4 && Math.abs(carry.widths[0] - 270) <= 1 && carry.widths[1] > carry.widths[2] && carry.widths[3] >= 240, JSON.stringify(carry));
   await vm.click('#view-viewer .toggle-track'); await vm.waitForTimeout(300);
   const cook = await vm.evaluate(() => ({ bar: getComputedStyle(document.querySelector('#view-viewer .keep-awake-status')).backgroundColor,
     scaleShown: document.querySelector('#view-viewer .viewer-scale-row').getClientRects().length > 0 }));
@@ -11108,7 +11136,7 @@ const answerAsk = async (p, yes) => {
       const look = () => cards().map(c => {
         const t = c.querySelector('.stacked-ticked');
         return { head: c.querySelector('.stacked-recipe-head h3').textContent.trim(), once: times(c.textContent, c.querySelector('.stacked-recipe-head h3').textContent.trim()), flowTitles: c.querySelectorAll('.stacked-recipe-flow .recipe-title, .stacked-recipe-flow .recipe-title-row').length,
-          ticked: t ? t.textContent.trim() : null, tickedShown: t ? getComputedStyle(t).display !== 'none' && t.getClientRects().length > 0 : false, cells: c.querySelectorAll('.stacked-recipe-flow .ing-cell, .stacked-recipe-flow .box-cell').length };
+          ticked: t ? t.textContent.trim() : null, tickedShown: t ? getComputedStyle(t).display !== 'none' && t.getClientRects().length > 0 : false, cells: c.querySelectorAll('.stacked-recipe-flow .ing-cell, .stacked-recipe-flow .box-cell:not(.passthrough)').length };
       });
       const res = { before: look() };
       cards()[0].querySelector('.stacked-recipe-flow .box-cell').click(); await wait(100);

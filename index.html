@@ -1690,7 +1690,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2026-12-11.1">
+<link rel="stylesheet" href="styles/modernist.css?v=2026-12-13.1">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -2568,7 +2568,7 @@ const EXPECTED_CORE_VERSION = '2026-12-11.2';
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2026-12-11.1';
+const APP_VERSION = '2026-12-13.1';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
@@ -3338,10 +3338,29 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
   });
 
   html += `<p class="hint">Tap any box to tick it off. Ticking a step also ticks what fed into it; ticking the last column logs this as cooked today.</p>`;
-  html += `<div class="tablewrap"><table style="--flow-cols:${columns.length}"><tbody>`;
-  /* The 4px rule across the ingredients wherever a box in the first stage column starts: each group then lines up
-     with the step it feeds. From the layout alone; nothing new is stored. */
-  const groupTop = r => r > 0 && columns.length > 0 && !!startLookup[0][r];
+  /* LANES (13 Dec 2026, the design critique of the flow table). One bold rule, with one meaning: the bottom of a lane, which is
+     a thing still separate from the one below it. It runs from the ingredients across every column and stops where the two
+     are combined, so the eye follows a group to the step that uses it. Until now a 4px rule was drawn in the ingredient column
+     only, wherever a first-column box started, and every step carried a 4px bar of the same weight: the rule stopped dead at
+     the first step, vanished between two groups the first step combined, and could not be told from the bars.
+     In the ingredient column a lane is a GROUP as written (a part split off by PREPARATION as steps, "a~2", is the same
+     group there); in a step column it is a box, filled or waiting. From the layout alone; nothing new is stored. */
+  const groupEnds = new Set();
+  { let n = 0, prev = null;
+    groups.forEach(g=>{ const base = String(g.handle).replace(/~\d+$/, ''); if(prev !== null && base !== prev && n > 0) groupEnds.add(n - 1); prev = base; n += g.items.length; }); }
+  /* Each column as wide as its longest step needs (150 to 280px), the last at least 240px for its large type, and a column
+     that holds nothing new but a carried step's line no wider than that line needs. Equal 150px columns made a long step a
+     tower of twenty lines beside a short one half empty. */
+  const colWidths = columns.map((colBoxes, c)=>{
+    const said = colBoxes.filter(b=> b.label && !b.passthrough).map(b=> b.label.length + (b.duration ? 12 : 0));
+    let w = said.length ? Math.max(150, Math.min(280, Math.round(110 + Math.max(...said) * 1.1))) : 110;
+    if(c === columns.length - 1) w = Math.max(w, 240);
+    return w;
+  });
+  /* The last column is left without a width: on a screen wider than the table it takes the spare room, which would otherwise be
+     shared out across every column, the ingredients' 270px among them. The table's min-width still keeps it at its own width or more. */
+  const flowWidth = 270 + colWidths.reduce((a, b)=> a + b, 0);
+  html += `<div class="tablewrap"><table style="--flow-cols:${columns.length};--flow-width:${flowWidth}px"><colgroup><col class="col-ing">${colWidths.map((w, c)=> c === colWidths.length - 1 ? '<col>' : `<col style="width:${w}px">`).join('')}</colgroup><tbody>`;
   /* Loaded once before the row loop rather than per-row — same swaps list
      the bottom-of-page Substitution Recommendations box uses below, just
      checked here per-ingredient so the ⇄ icon can sit next to the specific
@@ -3356,17 +3375,24 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
     const row = rows[r];
     const hasSwap = swapsForIcons.length && findSwapMatchesForIngredient(row.rest, swapsForIcons).length > 0;
     const swapIcon = hasSwap ? `<span class="ing-swap-icon" title="A substitution is available — see Substitution Recommendations below">⇄</span>` : '';
-    const ingClass = 'ing-cell' + (groupTop(r) ? ' group-top' : '') + (groupTop(r + 1) ? ' group-end' : '') + (r === R - 1 ? ' row-last' : '');
+    const ingClass = 'ing-cell' + (groupEnds.has(r) ? ' lane-end' : '') + (r === R - 1 ? ' row-last' : '');
     html += `<td class="${ingClass}" data-row-start="${r}" data-row-span="1">${row.qty?`<span class="qty">${escapeHtml(row.qty)}</span>`:''}${escapeHtml(row.rest)}${swapIcon}</td>`;
     for(let c=0; c<columns.length; c++){
       const box = startLookup[c][r];
       if(box === undefined || box === null) continue;
-      const edge = (c === columns.length - 1 ? ' col-last' : '') + (box.rowStart + box.rowSpan === R ? ' row-last' : '');
+      const edge = (c === columns.length - 1 ? ' col-last' : '') + (box.rowStart + box.rowSpan === R ? ' row-last' : ' lane-end');
+      /* A lane waiting for its step: the last waiting cell before the step that takes it ends in a chevron. */
+      const next = c + 1 < columns.length ? columns[c + 1].find(b=> b.rowStart <= box.rowStart && b.rowStart + b.rowSpan > box.rowStart) : null;
+      const feeds = next && !next.passthrough ? ' feeds' : '';
       if(!box.label){
-        html += `<td class="blank-cell${edge}" data-col="${c}" rowspan="${box.rowSpan}"></td>`;
+        html += `<td class="blank-cell${feeds}${edge}" data-col="${c}" rowspan="${box.rowSpan}"></td>`;
+      } else if(box.passthrough){
+        /* A step still going in a later column says so once, where it is written; here it is a dashed line onward. The cell stays
+           a box (a tap ticks the step, as before), and its words stay for a screen reader. */
+        html += `<td class="box-cell passthrough${box.prep?' prep':''}${feeds}${edge}" data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(box.outputHandle||'')}" rowspan="${box.rowSpan}"><span class="carried-label">Still going: ${escapeHtml(box.label)}</span></td>`;
       } else {
-        const kind = box.passthrough ? '' : c === columns.length - 1 ? ' box-final' : box.merge ? ' box-merge' : '';
-        html += `<td class="box-cell${box.passthrough?' passthrough':''}${box.prep?' prep':''}${kind}${edge}" data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(box.outputHandle||'')}" rowspan="${box.rowSpan}">${escapeHtml(box.label)}${startBadge(starts, box)}${durationBadge(box.duration)}${boxRunHolder(live, box)}</td>`;
+        const kind = c === columns.length - 1 ? ' box-final' : box.merge ? ' box-merge' : '';
+        html += `<td class="box-cell${box.prep?' prep':''}${kind}${edge}" data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(box.outputHandle||'')}" rowspan="${box.rowSpan}">${escapeHtml(box.label)}${startBadge(starts, box)}${durationBadge(box.duration)}${boxRunHolder(live, box)}</td>`;
       }
     }
     html += `</tr>`;
@@ -3441,8 +3467,9 @@ function showTickedCount(container){
   const home = container && container.closest && container.closest('.stacked-recipe');
   const el = container && (container.querySelector('.recipe-ticked') || (home && home.querySelector('.stacked-ticked')));
   if(!el) return;
-  const cells = container.querySelectorAll('.ing-cell, .box-cell');
-  el.textContent = `${container.querySelectorAll('.ing-cell.done, .box-cell.done').length} / ${cells.length} TICKED`;
+  /* A step carried into a later column (.passthrough) is the same step, so it is counted once, where it is written (13 Dec 2026). */
+  const cells = container.querySelectorAll('.ing-cell, .box-cell:not(.passthrough)');
+  el.textContent = `${container.querySelectorAll('.ing-cell.done, .box-cell.done:not(.passthrough)').length} / ${cells.length} TICKED`;
   /* The viewer's head says it beside the title it shows in the flow's place (Stage 6). */
   if(container.id === 'flowMount') document.getElementById('viewerTicked').textContent = el.textContent;
 }
