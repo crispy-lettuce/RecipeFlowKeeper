@@ -3357,8 +3357,10 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
     if(c === columns.length - 1) w = Math.max(w, 240);
     return w;
   });
+  /* The last column is left without a width: on a screen wider than the table it takes the spare room, which would otherwise be
+     shared out across every column, the ingredients' 270px among them. The table's min-width still keeps it at its own width or more. */
   const flowWidth = 270 + colWidths.reduce((a, b)=> a + b, 0);
-  html += `<div class="tablewrap"><table style="--flow-cols:${columns.length};--flow-width:${flowWidth}px"><colgroup><col class="col-ing">${colWidths.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><tbody>`;
+  html += `<div class="tablewrap"><table style="--flow-cols:${columns.length};--flow-width:${flowWidth}px"><colgroup><col class="col-ing">${colWidths.map((w, c)=> c === colWidths.length - 1 ? '<col>' : `<col style="width:${w}px">`).join('')}</colgroup><tbody>`;
   /* Loaded once before the row loop rather than per-row — same swaps list
      the bottom-of-page Substitution Recommendations box uses below, just
      checked here per-ingredient so the ⇄ icon can sit next to the specific

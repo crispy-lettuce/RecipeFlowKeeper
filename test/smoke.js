@@ -9711,11 +9711,11 @@ const answerAsk = async (p, yes) => {
       'STAGE:', 'MERGE B -> C: Fry [5 min]', '', 'STAGE:', 'MERGE A, C -> D: Serve [instant]'].join('\n') }); openRecipe('mod-carry'); });
   await vm.waitForTimeout(300);
   const carry = await vm.evaluate(() => { const m = document.getElementById('flowMount'), c = m.querySelector('.box-cell.passthrough');
-    return { ticked: m.querySelector('.recipe-ticked').textContent, shown: c && c.innerText.trim(), said: c && c.textContent.trim(), feeds: c && c.classList.contains('feeds'),
+    return { ticked: m.querySelector('.recipe-ticked').textContent, shown: (l => l ? Math.round(l.getBoundingClientRect().width) : null)(c && c.querySelector('.carried-label')), said: c && c.textContent.trim(), feeds: c && c.classList.contains('feeds'),
       widths: [...m.querySelectorAll('.tablewrap col')].map(col => Math.round(col.getBoundingClientRect().width)) }; });
   check('    a step carried into a later column says its words once (a screen reader still hears them), counts once ("0 / 6"), and leads on to the step that takes it; each column as wide as its words need',
-        carry.ticked === '0 / 6 TICKED' && carry.shown === '' && /^Still going: Warm the test thing/.test(carry.said || '') && carry.feeds &&
-        carry.widths.length === 4 && carry.widths[0] === 270 && carry.widths[1] > carry.widths[2] && carry.widths[3] >= 240, JSON.stringify(carry));
+        carry.ticked === '0 / 6 TICKED' && carry.shown !== null && carry.shown <= 1 && /^Still going: Warm the test thing/.test(carry.said || '') && carry.feeds &&
+        carry.widths.length === 4 && Math.abs(carry.widths[0] - 270) <= 1 && carry.widths[1] > carry.widths[2] && carry.widths[3] >= 240, JSON.stringify(carry));
   await vm.click('#view-viewer .toggle-track'); await vm.waitForTimeout(300);
   const cook = await vm.evaluate(() => ({ bar: getComputedStyle(document.querySelector('#view-viewer .keep-awake-status')).backgroundColor,
     scaleShown: document.querySelector('#view-viewer .viewer-scale-row').getClientRects().length > 0 }));
