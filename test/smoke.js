@@ -9181,13 +9181,13 @@ const answerAsk = async (p, yes) => {
 
   /* The chips: removing, clearing, a saved view, and the row that never wraps. */
   const fc = await fsPage({ width: 1389, height: 731 }, 'modernist');
-  await fc.evaluate(() => { state.course = ['Dessert']; state.keywords = ['Quick']; state.savedView = 'fav'; renderHome(); });
+  await fc.evaluate(() => { state.course = ['Dessert']; state.keywords = ['Quick']; state.favourites = true; renderHome(); });
   const k0 = await fsState(fc);
   await fc.click('#activeChips .active-chip[data-chip="kw"]'); await fc.waitForTimeout(200);
   const k1 = await fsState(fc);
-  await fc.click('#activeChips .active-chip[data-chip="saved"]'); await fc.waitForTimeout(200);
+  await fc.click('#activeChips .active-chip[data-chip="fav"]'); await fc.waitForTimeout(200);
   const k2 = await fsState(fc);
-  check('A chip removes its own filter with one tap; a saved view is one chip carrying its name',
+  check('A chip removes its own filter with one tap; FAVOURITES ONLY is a chip of its own',
         k0.chips.join('|') === 'FAVOURITES×|DESSERT×|QUICK×' && k1.chips.join('|') === 'FAVOURITES×|DESSERT×' && k2.chips.join('|') === 'DESSERT×' && k2.badge === '1', JSON.stringify([k0.chips, k1.chips, k2.chips]));
   await fc.click('#activeClearAll'); await fc.waitForTimeout(200);
   const k3 = await fsState(fc);
@@ -9204,6 +9204,110 @@ const answerAsk = async (p, yes) => {
   const more1 = await fsState(fc);
   check('    and +N opens the sheet', more1.sheetShown && more1.open, JSON.stringify(more1));
   await fc.close();
+
+  /* ---- SAVED VIEWS of the household's own (15 Dec 2026, docs/migrations/add-saved-views.md) ----
+     The menu's views are a list the household makes in the sheet: the four that were fixed start it, each now ordinary filters. */
+  const sv = await fsPage({ width: 1389, height: 731 }, 'modernist');
+  const svNav = pg => pg.evaluate(() => [...document.querySelectorAll('#savedViewsNav .saved-view')].map(b => b.textContent.trim() + (b.classList.contains('active') ? '*' : '')));
+  const svRow = pg => pg.evaluate(() => { const b = document.getElementById('activeViewBtn'); return b && !b.hidden ? b.textContent.trim() : null; });
+  const sv0 = await svNav(sv);
+  check('SAVED VIEWS: a household that has never changed them sees the four starting views in the menu',
+        sv0.join('|') === 'Weeknight, under 30 min|Not cooked in 3 months|Sunday roasts|Favourites', JSON.stringify(sv0));
+  await sv.evaluate(() => { const r = loadRecipes().find(x => x.id === 'fs-0'); r.favourite = true; renderHome(); });
+  await sv.click('#savedViewsNav .saved-view[data-saved="fav"]'); await sv.waitForTimeout(200);
+  const sv1 = await sv.evaluate(() => ({ fav: state.favourites, ids: [...document.querySelectorAll('#recipeGrid .rcard')].map(c => c.dataset.id).filter(id => /^fs-/.test(id)),
+    allFav: [...document.querySelectorAll('#recipeGrid .rcard')].every(c => (loadRecipes().find(r => r.id === c.dataset.id) || {}).favourite) }));
+  const sv1s = await fsState(sv), sv1n = await svNav(sv);
+  check('    choosing one puts on its filters: Favourites is FAVOURITES ONLY, one chip carrying the view\'s name, and the menu shows it on',
+        sv1.fav && sv1.ids.join() === 'fs-0' && sv1.allFav && sv1s.chips.join('|') === 'FAVOURITES×' && sv1n[3] === 'Favourites*', JSON.stringify([sv1, sv1s.chips, sv1n]));
+  await sv.click('#savedViewsNav .saved-view[data-saved="quick"]'); await sv.waitForTimeout(200);
+  const sv2 = await sv.evaluate(() => ({ fav: state.favourites, kw: state.keywords, max: state.maxMinutes, chips: activeFilterChips().map(c => c.label) }));
+  check('    and choosing another replaces them: Weeknight, under 30 min is the keyword Weeknight and TIME up to 30 min',
+        !sv2.fav && sv2.kw.join() === 'Weeknight' && sv2.max === 30 && sv2.chips.join() === 'Weeknight, under 30 min', JSON.stringify(sv2));
+  await sv.click('#savedViewsNav .saved-view[data-saved="quick"]'); await sv.waitForTimeout(200);
+  const sv3 = await fsState(sv);
+  check('    tapping the one that is on again turns it off', sv3.chips.length === 0 && !(await svNav(sv)).some(n => n.endsWith('*')), JSON.stringify(sv3.chips));
+
+  /* The three new filters, in the sheet. */
+  await sv.evaluate(() => { const r = loadRecipes().find(x => x.id === 'fs-1'); r.time = '50 min'; r.history = ['2026-10-01']; renderHome(); });
+  await sv.click('#filtersBtn'); await sv.waitForTimeout(350);
+  await sv.selectOption('#maxTimeSelect', '30'); await sv.waitForTimeout(150);
+  const sv4 = await sv.evaluate(() => ({ max: state.maxMinutes, in1: !!document.querySelector('#recipeGrid .rcard[data-id="fs-1"]'), in2: !!document.querySelector('#recipeGrid .rcard[data-id="fs-2"]'), sel: document.getElementById('maxTimeSelect').value }));
+  check('    the sheet\'s TIME leaves out a recipe longer than it and keeps one within it, and stays set as the sheet redraws',
+        sv4.max === 30 && !sv4.in1 && sv4.in2 && sv4.sel === '30', JSON.stringify(sv4));
+  await sv.selectOption('#maxTimeSelect', ''); await sv.selectOption('#notCookedSelect', '90'); await sv.waitForTimeout(150);
+  const sv5 = await sv.evaluate(() => ({ days: state.notCookedDays, in1: !!document.querySelector('#recipeGrid .rcard[data-id="fs-1"]'), in2: !!document.querySelector('#recipeGrid .rcard[data-id="fs-2"]'), chips: activeFilterChips().map(c => c.label) }));
+  check('    NOT COOKED IN leaves out a recipe cooked within it and keeps one never cooked',
+        sv5.days === 90 && !sv5.in1 && sv5.in2 && sv5.chips.join() === 'Not cooked in 3 months', JSON.stringify(sv5));
+  await sv.click('#fsFavourites'); await sv.waitForTimeout(150);
+  const sv6 = await sv.evaluate(() => ({ fav: state.favourites, pressed: document.getElementById('fsFavourites').getAttribute('aria-pressed') }));
+  check('    FAVOURITES ONLY is a pill that turns it on', sv6.fav && sv6.pressed === 'true', JSON.stringify(sv6));
+  const sv7 = await sv.evaluate(() => ({ section: !!document.getElementById('fsViewSection'), rowBtn: !!document.getElementById('activeViewBtn') }));
+  check('    until the column is in, nothing offers to save a view: no SAVED VIEW section, no SAVE VIEW in the row',
+        !sv7.section && !sv7.rowBtn, JSON.stringify(sv7));
+  await sv.evaluate(() => closeFilterSheet({ now: true, noFocus: true }));
+
+  /* With the column: save, refuse a name in use, update, rename, delete and undo. Each change is one write of the one column. */
+  await sv.evaluate(() => { savedViewsAvailable = true; clearAllFilters(); state.course = ['Dessert']; renderHome(); window.__svM = window.__WRITES__.length; });
+  const sv8 = await svRow(sv);
+  await sv.click('#activeViewBtn'); await sv.waitForTimeout(350);
+  const sv9 = await sv.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, btn: !!document.getElementById('viewSaveBtn') }));
+  check('    with the column: filters that are no view offer SAVE VIEW in the row, which opens the sheet with the cursor in the name',
+        sv8 === 'SAVE VIEW' && sv9.focus === 'viewNameInput' && sv9.btn, JSON.stringify([sv8, sv9]));
+  await sv.fill('#viewNameInput', 'sunday roasts'); await sv.press('#viewNameInput', 'Enter'); await sv.waitForTimeout(150);
+  const sv10 = await sv.evaluate(() => ({ msg: (document.getElementById('fsViewMsg') || {}).textContent, n: loadSavedViews().length, writes: window.__WRITES__.length - window.__svM }));
+  check('    a name another view has, in any case, is refused with the reason, and nothing is written',
+        /already a view called/.test(sv10.msg || '') && sv10.n === 4 && sv10.writes === 0, JSON.stringify(sv10));
+  await sv.fill('#viewNameInput', 'Made-up puddings'); await sv.click('#viewSaveBtn'); await sv.waitForTimeout(150);
+  await sv.evaluate(async () => { let t; do { t = writeQueue; await t; } while (t !== writeQueue); });
+  const sv11 = await sv.evaluate(() => { const w = window.__WRITES__.slice(window.__svM).filter(x => x.table === 'household_settings');
+    return { writes: w.length, cols: w[0] && Object.keys(w[0].rows).sort().join(','), sent: w[0] && w[0].rows.saved_views,
+      section: (document.getElementById('fsViewSection') || {}).textContent }; });
+  const sv11n = await svNav(sv), sv11c = await fsState(sv);
+  check('    SAVE VIEW puts it at the end of the menu, on, as one chip; it writes only saved_views, with the four starting views in the list',
+        sv11n.join('|') === 'Weeknight, under 30 min|Not cooked in 3 months|Sunday roasts|Favourites|Made-up puddings*' && sv11c.chips.join() === 'MADE-UP PUDDINGS×'
+        && sv11.writes === 1 && sv11.cols === 'household_id,saved_views,updated_at' && Array.isArray(sv11.sent) && sv11.sent.length === 5
+        && sv11.sent[4].name === 'Made-up puddings' && sv11.sent[4].course.join() === 'Dessert' && sv11.sent[0].maxMinutes === 30 && /RENAME/.test(sv11.section || ''),
+        JSON.stringify([sv11n, sv11c.chips, sv11]));
+  await sv.click('[data-kw-pill="Quick"]'); await sv.waitForTimeout(150);
+  const sv12 = await sv.evaluate(() => ({ upd: (document.getElementById('viewUpdateBtn') || {}).textContent, row: (document.getElementById('activeViewBtn') || {}).textContent }));
+  check('    changing the filters while it is on offers to UPDATE it by name, or to save them as a new view',
+        sv12.upd === 'UPDATE “MADE-UP PUDDINGS”' && !!(await sv.$('#viewSaveBtn')) && sv12.row === 'SAVE VIEW', JSON.stringify(sv12));
+  await sv.click('#viewUpdateBtn'); await sv.waitForTimeout(150);
+  const sv13 = await sv.evaluate(() => { const v = loadSavedViews()[4]; return { kw: v.keywords.join(), course: v.course.join(), on: activeViewId() === v.id, n: loadSavedViews().length }; });
+  check('    UPDATE keeps its name and place and takes the filters now on', sv13.kw === 'Quick' && sv13.course === 'Dessert' && sv13.on && sv13.n === 5, JSON.stringify(sv13));
+  await sv.fill('#viewNameInput', 'Made-up quick puddings'); await sv.click('#viewRenameBtn'); await sv.waitForTimeout(150);
+  const sv14 = await svNav(sv);
+  check('    RENAME changes its name in the menu', sv14[4] === 'Made-up quick puddings*', JSON.stringify(sv14));
+  await sv.evaluate(() => { const at = loadSavedViews().findIndex(v => v.id === 'stale'); applySavedView('stale'); renderHome(); });
+  await sv.click('#viewDeleteBtn'); await sv.waitForTimeout(150);
+  const sv15 = await sv.evaluate(() => ({ nav: [...document.querySelectorAll('#savedViewsNav .saved-view')].map(b => b.dataset.saved), undo: !!document.querySelector('.toast.show .toast-undo'), days: state.notCookedDays }));
+  check('    DELETE VIEW takes it out of the menu at once, with UNDO, and leaves its filters on',
+        !sv15.nav.includes('stale') && sv15.nav.length === 4 && sv15.undo && sv15.days === 90, JSON.stringify(sv15));
+  await sv.click('.toast.show .toast-undo'); await sv.waitForTimeout(150);
+  await sv.evaluate(async () => { let t; do { t = writeQueue; await t; } while (t !== writeQueue); });
+  const sv16 = await sv.evaluate(() => ({ nav: [...document.querySelectorAll('#savedViewsNav .saved-view')].map(b => b.dataset.saved),
+    last: window.__WRITES__.filter(x => x.table === 'household_settings').slice(-1)[0].rows.saved_views.map(v => v.id) }));
+  check('    and UNDO puts it back where it was, in the menu and in what is stored',
+        sv16.nav[1] === 'stale' && sv16.nav.length === 5 && sv16.last.join() === sv16.nav.join(), JSON.stringify(sv16));
+  await sv.evaluate(() => closeFilterSheet({ now: true, noFocus: true }));
+  await sv.close();
+  {
+  /* What is stored is what the menu shows, read the way a hydrate reads it: a list of the household's own, anything malformed in it
+     dropped; an empty list; and null, which is the four starting views. */
+  const svRead = async (label, views) => {
+    const p = await hhOpen(label, { household_settings: [{ household_id: HH_HOUSE, week_start_day: 5, dark_mode: 'system', saved_views: views }] });
+    const r = await p.evaluate(() => ({ available: savedViewsAvailable, nav: [...document.querySelectorAll('#savedViewsNav .saved-view')].map(b => b.textContent.trim()),
+      empty: !!document.querySelector('#savedViewsNav .saved-view-empty') }));
+    await p.close();
+    return r;
+  };
+  const rd1 = await svRead('saved views stored', [{ id: 'a1', name: 'Made-up view', favourites: true, sort: 'nonsense' }, { id: 'a2' }, 'junk', { id: 'a1', name: 'Twice' }]);
+  const rd2 = await svRead('saved views emptied', []);
+  const rd3 = await svRead('saved views never changed', null);
+  check('SAVED VIEWS are read from the household\'s row: its own list (anything malformed dropped), an empty list, or the four to begin with',
+        rd1.available && rd1.nav.join('|') === 'Made-up view' && rd2.nav.length === 0 && rd2.empty && rd3.nav.length === 4, JSON.stringify([rd1, rd2, rd3]));
+  }
 
   /* The find field, the order of the pills, and + ADD (PR 2). The seed has the keywords Veg (on 7 recipes), Quick (4), Pasta and Batch
      (1 each) and five more that no recipe has, so the order they open in is known. */
@@ -10582,7 +10686,7 @@ const answerAsk = async (p, yes) => {
       return [sub('ess1'), sub('ess2')]; });
     check(`    ${look}: the Shortlist line carries the tag for an estimate and none for a stated time`,
           esShort[0].tag === 'EST.' && /EST\. 1 HR 45$/.test(esShort[0].text) && esShort[1].tag === null && /35 MIN$/.test(esShort[1].text), JSON.stringify(esShort));
-    await es.evaluate(() => { showView('recipes'); state.savedView = 'quick'; renderHome(); }); await es.waitForTimeout(300);
+    await es.evaluate(() => { showView('recipes'); applySavedView('quick'); renderHome(); }); await es.waitForTimeout(300);
     const esQuick = await es.evaluate(() => [...document.querySelectorAll('#recipeGrid .rcard')].map(c => c.dataset.id).filter(id => /^es/.test(id)).sort());
     check(`    ${look}: Weeknight, under 30 min still counts an estimated 25 min and still leaves out a stated 50 min`,
           JSON.stringify(esQuick) === JSON.stringify(['es3', 'es4']), JSON.stringify(esQuick));

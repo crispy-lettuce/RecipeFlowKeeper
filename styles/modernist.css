@@ -234,6 +234,10 @@ html[data-theme="dark"]{
   .saved-view{ font-size:14px; font-weight:600; color:var(--color-text); }
   .saved-view:hover{ color:var(--color-accent); }
   .saved-view.active{ color:var(--color-accent-700); font-weight:800; }
+  /* The household's own list since 15 Dec 2026: a long name wraps rather than running under the menu's edge. */
+  .saved-views{ display:flex; flex-direction:column; }
+  .saved-view{ overflow-wrap:anywhere; }
+  .saved-view-empty{ margin:8px 0 0; font-size:13px; line-height:1.4; color:var(--km-ink-72); }
 
   /* The prototype has no "N RECIPES SAVED" line: Recipes says how many beside its title instead. */
   .side-count{ display:none; }
@@ -504,6 +508,13 @@ html[data-theme="dark"]{
 .fs-find:focus{ border-color:var(--color-accent); }
 .fs-empty{ margin:0 0 12px; font-size:13px; font-weight:600; letter-spacing:.02em; color:var(--color-accent-700); }
 .fs-empty[hidden]{ display:none; }
+/* SAVED VIEW, at the top of the sheet, and the FAVOURITES ONLY pill under TIME and NOT COOKED IN (15 Dec 2026). */
+.fs-note{ margin:0 0 12px; font-size:14px; line-height:1.4; color:var(--color-text); }
+.fs-note b{ font-weight:800; }
+.fs-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.fs-actions:last-child{ margin-bottom:0; }
+.fs-actions .btn{ min-height:44px; padding:0 16px; }
+.fs-fav{ margin-top:12px; }
 .filter-sheet-foot{ flex:none; display:flex; gap:8px; padding:16px 24px; border-top:2px solid var(--color-divider); }
 .filter-sheet-foot .btn{ height:48px; padding:0 16px; }
 .filter-sheet-foot .btn.primary{ flex:1; }

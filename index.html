@@ -1690,7 +1690,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2026-12-13.1">
+<link rel="stylesheet" href="styles/modernist.css?v=2026-12-15.1">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -1729,10 +1729,8 @@
     <div class="side-rule"></div>
     <div class="side-block">
       <div class="side-label">SAVED VIEWS</div>
-      <button class="saved-view" data-saved="quick">Weeknight, under 30 min</button>
-      <button class="saved-view" data-saved="stale">Not cooked in 3 months</button>
-      <button class="saved-view" data-saved="sunday">Sunday roasts</button>
-      <button class="saved-view" data-saved="fav">Favourites</button>
+      <!-- Drawn by renderSavedViewsNav from the household's list (15 Dec 2026); made, renamed and deleted in the FILTERS sheet. -->
+      <div class="saved-views" id="savedViewsNav" role="group" aria-label="Saved views"></div>
     </div>
 
     <div class="side-spacer"></div>
@@ -2568,7 +2566,7 @@ const EXPECTED_CORE_VERSION = '2026-12-11.2';
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2026-12-13.1';
+const APP_VERSION = '2026-12-15.1';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
@@ -3915,6 +3913,8 @@ if(coreMismatch()) document.getElementById('coreBar').hidden = false;
    hides it until the next load and writes nothing. Only coded changes count: the version moves with the file in the repo,
    and test/core.test.js fails if the file changes without it. */
 let converterAckAvailable = false;
+/* Whether household_settings.saved_views exists (docs/migrations/add-saved-views.md); set by hydrate. */
+let savedViewsAvailable = false;
 let converterLater = false;
 function renderConverterReminder(){
   const bar = document.getElementById('converterBar');
@@ -4270,8 +4270,14 @@ async function hydrate(opts){
     remindAt: validRemindAt(settings.data && settings.data.calendar_remind_at),
     calendarAuto: !!(settings.data && settings.data.calendar_auto),
     calendarAutoRemind: !!(settings.data && settings.data.calendar_auto_remind),
-    converterAckVersion: (settings.data && settings.data.converter_ack_version) || ''
+    converterAckVersion: (settings.data && settings.data.converter_ack_version) || '',
+    /* null until the household first changes its list: the starting four (DEFAULT_SAVED_VIEWS). */
+    savedViews: settings.data ? cleanSavedViews(settings.data.saved_views) : null
   };
+  /* docs/migrations/add-saved-views.md (15 Dec 2026), told the same way: until the row carries the column, the menu shows the
+     starting four and the sheet offers nothing to save, so nothing is sent to a column that is not there. Every household has a
+     settings row since 12 Oct 2026, so the row's shape is enough to tell by. */
+  savedViewsAvailable = !!settings.data && 'saved_views' in settings.data;
   /* The same test for docs/migrations/add-converter-ack.md (#127): until the row carries the column, there is no reminder
      and DONE has nothing to write, so the app behaves exactly as before the migration. */
   converterAckAvailable = !!settings.data && 'converter_ack_version' in settings.data;
@@ -4510,6 +4516,8 @@ function saveSettings(next){
       ...(calendarAvailable ? { calendar_remind_at: validRemindAt(next.remindAt) } : {}),
       /* The automatic toggles (add-calendar-auto), on the same terms: never a column that may not exist. */
       ...(calendarAutoAvailable ? { calendar_auto: !!next.calendarAuto, calendar_auto_remind: !!next.calendarAutoRemind } : {}),
+      /* The saved views, from an import: the file's list, or the starting four where the file says none were ever changed. */
+      ...(savedViewsAvailable ? { saved_views: cleanSavedViews(next.savedViews) } : {}),
       updated_at: new Date().toISOString()
     }, { onConflict: 'household_id' });
     if(error) throw error;
@@ -4523,7 +4531,10 @@ const SETTING_COLUMNS = {
   remindAt: v=> calendarAvailable ? { calendar_remind_at: validRemindAt(v) } : null,
   calendarAuto: v=> calendarAutoAvailable ? { calendar_auto: !!v } : null,
   calendarAutoRemind: v=> calendarAutoAvailable ? { calendar_auto_remind: !!v } : null,
-  converterAckVersion: v=> converterAckAvailable ? { converter_ack_version: String(v || '') } : null
+  converterAckVersion: v=> converterAckAvailable ? { converter_ack_version: String(v || '') } : null,
+  /* The whole list in one write: a change made on another device since this tab last loaded is lost, as with any one setting.
+     The list is short and changed by hand, and coming back to the tab reloads it (refreshLibrary). */
+  savedViews: v=> savedViewsAvailable ? { saved_views: cleanSavedViews(v) } : null
 };
 function setSetting(key, value){
   cache.settings = { ...loadSettings(), [key]: value };
@@ -5951,12 +5962,70 @@ function searchText(r){
 /* =====================================================================
    FILTER ENGINE — pure, layout-agnostic. Stage 3's planner picker reuses it.
    ===================================================================== */
-const SAVED_VIEWS = {
-  quick:  { label:'Weeknight, under 30 min', test:r=>{ const m=parseMinutes(r.time); return (r.tags.keywords||[]).includes('Weeknight') && m!==null && m<=30; } },
-  stale:  { label:'Not cooked in 3 months',  test:r=> daysSince(lastUsed(r)) > 90 },
-  sunday: { label:'Sunday roasts',           test:r=> (r.tags.keywords||[]).includes('Sunday') },
-  fav:    { label:'Favourites',              test:r=> !!r.favourite }
-};
+/* SAVED VIEWS in the menu (15 Dec 2026). Each is a name and a set of filters, the same filters the FILTERS sheet sets, so a view
+   is made, changed and deleted from that sheet and nothing about one is in the code. The household's list is stored in
+   household_settings.saved_views (docs/migrations/add-saved-views.md); until it is first changed, or while the column is not
+   there, the list is these four, which were the menu's fixed views until then and now start every household's list. Each of the
+   four reads as the rule it was: under 30 min is the time a card shows, and not cooked in 3 months is more than 90 days. */
+const DEFAULT_SAVED_VIEWS = [
+  { id:'quick',  name:'Weeknight, under 30 min', keywords:['Weeknight'], maxMinutes:30 },
+  { id:'stale',  name:'Not cooked in 3 months',  notCookedDays:90 },
+  { id:'sunday', name:'Sunday roasts',           keywords:['Sunday'] },
+  { id:'fav',    name:'Favourites',              favourites:true }
+];
+/* The choices the sheet offers for the three filters a saved view needed that the sheet did not have. A stored view may hold any
+   positive number; the sheet's select adds it to its list when it is not one of these. */
+const MAX_TIME_CHOICES = [15, 30, 45, 60, 90, 120];
+const NOT_COOKED_CHOICES = [[30,'1 month'], [60,'2 months'], [90,'3 months'], [180,'6 months'], [365,'1 year']];
+const SAVED_VIEW_NAME_MAX = 40;
+
+/* A view as stored: every field present, in one shape, and nothing else, whatever the row held. A view with no name, or no id, is
+   dropped rather than guessed at. Pure, so the read from the server, the import and the save all go through it. */
+function cleanSavedView(v){
+  if(!v || typeof v !== 'object') return null;
+  const strs = a=> Array.isArray(a) ? [...new Set(a.filter(x=> typeof x === 'string' && x.trim()).map(x=> x.trim()))] : [];
+  const pos = n=> { n = parseInt(n, 10); return n > 0 && n < 100000 ? n : null; };
+  const name = typeof v.name === 'string' ? v.name.trim().slice(0, SAVED_VIEW_NAME_MAX) : '';
+  const id = typeof v.id === 'string' ? v.id.trim() : '';
+  if(!name || !id) return null;
+  return {
+    id, name,
+    course: strs(v.course), keywords: strs(v.keywords), words: strs(v.words),
+    source: typeof v.source === 'string' ? v.source : '',
+    sort: typeof v.sort === 'string' && SORTS[v.sort] ? v.sort : DEFAULT_SORT,
+    maxMinutes: pos(v.maxMinutes), notCookedDays: pos(v.notCookedDays), favourites: !!v.favourites
+  };
+}
+function cleanSavedViews(list){
+  if(!Array.isArray(list)) return null;
+  const seen = new Set();
+  return list.map(cleanSavedView).filter(v=> v && !seen.has(v.id) && seen.add(v.id));
+}
+/* null in the settings is "never changed": the starting four. An empty list is a household that deleted them all. */
+function loadSavedViews(){
+  const mine = cache.settings && cache.settings.savedViews;
+  return Array.isArray(mine) ? mine : cleanSavedViews(DEFAULT_SAVED_VIEWS);
+}
+function findSavedView(id){ return id ? loadSavedViews().find(v=> v.id === id) || null : null; }
+function saveSavedViews(list){
+  return setSetting('savedViews', cleanSavedViews(list));
+}
+/* The filters that are on, in a view's shape, and whether two such sets are the same (order apart). The typed search text is not
+   part of either: its box is in front of you, and a view keeps a word only once Enter has kept it. */
+function currentFilters(){
+  return { course: state.course.slice(), keywords: state.keywords.slice(), words: state.words.slice(), source: state.source,
+           sort: state.sort, maxMinutes: state.maxMinutes, notCookedDays: state.notCookedDays, favourites: state.favourites };
+}
+function sameFilters(a, b){
+  const set = x=> JSON.stringify((x || []).slice().sort());
+  return set(a.course) === set(b.course) && set(a.keywords) === set(b.keywords) && set(a.words) === set(b.words) &&
+    (a.source || '') === (b.source || '') && (a.sort || DEFAULT_SORT) === (b.sort || DEFAULT_SORT) &&
+    (a.maxMinutes || null) === (b.maxMinutes || null) && (a.notCookedDays || null) === (b.notCookedDays || null) && !!a.favourites === !!b.favourites;
+}
+function filtersAreEmpty(f){
+  return !(f.course.length || f.keywords.length || f.words.length || f.source || f.maxMinutes || f.notCookedDays || f.favourites ||
+           (f.sort && f.sort !== DEFAULT_SORT));
+}
 
 const SORTS = {
   recent: { label:'RECENTLY ADDED', cmp:(a,b)=> (b.dateAdded||'').localeCompare(a.dateAdded||'') },
@@ -5976,7 +6045,10 @@ function filterRecipes(recipes, q){
     const t = r.tags || {};
     if(q.course && q.course.length && !q.course.includes(t.course)) return false;
     if(q.source && r.source !== q.source) return false;
-    if(q.savedView && SAVED_VIEWS[q.savedView] && !SAVED_VIEWS[q.savedView].test(r)) return false;
+    if(q.favourites && !r.favourite) return false;
+    /* A recipe with no time it can read is left out of a time filter: it cannot be shown to be under it. */
+    if(q.maxMinutes){ const m = parseMinutes(r.time); if(m === null || m > q.maxMinutes) return false; }
+    if(q.notCookedDays && !(daysSince(lastUsed(r)) > q.notCookedDays)) return false;
     /* A keyword chip matches the recipe's keywords and nothing else, exactly and in any case (#201: it used to look for the word
        in all of the recipe's text, so a recipe that only mentioned it came up). Several chips need all of them. The words kept
        with Enter and the search box still look through everything. */
@@ -6074,7 +6146,10 @@ const state = {
   keywords: [],                // chips that match a recipe's keywords exactly (#201)
   words: [],                   // words kept with Enter: chips that search all of a recipe's text, as the search box does (#201)
   source: '',                  // exact-match Source filter (dropdown, not a chip row — see findings doc)
-  savedView: null,
+  maxMinutes: null,            // TIME: no longer than this many minutes, as the card reads it (null: any)
+  notCookedDays: null,         // NOT COOKED IN: last cooked more than this many days ago, or never (null: any)
+  favourites: false,           // FAVOURITES ONLY
+  savedView: null,             // the id of the saved view last chosen or saved, kept while the filters are changed so that view can be updated; never stored
   sort: 'recent',
   selectedRecipeId: null,
   viewerReturnTo: 'recipes',   // 'recipes', 'planner', or 'history' — where the viewer's back-link goes
@@ -6123,15 +6198,18 @@ const shared = { loaded: false, available: false, problem: null, ourName: '', sh
                  recipes: {}, loading: {}, failed: {} };
 
 function anyFilterActive(){
-  return !!(state.text || state.keywords.length || state.words.length || state.savedView || state.source ||
-            state.course.length);
+  return !!(state.text || state.keywords.length || state.words.length || state.source ||
+            state.course.length || state.maxMinutes || state.notCookedDays || state.favourites);
 }
-function clearAllFilters(){
+function resetFilters(){
   state.text=''; state.keywords=[]; state.words=[]; state.savedView=null;
-  state.course=[]; state.source='';
+  state.course=[]; state.source=''; state.maxMinutes=null; state.notCookedDays=null; state.favourites=false;
   /* The row of chips shows a sort that is not the default as a filter, so clearing them clears it too. */
   state.sort = DEFAULT_SORT;
   document.getElementById('searchInput').value='';
+}
+function clearAllFilters(){
+  resetFilters();
   renderHome();
 }
 
@@ -6381,6 +6459,120 @@ function homeRecipes(){
   return owner ? (shared.recipes[owner] || []) : loadRecipes();
 }
 
+/* TIME and NOT COOKED IN, for the filter sheet (15 Dec 2026). A value a stored view holds that is not one of the choices is
+   added to the list, so the select still says what is on. */
+function choiceSelectHtml(id, label, anyLabel, value, choices, name){
+  const list = choices.slice();
+  if(value && !list.includes(value)) list.push(value);
+  list.sort((x,y)=> x - y);
+  return `<select class="sort" id="${id}" aria-label="${label}">
+        <option value=""${value ? '' : ' selected'}>${anyLabel}</option>
+        ${list.map(n=> `<option value="${n}"${value === n ? ' selected' : ''}>${escapeHtml(name(n))}</option>`).join('')}
+      </select>`;
+}
+function maxTimeSelectHtml(){
+  return choiceSelectHtml('maxTimeSelect', 'Time', 'Any time', state.maxMinutes, MAX_TIME_CHOICES, maxTimeLabel);
+}
+function notCookedSelectHtml(){
+  return choiceSelectHtml('notCookedSelect', 'Not cooked in', 'Any', state.notCookedDays, NOT_COOKED_CHOICES.map(c=> c[0]),
+    n=> { const c = NOT_COOKED_CHOICES.find(x=> x[0] === n); return c ? c[1] : n + ' days'; });
+}
+
+/* The sheet's SAVED VIEW section: what can be done with the filters that are on, as a view in the menu. Four cases: nothing on
+   (it says how); filters on that are no view (name them and SAVE VIEW); a view, unchanged (RENAME and DELETE VIEW); a view whose
+   filters have since been changed (UPDATE it, or save them as a new one). The name field keeps what was typed across the redraw
+   each tap makes (filterSheet.viewName), and is set afresh when the sheet opens. Not drawn until the list can be stored. */
+function savedViewSectionHtml(){
+  if(!savedViewsAvailable) return '';
+  const on = findSavedView(activeViewId());
+  const base = on || findSavedView(state.savedView);
+  const empty = filtersAreEmpty(currentFilters()) && !state.text.trim();
+  if(filterSheet.viewName === null) filterSheet.viewName = on ? on.name : '';
+  const msg = filterSheet.viewMsg ? `<p class="fs-empty" id="fsViewMsg" role="status">${escapeHtml(filterSheet.viewMsg)}</p>` : '';
+  const field = (placeholder)=> `<input type="text" class="fs-find" id="viewNameInput" maxlength="${SAVED_VIEW_NAME_MAX}" placeholder="${placeholder}" aria-label="Name of the view" autocomplete="off" value="${escapeHtml(filterSheet.viewName)}">`;
+  let inner;
+  if(empty){
+    inner = `<p class="fs-note">Set the filters below, then save them here under a name. The view goes in the menu, on every device.</p>`;
+  } else if(on){
+    inner = `<p class="fs-note">On now: <b>${escapeHtml(on.name)}</b>.</p>${field('Name')}${msg}
+      <div class="fs-actions"><button type="button" class="btn" id="viewRenameBtn">RENAME</button><button type="button" class="btn danger" id="viewDeleteBtn">DELETE VIEW</button></div>`;
+  } else if(base){
+    inner = `<p class="fs-note">Changed from <b>${escapeHtml(base.name)}</b>.</p>
+      <div class="fs-actions"><button type="button" class="btn primary" id="viewUpdateBtn">UPDATE “${escapeHtml(base.name.toUpperCase())}”</button></div>
+      ${field('Or a new name')}${msg}
+      <div class="fs-actions"><button type="button" class="btn" id="viewSaveBtn">SAVE AS NEW</button></div>`;
+  } else {
+    inner = `${field('Name, e.g. Quick and veggie')}${msg}
+      <div class="fs-actions"><button type="button" class="btn primary" id="viewSaveBtn">SAVE VIEW</button></div>`;
+  }
+  return `<section class="fs-section fs-view" id="fsViewSection" aria-labelledby="fsViewLabel"><h3 class="fs-label" id="fsViewLabel">SAVED VIEW</h3>${inner}</section>`;
+}
+
+/* A name the household can tell apart: something, and not another view's (in any case). */
+function savedViewNameProblem(name, exceptId){
+  if(!name) return 'Give the view a name.';
+  if(loadSavedViews().some(v=> v.id !== exceptId && v.name.toLowerCase() === name.toLowerCase())) return `There is already a view called ${name}.`;
+  return '';
+}
+/* Words typed in the search box and not yet kept with Enter are kept now, so what is saved is what the list is showing. */
+function keepTypedSearch(){
+  const typed = state.text.trim();
+  if(!typed) return;
+  addWordFilter(typed);
+  state.text = '';
+  document.getElementById('searchInput').value = '';
+}
+function viewFromFilters(id, name){
+  return cleanSavedView({ id, name, ...currentFilters() });
+}
+function saveNewView(){
+  const name = (filterSheet.viewName || '').trim();
+  const problem = savedViewNameProblem(name);
+  if(problem){ filterSheet.viewMsg = problem; return false; }
+  keepTypedSearch();
+  const view = viewFromFilters(uid(), name);
+  saveSavedViews(loadSavedViews().concat([view]));
+  state.savedView = view.id;
+  showToast(`Saved ${name} to the menu`);
+  return true;
+}
+function renameActiveView(){
+  const on = findSavedView(activeViewId());
+  if(!on) return false;
+  const name = (filterSheet.viewName || '').trim();
+  if(name === on.name) return false;
+  const problem = savedViewNameProblem(name, on.id);
+  if(problem){ filterSheet.viewMsg = problem; return false; }
+  saveSavedViews(loadSavedViews().map(v=> v.id === on.id ? { ...v, name } : v));
+  showToast(`Renamed to ${name}`);
+  return true;
+}
+function updateBaseView(){
+  const base = findSavedView(state.savedView);
+  if(!base) return false;
+  keepTypedSearch();
+  saveSavedViews(loadSavedViews().map(v=> v.id === base.id ? viewFromFilters(base.id, base.name) : v));
+  showToast(`Updated ${base.name}`);
+  return true;
+}
+/* Undo, not "are you sure?" (Stage 7): the view goes at once, and UNDO puts it back where it was. The filters stay on. */
+function deleteActiveView(){
+  const on = findSavedView(activeViewId());
+  if(!on) return false;
+  const before = loadSavedViews();
+  const at = before.findIndex(v=> v.id === on.id);
+  saveSavedViews(before.filter(v=> v.id !== on.id));
+  state.savedView = null;
+  showToast(`Deleted the view ${on.name}`, { undo: ()=>{
+    const now = loadSavedViews().filter(v=> v.id !== on.id);
+    now.splice(Math.min(at, now.length), 0, on);
+    saveSavedViews(now);
+    state.savedView = on.id;
+    renderHome();
+  } });
+  return true;
+}
+
 /* The two selects as markup, for the filter sheet. A dropdown rather than a chip row for source: course has a handful of values, the number of
    distinct sources can grow far larger (see the findings doc), and a flat chip row doesn't scale the way a select does. */
 function sourceSelectHtml(recipes){
@@ -6401,39 +6593,104 @@ function sortSelectHtml(){
   return `<select class="sort" id="sortSelect" aria-label="Sort recipes">${sortOpts}</select>`;
 }
 function wireFilterSelects(){
+  const timeSel = document.getElementById('maxTimeSelect');
+  if(timeSel) timeSel.addEventListener('change', ()=>{ state.maxMinutes = parseInt(timeSel.value, 10) || null; renderHome(); });
+  const staleSel = document.getElementById('notCookedSelect');
+  if(staleSel) staleSel.addEventListener('change', ()=>{ state.notCookedDays = parseInt(staleSel.value, 10) || null; renderHome(); });
   const sortSel = document.getElementById('sortSelect');
   if(sortSel) sortSel.addEventListener('change', ()=>{ state.sort = sortSel.value; renderHome(); });
   const sourceSel = document.getElementById('sourceFilterSelect');
   if(sourceSel) sourceSel.addEventListener('change', ()=>{ state.source = sourceSel.value; renderHome(); });
 }
 
-/* The sidebar's saved views show which one is on. */
-function syncSavedViewHighlight(){
-  document.querySelectorAll('.saved-view').forEach(b=>{
-    b.classList.toggle('active', state.savedView === b.dataset.saved);
+/* The saved view that is on: the one last chosen or saved, while the filters are still exactly its own. */
+function activeViewId(){
+  const v = findSavedView(state.savedView);
+  return v && sameFilters(v, currentFilters()) ? v.id : null;
+}
+/* Which view the filters belong to, worked out before each draw. A view that has gone (deleted here or on another device) is
+   forgotten, and so is one whose filters have all been taken off. Filters set by hand that are exactly a view's are that view,
+   so the menu shows it as on however they were set. */
+function settleSavedView(){
+  const now = currentFilters();
+  if(filtersAreEmpty(now)){ state.savedView = null; return; }
+  if(!findSavedView(state.savedView)) state.savedView = null;
+  if(!activeViewId()){
+    const same = loadSavedViews().find(v=> sameFilters(v, now));
+    if(same) state.savedView = same.id;
+  }
+}
+/* The menu's list. Redrawn only when a name or the order changes, so a tap on one does not lose its focus; which is on is set
+   every time. */
+function renderSavedViewsNav(){
+  const box = document.getElementById('savedViewsNav');
+  if(!box) return;
+  const views = loadSavedViews();
+  const sig = JSON.stringify(views.map(v=> [v.id, v.name]));
+  if(box.dataset.sig !== sig){
+    box.dataset.sig = sig;
+    box.innerHTML = views.length
+      ? views.map(v=> `<button type="button" class="saved-view" data-saved="${escapeHtml(v.id)}" aria-pressed="false">${escapeHtml(v.name)}</button>`).join('')
+      : `<p class="saved-view-empty">None. Set some filters, then SAVE VIEW.</p>`;
+  }
+  const on = activeViewId();
+  box.querySelectorAll('.saved-view').forEach(b=>{
+    const active = b.dataset.saved === on;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
   });
 }
+/* Choosing a view puts on its filters and nothing else: whatever was on before, and the typed search, are cleared. */
+function applySavedView(id){
+  const v = findSavedView(id);
+  if(!v) return;
+  resetFilters();
+  state.course = v.course.slice(); state.keywords = v.keywords.slice(); state.words = v.words.slice();
+  state.source = v.source; state.sort = v.sort;
+  state.maxMinutes = v.maxMinutes; state.notCookedDays = v.notCookedDays; state.favourites = v.favourites;
+  state.savedView = v.id;
+}
+document.getElementById('savedViewsNav').addEventListener('click', e=>{
+  const btn = e.target.closest('.saved-view');
+  if(!btn) return;
+  /* The one that is on, tapped again, turns it off, as it always has. */
+  if(activeViewId() === btn.dataset.saved) resetFilters(); else applySavedView(btn.dataset.saved);
+  showView('recipes');
+  renderHome();
+});
 
 /* The header holds the title, the search and a FILTERS button, with one row of chips for what is switched on; the controls
    live in the sheet, which is drawn only while it is open (docs/PLAN-MODERNIST.md, "The filter sheet"). */
 function renderFilterRows(recipes){
+  settleSavedView();
   renderActiveChips();
   if(filterSheet.open) renderFilterSheetBody(recipes);
-  syncSavedViewHighlight();
+  renderSavedViewsNav();
 }
 
 /* =====================================================================
    FILTERS: the FILTERS button, the row of active chips, and the sheet
    (docs/PLAN-MODERNIST.md, "The filter sheet"). The sheet is drawn only while it is open, and the chip row and the badge follow every renderHome().
    ===================================================================== */
-const filterSheet = { open: false, timer: null, count: 0, find: '', order: [] };
+const filterSheet = { open: false, timer: null, count: 0, find: '', order: [], viewName: null, viewMsg: '' };
 
-/* What is switched on, as the chips show it: the saved view, then each course, each keyword, the source and a sort that is
-   not the default. A saved view is a rule (not cooked in 3 months, favourites), not a set of courses and keywords, so it is
-   one chip carrying its own name. The typed search text is not a chip: its box is in front of you. */
+/* How the sheet and the chips name the three filters a saved view needed (15 Dec 2026). */
+function maxTimeLabel(n){ return 'Up to ' + formatMinutesForDisplay(n); }
+function notCookedLabel(n){
+  const named = NOT_COOKED_CHOICES.find(c=> c[0] === n);
+  return 'Not cooked in ' + (named ? named[1] : n + ' days');
+}
+
+/* What is switched on, as the chips show it. While a saved view is on, exactly as it was saved, it is one chip carrying its
+   name, and its × takes all of it off. Otherwise: favourites, the time, not cooked in, then each course, each keyword, the source
+   and a sort that is not the default. The typed search text is not a chip: its box is in front of you. */
 function activeFilterChips(){
   const chips = [];
-  if(state.savedView && SAVED_VIEWS[state.savedView]) chips.push({ kind:'saved', val:state.savedView, label:SAVED_VIEWS[state.savedView].label });
+  const on = findSavedView(activeViewId());
+  if(on) return [{ kind:'saved', val:on.id, label:on.name }];
+  if(state.favourites) chips.push({ kind:'fav', val:'1', label:'Favourites' });
+  if(state.maxMinutes) chips.push({ kind:'time', val:String(state.maxMinutes), label:maxTimeLabel(state.maxMinutes) });
+  if(state.notCookedDays) chips.push({ kind:'stale', val:String(state.notCookedDays), label:notCookedLabel(state.notCookedDays) });
   state.course.forEach(c=> chips.push({ kind:'course', val:c, label:c }));
   state.keywords.forEach(k=> chips.push({ kind:'kw', val:k, label:k }));
   state.words.forEach(w=> chips.push({ kind:'word', val:w, label:'“' + w + '”' }));
@@ -6443,7 +6700,10 @@ function activeFilterChips(){
 }
 
 function removeActiveFilter(kind, val){
-  if(kind === 'saved') state.savedView = null;
+  if(kind === 'saved') resetFilters();
+  else if(kind === 'fav') state.favourites = false;
+  else if(kind === 'time') state.maxMinutes = null;
+  else if(kind === 'stale') state.notCookedDays = null;
   else if(kind === 'course') toggleCourseFilter(val);
   else if(kind === 'kw') removeKeywordFilter(val);
   else if(kind === 'word') removeWordFilter(val);
@@ -6463,6 +6723,9 @@ function renderActiveChips(){
     `<button type="button" class="active-chip" data-chip="${c.kind}" data-val="${escapeHtml(c.val)}" aria-label="Remove filter: ${escapeHtml(c.label)}"><span class="ac-label">${escapeHtml(c.label.toUpperCase())}</span><span aria-hidden="true">×</span></button>`
   ).join('') +
     `<button type="button" class="active-more" id="activeMore" hidden></button>` +
+    /* The way to a saved view from the row: EDIT VIEW while one is on, SAVE VIEW otherwise. Both open the sheet at its SAVED
+       VIEW section. Not offered until the household's list can be stored (docs/migrations/add-saved-views.md). */
+    (savedViewsAvailable ? `<button type="button" class="active-clear active-view" id="activeViewBtn">${activeViewId() ? 'EDIT VIEW' : 'SAVE VIEW'}</button>` : '') +
     `<button type="button" class="active-clear" id="activeClearAll">CLEAR ALL</button>`;
   fitActiveChips();
 }
@@ -6472,12 +6735,13 @@ function renderActiveChips(){
 function fitActiveChips(){
   const box = document.getElementById('activeChips');
   if(!box || box.hidden || !box.offsetParent) return;
-  const chips = [...box.querySelectorAll('.active-chip')], more = box.querySelector('.active-more'), clear = box.querySelector('.active-clear');
+  const chips = [...box.querySelectorAll('.active-chip')], more = box.querySelector('.active-more'), clear = box.querySelector('#activeClearAll');
+  const viewBtn = box.querySelector('#activeViewBtn');
   if(!more || !clear) return;
   chips.forEach(c=>{ c.hidden = false; });
   more.hidden = true;
   const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
-  const room = box.clientWidth - clear.offsetWidth - gap;
+  const room = box.clientWidth - clear.offsetWidth - gap - (viewBtn ? viewBtn.offsetWidth + gap : 0);
   const widths = chips.map(c=> c.offsetWidth);
   const total = widths.reduce((a,w)=> a + w, 0) + gap * Math.max(0, chips.length - 1);
   if(total <= room) return;
@@ -6509,6 +6773,7 @@ document.getElementById('activeChips').addEventListener('click', e=>{
     return;
   }
   if(e.target.closest('#activeMore')){ openFilterSheet(); return; }
+  if(e.target.closest('#activeViewBtn')){ openFilterSheet({ view: true }); return; }
   if(e.target.closest('#activeClearAll')){ clearAllFilters(); document.getElementById('filtersBtn').focus(); }
 });
 
@@ -6583,6 +6848,7 @@ function renderFilterSheetBody(recipes){
   const total = fullKeywordVocab(recipes).length;
 
   body.innerHTML = `
+    ${savedViewSectionHtml()}
     <section class="fs-section" aria-labelledby="fsCourse">
       <h3 class="fs-label" id="fsCourse">COURSE</h3>
       <div class="fs-pills">${courses}</div>
@@ -6590,6 +6856,13 @@ function renderFilterSheetBody(recipes){
     <section class="fs-section fs-two">
       <div><label class="fs-label" for="sourceFilterSelect">SOURCE</label>${sourceSelectHtml(recipes)}</div>
       <div><label class="fs-label" for="sortSelect">SORT</label>${sortSelectHtml()}</div>
+    </section>
+    <section class="fs-section">
+      <div class="fs-two">
+        <div><label class="fs-label" for="maxTimeSelect">TIME</label>${maxTimeSelectHtml()}</div>
+        <div><label class="fs-label" for="notCookedSelect">NOT COOKED IN</label>${notCookedSelectHtml()}</div>
+      </div>
+      <div class="fs-pills fs-fav">${fsPill('id="fsFavourites"', state.favourites, 'FAVOURITES ONLY')}</div>
     </section>
     <section class="fs-section" aria-labelledby="fsKeyword">
       <div class="fs-label-row"><h3 class="fs-label" id="fsKeyword">KEYWORD</h3><span class="fs-count">${total} KEYWORD${total === 1 ? '' : 'S'}</span></div>
@@ -6604,6 +6877,23 @@ function renderFilterSheetBody(recipes){
 }
 
 document.getElementById('filterSheetBody').addEventListener('click', e=>{
+  if(e.target.closest('#fsFavourites')){ state.favourites = !state.favourites; renderHome(); return; }
+  /* The SAVED VIEW section's buttons. After each, the name field starts again from the view that is then on. */
+  const act = e.target.closest('#viewSaveBtn, #viewRenameBtn, #viewUpdateBtn, #viewDeleteBtn');
+  if(act){
+    filterSheet.viewMsg = '';
+    const done = act.id === 'viewSaveBtn' ? saveNewView() : act.id === 'viewRenameBtn' ? renameActiveView()
+      : act.id === 'viewUpdateBtn' ? updateBaseView() : deleteActiveView();
+    if(done) filterSheet.viewName = null;
+    renderHome();
+    /* The button pressed may have gone with the redraw (SAVE VIEW becomes RENAME): the focus stays in the section. */
+    if(!document.getElementById('filterSheetBody').contains(document.activeElement)){
+      const sec = document.getElementById('fsViewSection');
+      const next = sec && sec.querySelector('input, button');
+      if(next) next.focus({ preventScroll: true });
+    }
+    return;
+  }
   const course = e.target.closest('[data-cat="course"]');
   if(course){ toggleCourseFilter(course.dataset.val); renderHome(); return; }
   const kw = e.target.closest('[data-kw-pill]');
@@ -6614,11 +6904,19 @@ document.getElementById('filterSheetBody').addEventListener('click', e=>{
   if(e.target.closest('#fsAddKw')) document.getElementById('kwFind').focus();
 });
 document.getElementById('filterSheetBody').addEventListener('input', e=>{
+  if(e.target.id === 'viewNameInput'){ filterSheet.viewName = e.target.value; return; }
   if(e.target.id !== 'kwFind') return;
   filterSheet.find = e.target.value;
   renderKeywordPills(homeRecipes());
 });
 document.getElementById('filterSheetBody').addEventListener('keydown', e=>{
+  /* Enter in the name field presses the section's own button: SAVE VIEW, SAVE AS NEW or RENAME. */
+  if(e.target.id === 'viewNameInput' && e.key === 'Enter'){
+    e.preventDefault();
+    const btn = document.getElementById('viewSaveBtn') || document.getElementById('viewRenameBtn');
+    if(btn) btn.click();
+    return;
+  }
   if(e.target.id !== 'kwFind' || e.key !== 'Enter') return;
   e.preventDefault();
   const word = e.target.value.trim();
@@ -6633,12 +6931,16 @@ document.getElementById('filterSheetBody').addEventListener('keydown', e=>{
   renderHome();
 });
 
-function openFilterSheet(){
+/* opts.view: opened from EDIT VIEW or SAVE VIEW in the chip row, so the cursor goes to the view's name. */
+function openFilterSheet(opts){
   if(filterSheet.open) return;
+  opts = opts && opts.view ? opts : {};
   const root = document.getElementById('filterSheet');
   filterSheet.open = true;
   clearTimeout(filterSheet.timer);
   filterSheet.find = '';
+  filterSheet.viewName = null;
+  filterSheet.viewMsg = '';
   filterSheet.order = keywordOrder(homeRecipes());
   renderFilterSheetBody(homeRecipes());
   root.hidden = false;
@@ -6649,7 +6951,8 @@ function openFilterSheet(){
   document.getElementById('filtersBtn').setAttribute('aria-expanded', 'true');
   /* With a mouse or a keyboard the cursor goes to the find field. On touch it stays on the panel itself: a text box here would
      raise the tablet's keyboard over the list every time the sheet opened. */
-  const find = document.getElementById('kwFind');
+  const find = document.getElementById('kwFind'), named = document.getElementById('viewNameInput');
+  if(opts.view && named){ named.focus({ preventScroll: true }); return; }
   (window.matchMedia('(pointer: fine)').matches && find ? find : root.querySelector('.filter-sheet-panel')).focus({ preventScroll: true });
 }
 
@@ -6763,7 +7066,9 @@ function renderHome(){
     words: state.words,
     course: state.course,
     source: state.source,
-    savedView: state.savedView,
+    maxMinutes: state.maxMinutes,
+    notCookedDays: state.notCookedDays,
+    favourites: state.favourites,
     sort: state.sort
   });
 
@@ -6889,13 +7194,6 @@ searchInput.addEventListener('keydown', e=>{
   renderHome();
 });
 
-document.querySelectorAll('.saved-view').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    state.savedView = (state.savedView === btn.dataset.saved) ? null : btn.dataset.saved;
-    showView('recipes');
-    renderHome();
-  });
-});
 
 /* =====================================================================
    RECIPE VIEWER
@@ -14521,7 +14819,9 @@ function importAllData(file){
     replaceGroups(Array.isArray(data.groups) ? data.groups : []);
     /* Both absent from version 1 backups — restoring one of those keeps
        whatever's already set rather than wiping it. */
-    if(data.settings) saveSettings({ ...loadSettings(), ...data.settings });
+    if(data.settings) saveSettings({ ...loadSettings(), ...data.settings,
+      /* A backup from before saved views keeps the list there is; one with them brings its own, cleaned as a read would be. */
+      savedViews: 'savedViews' in data.settings ? cleanSavedViews(data.settings.savedViews) : loadSettings().savedViews });
     if(Array.isArray(data.aliases)) replaceAliases(data.aliases);
     /* Shopping aisles (PR 6): a backup without them, or a household without the
        table yet, keeps what is set, as word matches do. An aisle the app does not
