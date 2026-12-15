@@ -1,7 +1,7 @@
 # Household job list
 
 The jobs only the household can do: a session can't tap the tablet, decide for you, or deploy for you. **Last brought up to date
-13 Dec 2026**: eleven jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal), Job 19 (one look, and the design review's fixes) and Job 20 (the flow table in lanes).
+15 Dec 2026**: twelve jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal), Job 19 (one look, and the design review's fixes), Job 20 (the flow table in lanes) and Job 21 (saved views of your own).
 
 **Testing is done in your household only** (decided 14 Oct): the one that has confirmed the converter. The other households sort
 out their own converter and need no steps here.
@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Eleven jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, and Job 20, the flow table in lanes; a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Twelve jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, and Job 21, saved views of your own (a database step first); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -222,6 +222,28 @@ No database change and nothing to deploy. Nothing is written except a ticked rec
 6. Find a step that brings two cooked things together. **You should see:** a grey box with a thick bar on its left and bold words, not a solid black (or, in dark,
    white) box. Long steps sit in wider columns than short ones, and the last step's words wrap onto two or three lines, not one word to a line.
 7. Press **MORE → EXPORT PNG** and look at the picture. **You should see:** the same thick lines, dotted lines and arrows as on screen.
+
+If a step does not do what it says, note which one and what you saw.
+
+---
+
+## Job 21: saved views of your own
+
+**A database change first.** In the Supabase dashboard's SQL editor, run the statement in `docs/migrations/add-saved-views.md`, then its two checks;
+the page says what each should show. Then merge the pull request. Do it in your own household: the views you make are the household's, on every device.
+
+1. **Reload the app** so it is on version 2026-12-15.1. **You should see:** Settings → HELP shows it, and What's new begins "SAVED VIEWS in the menu are now yours to change".
+2. Look at SAVED VIEWS in the menu. **You should see:** the same four as before. Tap **Favourites**. **You should see:** only your ☆ recipes, one chip
+   reading FAVOURITES, and **EDIT VIEW** beside CLEAR ALL. Tap **Favourites** again: everything is back.
+3. Open **FILTERS**. **You should see:** **SAVED VIEW** at the top, and **TIME**, **NOT COOKED IN** and **FAVOURITES ONLY** under SOURCE and SORT.
+   Choose a course and a time. **You should see:** the cards behind change at once.
+4. Type a name under SAVED VIEW and press **SAVE VIEW**. **You should see:** "Saved … to the menu", the name at the bottom of SAVED VIEWS in the menu, shown as on,
+   and one chip with its name. Try saving another with the same name: it is refused, with the reason.
+5. Open the app on a second device (the phone). **You should see:** the new view in its menu too. Tap it: the same filters go on.
+6. On the tablet, with your view on, open **FILTERS**, change the name and press **RENAME**. **You should see:** the new name in the menu.
+7. Tap a keyword in FILTERS. **You should see:** "Changed from …" and **UPDATE "…"**. Press it. **You should see:** the view on again, with the keyword in it.
+8. Press **DELETE VIEW**. **You should see:** it gone from the menu, the filters still on, and **UNDO** in the message at the bottom. Press **UNDO**: it is back where it was.
+9. Delete it for good if you were only trying it (DELETE VIEW, and let the message go).
 
 If a step does not do what it says, note which one and what you saw.
 

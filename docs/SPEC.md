@@ -100,8 +100,7 @@ MERGE cooked, finish -> dish: stir in the lemon and serve [instant]
 
 ## 4. Navigation
 
-Sidebar: **RECIPES · PLANNER · SHOPPING · HISTORY · SETTINGS** (the shortlist is part of the Planner, so it has no row: PLANNER carries its count); four **saved views** (Weeknight under 30 min,
-Not cooked in 3 months, Sunday roasts, Favourites); **NEW RECIPE**; EXPORT DATA, IMPORT DATA, SIGN OUT. **The menu** (issue #200, 26 Oct 2026) is per device,
+Sidebar: **RECIPES · PLANNER · SHOPPING · HISTORY · SETTINGS** (the shortlist is part of the Planner, so it has no row: PLANNER carries its count); the household's **saved views** (§5.1); **NEW RECIPE**; EXPORT DATA, IMPORT DATA, SIGN OUT. **The menu** (issue #200, 26 Oct 2026) is per device,
 `kitchen.sidebar`, shown to the stylesheets as `html[data-sb]` before the first paint: **AUTOMATIC** (nothing stored; the folding below) or **ALWAYS HIDDEN**
 (`hidden`) or **ALWAYS SHOWN** (`open`), chosen in Settings → APP → MENU or by the **‹** in the brand row on every screen, which always means hidden, and **›** on the rail, which means shown
 where it was hidden on purpose and a peek for the screen where the automatic setting folded it. Hidden is the rail; shown cancels every automatic fold. From 861px
@@ -122,11 +121,25 @@ Recipes filters are in a panel.
 
 ### 5.1 Recipes
 A grid of cards. Search by name, ingredient or note (Enter keeps the word as a quoted chip that searches the same way, so it finds a recipe
-that only mentions it). Filters: course (several), source, keyword. A keyword chip matches the recipe's tagged keywords only, exactly and in any
+that only mentions it). Filters: course (several), source, keyword, **TIME** (up to 15 min to up to 2 hr, read from the card's time; a recipe with no time
+it can read is left out), **NOT COOKED IN** (1 month to 1 year: last cooked longer ago than that, or never) and **FAVOURITES ONLY**. A keyword chip matches the recipe's tagged keywords only, exactly and in any
 case, and several chips need all of them (issue #201, 25 Oct 2026); a word typed into + ADD that the library has as a keyword becomes that
 keyword's chip, and any other word is a quoted one. Choosing a recipe for a Planner day uses the same grid and filters.
 Sort: recently added, least cooked, most cooked, recently cooked, A to Z. Each card has **+** (shortlist, turns to ✓) and **☆**
 (favourite). Another household's library appears behind a switch at the top when they share with us (§6.8).
+
+**Saved views** (15 Dec 2026). A saved view is a name and a set of filters (course, keyword, kept words, source, sort, time, not cooked in,
+favourites; not the typed search, which is kept as a word when the view is saved). They are listed under SAVED VIEWS in the menu, one list per
+household, kept in `household_settings.saved_views` (`docs/migrations/add-saved-views.md`). Until a household first changes it the list is the
+four the menu always had, now ordinary filters: *Weeknight, under 30 min* (keyword Weeknight, time up to 30 min), *Not cooked in 3 months*
+(90 days), *Sunday roasts* (keyword Sunday) and *Favourites*. Choosing one puts on its filters in place of what was on; choosing the one that is on
+turns it off. While a view is on, unchanged, the chip row shows it as one chip with its name (its × takes it all off) and the menu shows it on.
+The **SAVED VIEW** section at the top of the FILTERS sheet, and a button in the chip row (**SAVE VIEW**, or **EDIT VIEW** while one is on) that
+opens it, offer: **SAVE VIEW** under a name for filters that are no view; **RENAME** and **DELETE VIEW** for the view that is on (deleting has
+UNDO for ten seconds and leaves the filters on); and, once its filters are changed, **UPDATE** that view or **SAVE AS NEW**. A name must be given
+and must differ, in any case, from every other view's. Filters set by hand that are exactly a view's count as that view. Each change writes the
+whole list as one column; two devices changing it at once keep the later list. Until the column exists none of this is offered and the menu
+shows the four.
 
 ### 5.2 Recipe viewer
 - The diagram; **tick** a box to tick everything that went into it; ticks last until reload; **RESET TICKS** clears them.

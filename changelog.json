@@ -1,4 +1,13 @@
 [
+  { "version": "2026-12-15.1", "date": "2026-12-15", "issues": [],
+    "changes": [
+      "SAVED VIEWS in the menu are now yours to change. Set some filters in FILTERS, type a name under SAVED VIEW at the top, and press SAVE VIEW: it goes in the menu on every device in the household.",
+      "To rename or delete a view, choose it in the menu, then press EDIT VIEW beside the filters (or open FILTERS): RENAME and DELETE VIEW are under SAVED VIEW. A deleted view can be put back with UNDO for ten seconds.",
+      "Change the filters while a view is on and SAVED VIEW offers to UPDATE that view, or to save the new filters as a view of their own.",
+      "FILTERS has three new choices: TIME (up to 15 minutes, up to 30, and so on), NOT COOKED IN (1 month to 1 year) and FAVOURITES ONLY. The four views the menu had are still there to begin with, made from these, so you can change or delete them too.",
+      "Choosing a view now puts on its filters in place of whatever was on before."
+    ]
+  },
   { "version": "2026-12-13.1", "date": "2026-12-13", "issues": [],
     "changes": [
       "A recipe's flow table reads in lanes: a thick line runs under each group of ingredients, across the steps, and stops at the step that brings it together with the group below, so you can follow a group to where it goes in.",
