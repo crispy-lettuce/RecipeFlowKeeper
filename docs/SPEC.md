@@ -337,7 +337,7 @@ also offers the household's recipe titles (in the app's own list, as the ingredi
 (the default; as COOKED ✓: in the diary and the recipe's history, so last cooked, times cooked, the streak and STATS), **FROM THE FREEZER** (a pre-made row: in the diary,
 not the history) or **COOKED AHEAD** (a cooked-ahead row: in the history, not the diary, and no meal); the last two only where their columns exist. A day after today is
 refused, as is a second COOKED or COOKED AHEAD where the history already holds that day, or a second freezer row for that recipe and day. Nothing is written to the Planner. REMOVE deletes an entry (for a freezer meal it also
-turns PRE-MADE off on the Planner). **CSV** exports the diary; **STATS** gives totals, the streak and most-cooked.
+turns PRE-MADE off on the Planner). **CSV** exports the diary; **STATS** gives totals, the streak and most-cooked, MOST COOKED BY DAY OF WEEK, and TOP TEN COOKED MEALS (the ten recipes with the most entries in their history, any day, ties A to Z; 18 Dec 2026).
 
 ### 5.9 Settings (four tabs)
 - **INGREDIENTS:** INGREDIENT LOOKUP (how the list names something and its aisle); **WORD MATCHES** (two words are one

@@ -921,6 +921,20 @@ const answerAsk = async (p, yes) => {
   const statDays = await page.evaluate(() => [...document.querySelectorAll('#historyStats .hstat-weekday-table tr td:first-child')].map(td => td.textContent));
   check('History runs Monday to Sunday though the weeks start on Friday, and so does MOST COOKED BY DAY OF WEEK',
         heads.join(',') === 'MON,TUE,WED,THU,FRI,SAT,SUN' && statDays.join(',') === heads.join(','), heads.join(',') + ' / ' + statDays.join(','));
+  /* TOP TEN COOKED MEALS (18 Dec 2026): the recipes with most history entries, any day, ties A to Z, at most ten. Worked
+     out here from the library afresh, so a list cut short, out of order or counting one weekday reads as a difference. */
+  const topTen = await page.evaluate(() => {
+    const shown = [...document.querySelectorAll('#historyStats .hstat-top-table tr')]
+      .map(tr => [...tr.children].map(td => td.textContent).join('|'));
+    const want = loadRecipes().filter(r => (r.history || []).length)
+      .map(r => ({ t: r.title, n: r.history.length }))
+      .sort((a, b) => (b.n - a.n) || a.t.localeCompare(b.t)).slice(0, 10)
+      .map((x, i) => `${i + 1}|${x.t}|${x.n}×`);
+    return { shown, want };
+  });
+  check('    TOP TEN COOKED MEALS lists the most cooked recipes of all time, most first, at most ten',
+        topTen.shown.length > 1 && topTen.shown.join('\n') === topTen.want.join('\n'),
+        topTen.shown.join(' / ') + ' ≠ ' + topTen.want.join(' / '));
   const align = await page.evaluate(() => {
     const labels = [...document.querySelectorAll('#historyWeekdayLabels span')].map(s => s.textContent);
     const names = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
