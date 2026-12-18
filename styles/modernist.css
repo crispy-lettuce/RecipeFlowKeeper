@@ -1492,6 +1492,11 @@ ul.swap-list li:last-child{ border-bottom:0; }
 .hstat-weekday-table{ min-width:0; margin-top:0; }
 .hstat-weekday-table td{ padding:8px 0; border-bottom:1px solid var(--color-divider); font-size:14px; color:var(--color-text); }
 .hstat-weekday-table td:first-child{ width:48px; padding-top:12px; font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--color-text); }
+/* TOP TEN COOKED MEALS: ruled as the weekday table, the rank in its label type, the count in figures that line up. */
+.hstat-top-table{ min-width:0; margin-top:0; }
+.hstat-top-table td{ padding:8px 0; border-bottom:1px solid var(--color-divider); font-size:14px; color:var(--color-text); }
+.hstat-top-table td:first-child{ width:32px; padding-top:12px; font-size:11px; font-weight:800; letter-spacing:.1em; }
+.hstat-top-table td:last-child{ padding-left:12px; font-weight:600; font-variant-numeric:tabular-nums; }
 .hstat-weekday-empty{ font-style:normal; color:var(--km-ink-72); }
 .hstat-pie-note{ margin:12px 0 0; font-size:13px; line-height:1.4; color:var(--km-ink-72); }
 .hstat-bar{ display:flex; gap:2px; height:28px; margin-top:12px; }

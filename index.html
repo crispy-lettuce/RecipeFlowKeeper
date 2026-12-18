@@ -1026,6 +1026,12 @@
     vertical-align:top;
   }
   .hstat-weekday-table td:last-child{ color:var(--color-text); }
+  /* TOP TEN COOKED MEALS: rank, title, times cooked. Its own class, so the weekday table's checks still read only weekdays. */
+  .hstat-top-table{ width:100%; border-collapse:collapse; }
+  .hstat-top-table td{ vertical-align:top; }
+  .hstat-top-table td:first-child{ width:2em; }
+  .hstat-top-table td:nth-child(2){ color:var(--color-text); }
+  .hstat-top-table td:last-child{ text-align:right; white-space:nowrap; padding-left:8px; }
   .hstat-legend{ display:flex; flex-direction:column; gap:4px; min-width:0; }
   .hstat-legend-row{ display:flex; align-items:center; }
   .hstat-legend-swatch{ border-radius:0; flex:none; }
@@ -1690,7 +1696,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2026-12-15.1">
+<link rel="stylesheet" href="styles/modernist.css?v=2026-12-18.1">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -2566,7 +2572,7 @@ const EXPECTED_CORE_VERSION = '2026-12-11.2';
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2026-12-15.1';
+const APP_VERSION = '2026-12-18.1';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
@@ -10316,6 +10322,14 @@ function computeHistoryStats(recipes){
     if(n>0 && (!mostCooked || n>mostCooked.count)) mostCooked = {title:r.title, count:n};
   });
 
+  /* TOP TEN COOKED MEALS: times cooked over all time, whatever the day. Counted from history[] like MOST COOKED, so a
+     freezer meal or an ad-hoc diary row (no recipe) is not in it. Ties read A to Z so the order does not shuffle between
+     renders. */
+  const topCooked = recipes.filter(r=> useCount(r) > 0)
+    .map(r=> ({ title: r.title, count: useCount(r) }))
+    .sort((a,b)=> (b.count - a.count) || String(a.title).localeCompare(String(b.title)))
+    .slice(0, 10);
+
   const weekdayCounts = Array.from({length:7}, ()=> new Map());
   entries.forEach(({dateIso, recipeId})=>{
     const wd = new Date(dateIso+'T00:00:00').getDay();
@@ -10381,7 +10395,7 @@ function computeHistoryStats(recipes){
     }).length
   })).filter(x=>x.count>0);
 
-  return { totalMeals, mealsThisMonth, mostCooked, byWeekday, streak, neverCooked, recipesCount:recipes.length, topSource, savedMix, cookedMix };
+  return { totalMeals, mealsThisMonth, mostCooked, topCooked, byWeekday, streak, neverCooked, recipesCount:recipes.length, topSource, savedMix, cookedMix };
 }
 
 function renderHistory(){
@@ -10533,12 +10547,17 @@ function renderHistoryStats(){
   const weekdayRows = stats.byWeekday.map(({name, best})=>
     `<tr><td>${name}</td><td>${best ? `${escapeHtml(best.title)} (${best.count}×)` : '<span class="hstat-weekday-empty">Nothing yet</span>'}</td></tr>`
   ).join('');
+  const topRows = stats.topCooked.map(({title, count}, i)=>
+    `<tr><td>${i + 1}</td><td>${escapeHtml(title)}</td><td>${count}×</td></tr>`
+  ).join('');
 
   document.getElementById('historyStats').innerHTML = `
     <div class="side-label">STATS</div>
     ${rows.map(([label,value])=>`<div class="hstat-row"><span class="hstat-label">${label}</span><span class="hstat-value">${escapeHtml(value)}</span></div>`).join('')}
     <div class="side-label" style="margin-top:20px;">MOST COOKED BY DAY OF WEEK</div>
     <table class="hstat-weekday-table">${weekdayRows}</table>
+    <div class="side-label" style="margin-top:20px;">TOP TEN COOKED MEALS</div>
+    ${topRows ? `<table class="hstat-top-table">${topRows}</table>` : '<p class="hstat-weekday-empty">Nothing yet</p>'}
     <div class="side-label" style="margin-top:20px;">RECIPE MIX BY MEAL BASE</div>
     <div class="hstat-pie-note">What's saved in the library — a recipe can count toward more than one (e.g. a chicken pasta bake is both).</div>
     ${mix(stats.savedMix, {ariaLabel:'Recipe mix by meal base', showPct:true})}

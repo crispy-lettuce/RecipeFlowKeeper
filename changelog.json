@@ -1,4 +1,9 @@
 [
+  { "version": "2026-12-18.1", "date": "2026-12-18", "issues": [],
+    "changes": [
+      "HISTORY's STATS has a new list, TOP TEN COOKED MEALS: the ten recipes you've cooked most, with how many times, whatever the day. It sits under MOST COOKED BY DAY OF WEEK."
+    ]
+  },
   { "version": "2026-12-15.1", "date": "2026-12-15", "issues": [],
     "changes": [
       "SAVED VIEWS in the menu are now yours to change. Set some filters in FILTERS, type a name under SAVED VIEW at the top, and press SAVE VIEW: it goes in the menu on every device in the household.",
