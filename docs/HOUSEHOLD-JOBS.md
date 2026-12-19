@@ -273,8 +273,7 @@ If a step does not do what it says, note which one and what you saw.
 
 ## Job 23: ALWAYS USE swaps
 
-**A database change first.** In the Supabase dashboard's SQL editor, run the statement in `docs/migrations/add-swaps-always-use.md`, then its two checks;
-the page says what each should show. Then merge the pull request. Do it in your own household: a ticked swap changes every recipe for everyone in it,
+The database change (`docs/migrations/add-swaps-always-use.md`) was applied on 19 Dec 2026. Do this in your own household: a ticked swap changes every recipe for everyone in it,
 so untick it afterwards if you were only trying it.
 
 1. **Reload the app** so it is on version 2026-12-19.2. **You should see:** Settings → HELP shows it, and What's new begins "A swap can now be used always".

@@ -8,7 +8,7 @@ back. This column records the tick.
 *(A markdown page rather than a `.sql` file because `.gitignore` excludes `*.sql`, on purpose: nothing that looks like a data dump
 may be committed to this public repo. It carries DDL only and no data.)*
 
-**Waiting** to be applied by the household.
+**Applied** by the household from the dashboard's SQL editor on 19 Dec 2026, reported at 20:36 UTC. The checks below were not read back by a session: its Supabase connector reaches a different project.
 
 ## Who and when
 
