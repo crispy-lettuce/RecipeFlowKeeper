@@ -389,10 +389,6 @@
     background:var(--color-accent-100); padding:4px 8px; border-radius:0;
     margin-right:8px; white-space:nowrap;
   }
-  .ing-swap-icon{
-    display:inline-block; margin-left:8px; color:var(--color-accent-700); font-size:14px;
-    cursor:help;
-  }
   /* A step's words sit at the foot of its box, level with the last ingredient that goes into it (asked for
      30 Sep 2026): you tick a group off from the top down, and the step is then straight across, not back up
      the page. The same on screen, on paper and in the PNG, so what prints is what you cooked from. Flush left, in Plex
@@ -1696,7 +1692,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2026-12-18.1">
+<link rel="stylesheet" href="styles/modernist.css?v=2026-12-19.1">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -2572,7 +2568,7 @@ const EXPECTED_CORE_VERSION = '2026-12-11.2';
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2026-12-18.1';
+const APP_VERSION = '2026-12-19.1';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
@@ -3367,20 +3363,25 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
   html += `<div class="tablewrap"><table style="--flow-cols:${columns.length};--flow-width:${flowWidth}px"><colgroup><col class="col-ing">${colWidths.map((w, c)=> c === colWidths.length - 1 ? '<col>' : `<col style="width:${w}px">`).join('')}</colgroup><tbody>`;
   /* Loaded once before the row loop rather than per-row — same swaps list
      the bottom-of-page Substitution Recommendations box uses below, just
-     checked here per-ingredient so the ⇄ icon can sit next to the specific
-     row it applies to. This is a "look at the bottom of the page" nudge,
-     not the substitution detail itself — the icon alone doesn't say what
-     the swap is, only that one exists, matching the 14 Aug decision to
-     keep the actual recommendation in one place rather than duplicate it
-     inline. */
+     checked here per-ingredient so the marker can sit on the specific row
+     it applies to. This is a "look at the bottom of the page" nudge, not
+     the substitution detail itself — the marker says only that a swap
+     exists, not what it is, matching the 14 Aug decision to keep the
+     actual recommendation in one place rather than duplicate it inline.
+     Since 19 Dec 2026 the marker is a red bar down the cell, the name in
+     bold and a "⇄ SWAP" tag (the household chose it from four mock-ups):
+     the 14px ⇄ alone was missed at the hob. The tag's words are in the
+     page, not added by CSS, so a screen reader says them and help.html
+     can quote them. */
   const swapsForIcons = loadSwaps();
   for(let r=0; r<R; r++){
     html += `<tr>`;
     const row = rows[r];
     const hasSwap = swapsForIcons.length && findSwapMatchesForIngredient(row.rest, swapsForIcons).length > 0;
-    const swapIcon = hasSwap ? `<span class="ing-swap-icon" title="A substitution is available — see Substitution Recommendations below">⇄</span>` : '';
-    const ingClass = 'ing-cell' + (groupEnds.has(r) ? ' lane-end' : '') + (r === R - 1 ? ' row-last' : '');
-    html += `<td class="${ingClass}" data-row-start="${r}" data-row-span="1">${row.qty?`<span class="qty">${escapeHtml(row.qty)}</span>`:''}${escapeHtml(row.rest)}${swapIcon}</td>`;
+    const swapTag = hasSwap ? ` <span class="ing-swap-tag" title="A substitution is available — see Substitution Recommendations below">⇄ SWAP</span>` : '';
+    const ingName = hasSwap ? `<span class="ing-swap-name">${escapeHtml(row.rest)}</span>` : escapeHtml(row.rest);
+    const ingClass = 'ing-cell' + (hasSwap ? ' has-swap' : '') + (groupEnds.has(r) ? ' lane-end' : '') + (r === R - 1 ? ' row-last' : '');
+    html += `<td class="${ingClass}" data-row-start="${r}" data-row-span="1">${row.qty?`<span class="qty">${escapeHtml(row.qty)}</span>`:''}${ingName}${swapTag}</td>`;
     for(let c=0; c<columns.length; c++){
       const box = startLookup[c][r];
       if(box === undefined || box === null) continue;

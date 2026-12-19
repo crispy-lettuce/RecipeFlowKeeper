@@ -206,6 +206,8 @@ shows the four.
   **EDIT**, **EXPORT PNG**, **PRINT / A4 PDF** and **DELETE** (which deletes its cooking history and notes): the arrow keys move through it,
   Esc closes it, and focus goes back to MORE. Cooking mode hides MORE and COOK FOR and keeps RESET TICKS. The printout and the PNG keep the
   flow's own title.
+- **A line a swap applies to** has a red bar down its left edge, its name in bold and a **⇄ SWAP** tag (19 Dec 2026); the tag only says a swap
+  exists, and tapping it ticks the line. Ticked, the bar and tag go grey. The printout and the PNG show the same.
 - **Also here:** substitution recommendations (the household's swaps that apply); dated **COOKING NOTES** (ADD A NOTE, FOLD INTO
   NOTES); source chips (compared with its page or not) and SOURCE PHOTO.
 - **SERVE WITH** and **OFTEN WITH** (§5.4).

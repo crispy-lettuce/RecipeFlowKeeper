@@ -1,4 +1,9 @@
 [
+  { "version": "2026-12-19.1", "date": "2026-12-19", "issues": [],
+    "changes": [
+      "On a recipe, a line one of your SWAPS applies to now stands out while you cook: a red bar down its left edge, the ingredient in bold, and a ⇄ SWAP tag in place of the small ⇄. What to use instead is still listed under ⇄ SUBSTITUTION RECOMMENDATIONS at the foot of the recipe. Tick the line and the bar and tag go grey with it."
+    ]
+  },
   { "version": "2026-12-18.1", "date": "2026-12-18", "issues": [],
     "changes": [
       "HISTORY's STATS has a new list, TOP TEN COOKED MEALS: the ten recipes you've cooked most, with how many times, whatever the day. It sits under MOST COOKED BY DAY OF WEEK."
