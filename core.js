@@ -25,7 +25,7 @@
    hold a new index.html and an old core.js or the other way round. The page
    compares KITCHEN_CORE_VERSION with the version it was built for and asks
    for a reload rather than run on a mismatched pair. Bump both together. */
-const KITCHEN_CORE_VERSION = '2026-12-11.2';
+const KITCHEN_CORE_VERSION = '2026-12-19.1';
 
 
 /* ======================= quantity split ======================= */
@@ -610,6 +610,165 @@ function scaleSpoonNote(rest, multiplier){
     const body = hi === null ? formatAmount(lo * multiplier) : `${formatAmount(lo * multiplier)}${m[3]}${formatAmount(hi * multiplier)}`;
     return `(${m[1]}${body}${m[5]}${m[6] || ''}${unit}${inner.slice(m[0].length)})`;
   });
+}
+
+/* ======================= "always use" swaps ======================= */
+
+/* A swap marked ALWAYS USE (19 Dec 2026, asked for by the household for an allergy): every recipe being cooked, and the
+   shopping list, shows the replacement in the original's place, for the whole household. The recipe as stored is never
+   changed: this rewrites a copy of its text on its way to the screen or the list, and turning the swap off puts everything
+   back. The Edit form, COMPARE WITH SOURCE, the export and the backups all read the stored text.
+
+   An ingredient line is swapped when the list would call it by the swap's name: the same match as the ⇄ SWAP marker
+   (findSwapMatchesForKey in index.html), so a swap for "butter" never takes "peanut butter". On a swapped line the name, the
+   words before the first comma or bracket, becomes the replacement as typed; a count word in front of the name ("1 tin",
+   "2 cloves", "a pinch of") stays, and so does everything after the name ("roughly chopped", "(or cashews)"). The amount is
+   multiplied by the swap's ratio, through scaleRecipeSyntax, so it reads as a scaled recipe would.
+
+   The steps (each MERGE line's words, and STEPS) say the replacement wherever they name the ingredient as a swapped line
+   did, as the swap writes it, or as the list names it, singular or plural, as a whole word. A step's word is left alone
+   where it is part of another ingredient of the same recipe that was not swapped ("peanut butter", for a swap of butter), and
+   a replacement is never swapped again. NOTES are the author's asides and are left as written.
+
+   It matches names only, so it cannot know that pesto has nuts in it: help.html and Settings say so.
+
+   Because the match is the list's strict one, a swap for "peanuts" does not take "salted peanuts" or "peanut butter": the list
+   counts those as other things, and swapping peanut butter for sunflower seeds would be wrong. For an allergy that must not
+   pass in silence, so every line left as it was that still names the swap's word, as a whole word, is reported in `check`, and
+   the recipe says so beside the swaps it made; a swap for that name too covers it.
+
+   Returns { syntax, applied, check }: `applied` holds one entry per swap that changed anything, { swap, from, lines }, `from`
+   being the original names as the recipe wrote them (deduplicated), `lines` how many lines it changed; `check` one entry per
+   swap whose word is still on a line, { swap, names }, the names as written. */
+function applyAlwaysSwaps(syntaxText, swaps){
+  const text = String(syntaxText || '');
+  const byKey = new Map();
+  (swaps || []).forEach(s=>{
+    if(!s || !String(s.original || '').trim() || !String(s.replacement || '').trim()) return;
+    const k = shoppingKeyForName(String(s.original).trim());
+    if(k && !byKey.has(k)) byKey.set(k, s);
+  });
+  if(!byKey.size) return { syntax: text, applied: [], check: [] };
+  const words = Array.from(byKey.values()).map(s=> ({ swap: s, forms: alwaysSwapForms(String(s.original).trim()) }));
+  const checks = new Map();      // swap -> { swap, names: [] }
+
+  const lines = text.split('\n');
+  const kept = [];               // the names of lines left as they were, so a step's word inside one is not swapped
+  const used = new Map();        // swap -> { swap, from: [], lines }
+  let inGroup = false;
+  const out = lines.map(line=>{
+    const trimmed = line.trim();
+    if(/^GROUP\s+\w+\s*:\s*$/i.test(trimmed)){ inGroup = true; return line; }
+    if(!inGroup || alwaysSwapGroupEnds(trimmed)){ inGroup = false; return line; }
+    const { qty, rest } = splitQty(trimmed);
+    const swap = byKey.get(shoppingKeyForName(rest));
+    const parts = alwaysSwapNameParts(rest);
+    if(!swap){
+      if(!parts.name) return line;
+      kept.push(parts.name);
+      words.forEach(w=>{
+        if(!w.forms.some(f=> alwaysSwapHas(parts.name, f))) return;
+        const c = checks.get(w.swap) || checks.set(w.swap, { swap: w.swap, names: [] }).get(w.swap);
+        if(!c.names.includes(parts.name)) c.names.push(parts.name);
+      });
+      return line;
+    }
+    const ratio = Number(swap.ratio);
+    const scaled = (qty && ratio > 0 && ratio !== 1) ? scaleRecipeSyntax('GROUP a:\n' + trimmed, ratio).split('\n')[1] : trimmed;
+    const s = splitQty(scaled);
+    const p = alwaysSwapNameParts(s.rest);
+    const tail = !p.tail ? '' : p.tail.charAt(0) === ',' ? p.tail : ' ' + p.tail;
+    const entry = used.get(swap) || used.set(swap, { swap, from: [], lines: 0 }).get(swap);
+    if(p.name && !entry.from.includes(p.name)) entry.from.push(p.name);
+    entry.lines += 1;
+    return (s.qty ? s.qty + ' ' : '') + p.lead + String(swap.replacement).trim() + tail;
+  });
+  if(!used.size) return { syntax: text, applied: [], check: Array.from(checks.values()) };
+
+  /* The step words, longest first so "salted peanuts" is taken before "peanuts". */
+  const terms = [];
+  used.forEach(({ swap, from })=>{
+    const names = from.concat([String(swap.original).trim(), shoppingLine(from[0] || swap.original, null).display]);
+    /* A step often names a "salted peanuts" line as "the peanuts", so a name's last word counts too, unless it is a word
+       for a mixture ("soy sauce", then "pour over the sauce", is the sauce just made) or another ingredient of this recipe
+       ends in it too ("the oil", where the recipe has olive oil and sesame oil). "Peanut butter" beside "salted peanuts" does
+       not stop "the peanuts": a step's own "peanut butter" is held aside whole (alwaysSwapWords). */
+    from.forEach(n=>{
+      const w = n.split(/\s+/);
+      const last = w[w.length - 1];
+      if(w.length < 2 || ALWAYS_SWAP_MIXTURE.has(foldPlural(last.toLowerCase()))) return;
+      if(kept.some(k=> alwaysSwapForms(last).includes(k.split(/\s+/).pop().toLowerCase()))) return;
+      names.push(last);
+    });
+    names.forEach(n=> alwaysSwapForms(n).forEach(f=> terms.push({ f, to: String(swap.replacement).trim() })));
+  });
+  terms.sort((a, b)=> b.f.length - a.f.length);
+  const guard = [...new Set(kept.flatMap(alwaysSwapForms))].sort((a, b)=> b.length - a.length);
+
+  let mode = '';
+  const final = out.map(line=>{
+    const trimmed = line.trim();
+    if(/^STEPS:\s*$/i.test(trimmed)){ mode = 'steps'; return line; }
+    const merge = trimmed.match(/^(MERGE\s+.+?->\s*\w+\s*:\s*)(.+)$/i);
+    if(merge){ mode = ''; return merge[1] + alwaysSwapWords(merge[2], terms, guard); }
+    if(/^[A-Z_]+\s*:/.test(trimmed) || /^GROUP\s/i.test(trimmed)){ mode = ''; return line; }
+    return mode === 'steps' && trimmed ? alwaysSwapWords(line, terms, guard) : line;
+  });
+  return { syntax: final.join('\n'), applied: Array.from(used.values()), check: Array.from(checks.values()) };
+}
+/* Words that name a mixture made in the recipe as often as a thing bought, so a step's "the sauce" is never taken for one. */
+const ALWAYS_SWAP_MIXTURE = new Set(['sauce', 'paste', 'dressing', 'marinade', 'glaze', 'mix', 'mixture', 'seasoning', 'spice', 'batter', 'dough', 'syrup']);
+/* Whether `name` holds `form` as a whole word or words. */
+function alwaysSwapHas(name, form){
+  return new RegExp('(^|[^\\p{L}\\p{N}])' + form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^\\p{L}\\p{N}])', 'iu').test(name);
+}
+/* What ends a GROUP's lines, as scaleRecipeSyntax reads it. */
+function alwaysSwapGroupEnds(trimmed){
+  return trimmed === ''
+    || /^(STEPS|STAGE|NOTES|VARIATIONS|STORING|FREEZING|TIPS)\s*:?\s*$/i.test(trimmed)
+    || /^(TITLE|SOURCE|SOURCE_URL|URL|IMAGE|TIME|SERVINGS|EQUIPMENT|TAGS)\s*:/i.test(trimmed)
+    || /^MERGE\b/i.test(trimmed);
+}
+/* A line's words after its amount, in three: a count word and its article in front ("a pinch of", "tin", "small bunch"),
+   the name (up to the first comma or bracket), and everything after. */
+function alwaysSwapNameParts(rest){
+  const r = String(rest || '');
+  const cut = r.search(/[,(]/);
+  const head = (cut === -1 ? r : r.slice(0, cut)).trim();
+  const tail = cut === -1 ? '' : r.slice(cut).trim();
+  const words = head.split(/\s+/).filter(Boolean);
+  let i = /^(a|an|one)$/i.test(words[0] || '') ? 1 : 0;
+  while(i < words.length - 1 && DESCRIPTOR_WORDS.has(words[i].toLowerCase())) i++;
+  let lead = '';
+  if(i < words.length - 1 && COUNT_UNITS[words[i].toLowerCase()]){
+    i++;
+    if(words[i] && words[i].toLowerCase() === 'of' && i < words.length - 1) i++;
+    lead = words.slice(0, i).join(' ') + ' ';
+  }
+  return { lead, name: lead ? words.slice(i).join(' ') : head, tail };
+}
+/* A name as a step may write it: as given, and singular or plural. */
+function alwaysSwapForms(name){
+  const n = String(name || '').trim().toLowerCase();
+  if(!n) return [];
+  const forms = [n];
+  if(/s$/.test(n)) forms.push(n.slice(0, -1)); else forms.push(n + 's');
+  if(/ies$/.test(n)) forms.push(n.slice(0, -3) + 'y');
+  if(/[^aeiou]y$/.test(n)) forms.push(n.slice(0, -1) + 'ies');
+  return forms;
+}
+/* One step's words with every term swapped as a whole word, keeping a capital at its start. A guarded name (another
+   ingredient's) and each replacement put in are held aside first, so neither is swapped. */
+function alwaysSwapWords(words, terms, guard){
+  const held = [];
+  const hold = s=> '\uE000' + (held.push(s) - 1) + '\uE001';
+  const whole = f=> new RegExp('(^|[^\\p{L}\\p{N}])(' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?=$|[^\\p{L}\\p{N}])', 'giu');
+  let s = String(words);
+  guard.forEach(g=>{ if(terms.some(t=> t.f !== g && g.includes(t.f))) s = s.replace(whole(g), (m, pre, w)=> pre + hold(w)); });
+  terms.forEach(t=>{
+    s = s.replace(whole(t.f), (m, pre, w)=> pre + hold(/^\p{Lu}/u.test(w) ? t.to.charAt(0).toUpperCase() + t.to.slice(1) : t.to));
+  });
+  return s.replace(/\uE000(\d+)\uE001/g, (m, i)=> held[+i]);
 }
 
 function buildRows(groups){
@@ -3211,7 +3370,7 @@ if(typeof module !== 'undefined' && module.exports){
     KITCHEN_CORE_VERSION, INGREDIENT_AISLES, INGREDIENT_DICTIONARY,
     splitQty, parseTags, extractStepDuration, parseRecipe,
     withUpdatedHeaderLine, withUpdatedHeaderLines, changedHeaderKeys, splitTimeText, tagsToLine, withUpdatedTitleLine, withUpdatedImageLine,
-    scaleRecipeSyntax, buildRows, computeColumns, prepStepFor, withPrepSteps, computeTimeline, lineUpTimelines, ukDate, formatClock, defaultServeAt, planToServe, clashStartShift, needsHands, handsWindows, projectRun, runStatus, stepTimer, formatCountdown, preheatOf, ovenUse, servingCalls, matchSides, groupedWith, formatMinutesForDisplay, formatDuration,
+    scaleRecipeSyntax, applyAlwaysSwaps, buildRows, computeColumns, prepStepFor, withPrepSteps, computeTimeline, lineUpTimelines, ukDate, formatClock, defaultServeAt, planToServe, clashStartShift, needsHands, handsWindows, projectRun, runStatus, stepTimer, formatCountdown, preheatOf, ovenUse, servingCalls, matchSides, groupedWith, formatMinutesForDisplay, formatDuration,
     parseFraction, normalizeUnit, toBaseUnit, formatShoppingQty, parseIngredientAmount,
     formatAmount, stripPrepWords, stripPrepWordsForCategorizing, categorizeIngredient,
     SHOPPING_CATEGORIES, PREP_WORDS, AGGREGATION_PREP_WORDS,

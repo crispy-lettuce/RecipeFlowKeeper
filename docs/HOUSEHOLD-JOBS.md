@@ -1,7 +1,7 @@
 # Household job list
 
 The jobs only the household can do: a session can't tap the tablet, decide for you, or deploy for you. **Last brought up to date
-19 Dec 2026**: thirteen jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal), Job 19 (one look, and the design review's fixes), Job 20 (the flow table in lanes) Job 21 (saved views of your own) and Job 22 (the ⇄ SWAP marker on a recipe).
+19 Dec 2026**: fourteen jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal), Job 19 (one look, and the design review's fixes), Job 20 (the flow table in lanes) Job 21 (saved views of your own), Job 22 (the ⇄ SWAP marker on a recipe) and Job 23 (ALWAYS USE swaps).
 
 **Testing is done in your household only** (decided 14 Oct): the one that has confirmed the converter. The other households sort
 out their own converter and need no steps here.
@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Thirteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own (a database step first), and Job 22, the ⇄ SWAP marker on a recipe; a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Fourteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own (a database step first), Job 22, the ⇄ SWAP marker on a recipe, and Job 23, ALWAYS USE swaps (a database step first); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -266,6 +266,31 @@ No database change and nothing to deploy. Any recipe with a line one of your SWA
 4. Tap the line (the tag too). **You should see:** it ticks, struck through, with the bar and tag turned grey. Tap again to untick, then **RESET TICKS** if you were only trying it.
 5. **MORE → EXPORT PNG**, then **MORE → PRINT / A4 PDF** (a preview is enough). **You should see:** the bar, the bold name and the tag in both.
 6. If you use dark mode, look once in it. **You should see:** the bar and tag in a lighter red, easy to read.
+
+If a step does not do what it says, note which one and what you saw.
+
+---
+
+## Job 23: ALWAYS USE swaps
+
+**A database change first.** In the Supabase dashboard's SQL editor, run the statement in `docs/migrations/add-swaps-always-use.md`, then its two checks;
+the page says what each should show. Then merge the pull request. Do it in your own household: a ticked swap changes every recipe for everyone in it,
+so untick it afterwards if you were only trying it.
+
+1. **Reload the app** so it is on version 2026-12-19.2. **You should see:** Settings → HELP shows it, and What's new begins "A swap can now be used always".
+2. Settings → **INGREDIENTS** → **SWAPS**. **You should see:** a note on what ALWAYS USE does, and an **ALWAYS USE** tick under every swap, none ticked.
+   Add a swap for something in a recipe you know (any ingredient and replacement will do) and tick **ALWAYS USE**. **You should see:** a message that it is
+   always used now.
+3. Open that recipe. **You should see:** a bar at the top, "Your swaps change 1 ingredient: … → …", with **SHOW ORIGINAL**; the line showing the
+   replacement in bold, with a black **⇄ SWAPPED** tag and "instead of …" under it; and, where a step names the ingredient, the replacement underlined.
+4. Press **SHOW ORIGINAL**. **You should see:** the recipe as written, and the bar saying so, with **SHOW SWAPS**. Press it to go back.
+5. Change **COOK FOR**. **You should see:** the replacement's amount scale with the rest.
+6. Press **MORE → EDIT**. **You should see:** the recipe as written, and a line at the top saying how many lines your swaps change when it is cooked.
+   Close it without saving.
+7. Plan the recipe on a day and open **SHOPPING**. **You should see:** the replacement on the list, with "Swapped: instead of …" under it, and not the original.
+8. If a recipe has a line that has the swapped word in a longer name (a swap for "peanuts" and a line of "peanut butter"), open it. **You should see:**
+   "Not changed, check: peanut butter" in the bar, and "Not swapped, check" under that row on the shopping list.
+9. Untick **ALWAYS USE**. **You should see:** the recipe and the list as they were, and the swap back as a ⇄ SWAP suggestion.
 
 If a step does not do what it says, note which one and what you saw.
 

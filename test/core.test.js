@@ -547,6 +547,47 @@ check('a bare tin scales with its word agreeing, and is not called a container i
 }
 check('scaling updates SERVINGS and leaves the step text alone', /^SERVINGS: 4$/m.test(scaled) && /Cook for 10 min \[10 min\]/.test(scaled), scaled);
 
+/* ---- ALWAYS USE swaps (19 Dec 2026) ----
+   applyAlwaysSwaps rewrites a copy of a recipe's text for cooking and the list; made-up lines throughout. */
+{
+  const AW = (syntax, swaps) => core.applyAlwaysSwaps(syntax, swaps);
+  const lineOf = (r, n) => r.syntax.split('\n')[n];
+  const base = 'SERVINGS: 2\n\nGROUP a:\n50 g salted peanuts, roughly chopped\n2 tbsp peanut butter\n100 g butter (softened)\n\nSTAGE:\n' +
+    'MERGE a -> b: Beat the peanut butter into the butter, then fold in the salted peanuts. Peanuts on top [5 min]\n\nNOTES:\nPeanuts keep a week.';
+  const r1 = AW(base, [{ original: 'salted peanuts', replacement: 'toasted sunflower seeds', ratio: 1 }]);
+  check('an ALWAYS USE swap puts the replacement in place of the name, keeping the amount and what follows the comma',
+        lineOf(r1, 3) === '50 g toasted sunflower seeds, roughly chopped' && lineOf(r1, 4) === '2 tbsp peanut butter', lineOf(r1, 3));
+  check('    a step names the replacement where it named the line, by its full name or its last word, and keeps a capital',
+        /fold in the toasted sunflower seeds\. Toasted sunflower seeds on top \[5 min\]$/.test(lineOf(r1, 8)), lineOf(r1, 8));
+  check('    another ingredient holding the word ("peanut butter") is never swapped in a step, and NOTES are left as written',
+        /Beat the peanut butter into the butter/.test(r1.syntax) && /^Peanuts keep a week\.$/m.test(r1.syntax), r1.syntax.split('\n')[8]);
+  check('    it says what it swapped, from the name as the recipe wrote it, and how many lines',
+        r1.applied.length === 1 && r1.applied[0].from.join() === 'salted peanuts' && r1.applied[0].lines === 1, JSON.stringify(r1.applied.map(a=> [a.from, a.lines])));
+  check('    the text it was given is returned unchanged when no swap matches, and nothing is reported',
+        AW(base, [{ original: 'cashews', replacement: 'pumpkin seeds' }]).syntax === base && AW(base, []).applied.length === 0);
+  const r2 = AW(base, [{ original: 'butter', replacement: 'olive spread', ratio: 0.5 }]);
+  check('a swap for "butter" takes butter, not "peanut butter", and its ratio scales the amount; a bracket after the name stays',
+        lineOf(r2, 4) === '2 tbsp peanut butter' && lineOf(r2, 5) === '50 g olive spread (softened)'
+        && /Beat the peanut butter into the olive spread/.test(r2.syntax), [lineOf(r2, 4), lineOf(r2, 5)].join(' | '));
+  const r3 = AW(base, [{ original: 'peanuts', replacement: 'pumpkin seeds' }]);
+  check('a line left as it was that still has a swap\'s word in its name is reported to check, and nothing is swapped',
+        r3.syntax === base && r3.check.length === 1 && r3.check[0].names.join() === 'salted peanuts,peanut butter', JSON.stringify(r3.check.map(c=> c.names)));
+  const r4 = AW('GROUP a:\n1 tin chickpeas, drained\na pinch of salt\n2 tbsp olive oil\n1 tsp sesame oil\n\nSTAGE:\nMERGE a -> b: Warm the olive oil, add the oil and the chickpeas [2 min]',
+    [{ original: 'chickpeas', replacement: 'butter beans' }, { original: 'salt', replacement: 'low-salt seasoning' }, { original: 'olive oil', replacement: 'rapeseed oil' }]);
+  check('a count word in front of the name stays ("1 tin", "a pinch of")',
+        lineOf(r4, 1) === '1 tin butter beans, drained' && lineOf(r4, 2) === 'a pinch of low-salt seasoning', [lineOf(r4, 1), lineOf(r4, 2)].join(' | '));
+  check('    "the oil" is left alone where another ingredient ends in "oil" too, and a replacement is never swapped again',
+        /Warm the rapeseed oil, add the oil and the butter beans/.test(r4.syntax), r4.syntax.split('\n').pop());
+  const r5 = AW('GROUP a:\n1 tbsp soy sauce\n1 tbsp honey\n\nSTAGE:\nMERGE a -> b: Mix the soy sauce and honey, then pour the sauce over [instant]',
+    [{ original: 'soy sauce', replacement: 'tamari' }]);
+  check('    a mixture word ("the sauce") is never taken for the swapped line',
+        /Mix the tamari and honey, then pour the sauce over/.test(r5.syntax), r5.syntax.split('\n').pop());
+  const r6 = AW('SERVINGS: 2\n\nGROUP a:\n2 tbsp olive oil\n\nSTEPS:\nHeat the olive oil first.\n\nSTAGE:\nMERGE a -> b: Fry [2 min]',
+    [{ original: 'olive oil', replacement: 'rapeseed oil', ratio: 1.5 }]);
+  check('    STEPS lines change too, and the swapped line scales as a recipe scaled would',
+        /^Heat the rapeseed oil first\.$/m.test(r6.syntax) && lineOf(r6, 3) === '3 tbsp rapeseed oil', [lineOf(r6, 3), r6.syntax.split('\n')[6]].join(' | '));
+}
+
 /* ---- Parsing and layout ---- */
 const parsed = core.parseRecipe('TITLE: T\nSOURCE: S\nTAGS: course=Main, Veg\n\nGROUP a:\n1 onion\n\nGROUP b:\n1 carrot\n\nSTAGE:\nMERGE a, b -> ab: Fry [5-6 min]');
 check('parseRecipe reads the header, groups, stages and a timing',
