@@ -3629,6 +3629,39 @@ const answerAsk = async (p, yes) => {
   check('hiding a ticked row does not hide its swap',
         swap.afterTick.hidden && /margarine/.test(swap.afterTick.panel), JSON.stringify(swap.afterTick));
 
+  /* The recipe page marks a line a swap applies to (19 Dec 2026): a red bar down the cell, the name in bold and a "⇄ SWAP" tag,
+     since the 14px ⇄ it replaced was missed at the hob. Only the matched line is marked, and a ticked line keeps its tag. The
+     tick is a real tap on the cell, so the tag inside it is known not to swallow the tap. */
+  const marked = await page.evaluate(() => {
+    const r = { id: uid(), title: 'Swap Marker Test', source: 'Blue Door Bakery', servings: 2, tags: { course: '', keywords: [] }, history: [],
+      syntax: 'TITLE: Swap Marker Test\nSERVINGS: 2\n\nGROUP a:\n100 g butter\n30 g peanut butter\n\nSTAGE:\nMERGE a -> done: Mix [instant]' };
+    loadRecipes().push(r);
+    cache.swaps.push({ id: 'swap-marker-test', original: 'butter', replacement: 'margarine', ratio: 1, notes: '' });
+    openRecipe(r.id);
+    return r.id;
+  });
+  await page.waitForTimeout(300);
+  const markRead = () => page.evaluate(() => [...document.querySelectorAll('#view-viewer td.ing-cell')].map(td => {
+    const tag = td.querySelector('.ing-swap-tag'), name = td.querySelector('.ing-swap-name');
+    return { text: td.textContent, marked: td.classList.contains('has-swap'), done: td.classList.contains('done'),
+             bar: getComputedStyle(td).backgroundImage, tag: tag ? tag.textContent : null,
+             bold: name ? Number(getComputedStyle(name).fontWeight) : 0 };
+  }));
+  const markBefore = await markRead();
+  /* Found by its words, not its class, so a missing marker fails the checks below by name rather than stalling the click. */
+  const markCell = page.locator('#view-viewer td.ing-cell', { hasText: /^100 g/ }).first(), markTag = markCell.locator('.ing-swap-tag');
+  await ((await markTag.count()) ? markTag : markCell).click();
+  await page.waitForTimeout(200);
+  const markAfter = await markRead();
+  await page.evaluate(id => { deleteRecipe(id); cache.swaps = cache.swaps.filter(s => s.id !== 'swap-marker-test'); showView('shopping'); }, marked);
+  const mb = markBefore.find(c => /^100 g/.test(c.text)) || {}, mp = markBefore.find(c => /peanut/.test(c.text)) || {};
+  const ma = markAfter.find(c => /^100 g/.test(c.text)) || {};
+  check('a recipe line a swap applies to has the bar, a bold name and a "⇄ SWAP" tag',
+        mb.marked && /gradient/.test(mb.bar) && mb.bold >= 600 && mb.tag === '⇄ SWAP', JSON.stringify(mb));
+  check('    and a line it does not apply to ("peanut butter") has none of them',
+        mp.text && !mp.marked && mp.tag === null && !/gradient/.test(mp.bar), JSON.stringify(mp));
+  check('    tapping the tag ticks the line, and the ticked line keeps its tag', ma.done && ma.marked && ma.tag === '⇄ SWAP', JSON.stringify(ma));
+
   // The prompt must never fire from the planner.
   let plannerDialogs = 0;
   const countDialog = d => { plannerDialogs++; d.dismiss(); };

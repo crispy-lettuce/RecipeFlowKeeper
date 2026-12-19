@@ -784,7 +784,38 @@ ol.setup li::before{
   display:inline-block; width:58px; margin:0 12px 0 0; padding:0; text-indent:0; background:none; vertical-align:top;
   white-space:normal; font-size:13px; font-weight:600; line-height:1.5; color:var(--color-text); font-variant-numeric:tabular-nums;
 }
-.tablewrap .ing-swap-icon{ text-indent:0; color:var(--color-accent-700); }
+/* A line one of the household's swaps applies to (19 Dec 2026, chosen from four mock-ups): a red bar down the cell's left edge,
+   the name in bold and an outlined "⇄ SWAP" tag. The bar is a background strip, not a border or an inset shadow: a border would
+   fight the lane rules, and html2canvas draws inset shadows unreliably, so the PNG would lose it. print-color-adjust keeps it on
+   paper, where backgrounds are dropped by default. The tag's box is no taller than the name's line (11px type on 13px, no padding above or below,
+   2px rules), so it never pushes the name down out of line with the quantity beside it, and it never breaks: on a narrow cell it
+   drops under the name whole. */
+.tablewrap td.ing-cell.has-swap{
+  background-image:linear-gradient(to right, var(--color-accent-700) 0 6px, transparent 6px);
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+.tablewrap .ing-swap-name{ font-weight:600; }
+.tablewrap .ing-swap-tag{
+  display:inline-block; margin-left:8px; padding:0 4px; text-indent:0; white-space:nowrap; vertical-align:1px;
+  border:2px solid var(--color-accent-700); color:var(--color-accent-700);
+  font-size:11px; font-weight:800; line-height:13px; letter-spacing:.06em; text-decoration:none; cursor:help;
+}
+/* Ticked: the line is done, so the bar and the tag drop to the quiet ink with the words, and stop drawing the eye. The tag stays,
+   so it can still be seen that a swap was there. The bar sits over the wash, or the wash would all but hide it. */
+.tablewrap td.ing-cell.has-swap.done{
+  background-image:linear-gradient(to right, var(--km-ink-72) 0 6px, transparent 6px), linear-gradient(var(--km-surface-82), var(--km-surface-82));
+}
+.tablewrap td.ing-cell.done .ing-swap-tag{ border-color:var(--km-ink-72); color:var(--km-ink-72); }
+/* The strike is set on the name itself as well as on the cell: html2canvas draws a line-through only where the text's own element
+   has one, so without this the PNG showed a ticked swap line unstruck. */
+.tablewrap td.ing-cell.done .ing-swap-name{ text-decoration:line-through; }
+/* On paper only the bar is wanted: print-color-adjust above would otherwise print the cell's grey ground and the ticked wash too,
+   which no other cell prints. */
+@media print{
+  .tablewrap td.ing-cell.has-swap{ background-color:transparent; }
+  .tablewrap td.ing-cell.has-swap.done{ background-image:linear-gradient(to right, var(--km-ink-72) 0 6px, transparent 6px); }
+  .tablewrap td.ing-cell.has-swap::after{ -webkit-print-color-adjust:economy; print-color-adjust:economy; }   /* the tick prints as every other cell's does */
+}
 
 /* A step: the grey well and its words. No bar of its own any more: a bar the weight of a lane rule read as a group. */
 .tablewrap td.box-cell{
