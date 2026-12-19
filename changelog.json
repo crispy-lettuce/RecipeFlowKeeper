@@ -1,4 +1,12 @@
 [
+  { "version": "2026-12-19.2", "date": "2026-12-19", "issues": [],
+    "changes": [
+      "A swap can now be used always. In Settings → INGREDIENTS → SWAPS, tick ALWAYS USE on a swap, and every recipe you cook, and the shopping list, show the replacement in its place, for the whole household: in the ingredients, scaled by its ratio, and where a step names it. Your recipes themselves are not changed: untick it to go back.",
+      "A recipe your ALWAYS USE swaps change says so in a bar at the top, with SHOW ORIGINAL to see it as written. The swapped line has a black ⇄ SWAPPED tag and says what it replaces, and a step's new word is underlined. On the shopping list the row says what it is instead of.",
+      "Swaps go by names only, so they can't know what is inside something else. For an allergy, add a swap for each name the ingredient goes by. A line that still has the swapped word in its name (peanut butter, for peanuts) is listed in the recipe's bar under Not changed, check, and marked on the shopping list.",
+      "ALWAYS USE appears once a small change has been made to the database (docs/migrations/add-swaps-always-use.md)."
+    ]
+  },
   { "version": "2026-12-19.1", "date": "2026-12-19", "issues": [],
     "changes": [
       "On a recipe, a line one of your SWAPS applies to now stands out while you cook: a red bar down its left edge, the ingredient in bold, and a ⇄ SWAP tag in place of the small ⇄. What to use instead is still listed under ⇄ SUBSTITUTION RECOMMENDATIONS at the foot of the recipe. Tick the line and the bar and tag go grey with it."

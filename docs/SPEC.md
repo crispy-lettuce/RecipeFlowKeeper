@@ -208,7 +208,16 @@ shows the four.
   flow's own title.
 - **A line a swap applies to** has a red bar down its left edge, its name in bold and a **⇄ SWAP** tag (19 Dec 2026); the tag only says a swap
   exists, and tapping it ticks the line. Ticked, the bar and tag go grey. The printout and the PNG show the same.
-- **Also here:** substitution recommendations (the household's swaps that apply); dated **COOKING NOTES** (ADD A NOTE, FOLD INTO
+- **ALWAYS USE swaps** (19 Dec 2026): a swap ticked ALWAYS USE is applied to the recipe as it is cooked, in this viewer and the Group Viewer, by
+  `applyAlwaysSwaps` in `core.js`, before scaling. A line the list would call by the swap's name (the ⇄ SWAP match) takes the replacement in place
+  of its name, keeping a count word in front and everything after the name, its amount multiplied by the ratio; a step (MERGE words and STEPS)
+  says the replacement where it names the ingredient as the line, the swap or the list did, or by the name's last word unless that is a mixture
+  word or another ingredient's last word; NOTES are left. The line is marked with a black bar, the name in 600, a solid **⇄ SWAPPED** tag and
+  "instead of …", and the step's word is underlined. A bar above says what was changed and lists any line left that still has a swap's word in
+  its name ("Not changed, check"); **SHOW ORIGINAL** / **SHOW SWAPS** switch for this visit only. The stored text is never changed: EDIT
+  (which says how many lines the swaps change), COMPARE WITH SOURCE, the export and every save read it. Absent until
+  `docs/migrations/add-swaps-always-use.md` is in.
+- **Also here:** substitution recommendations (the household's swaps that apply; ALWAYS USE ones first, as made); dated **COOKING NOTES** (ADD A NOTE, FOLD INTO
   NOTES); source chips (compared with its page or not) and SOURCE PHOTO.
 - **SERVE WITH** and **OFTEN WITH** (§5.4).
 
@@ -328,7 +337,9 @@ Adds up every ingredient the week's planned dishes need, scaled to each day's SE
   REGULARS and an add with no aisle chosen remember nothing. It is never written to `aisle_overrides`, so a recipe's row is not moved. Absent, with extras
   as before, where that table has not been created. In EXPORT DATA and IMPORT DATA. EXPORT DATA and IMPORT DATA carry them. Absent, with the screen as it
   was, where the `shopping_extras` table has not been created.
-- **POSSIBLE SWAPS** lists the household's saved substitutions.
+- **POSSIBLE SWAPS** lists the household's saved substitutions, not those ticked ALWAYS USE: those are already applied to every recipe on the
+  list (§5.2), so the row is the replacement, scaled, with "Swapped: instead of …", and a row that still has the swapped word in its name says
+  "Not swapped, check". SHOW ORIGINAL never reaches the list.
 - Per-recipe list from the viewer is separate and its ticks stay on the device.
 
 ### 5.8 History and the food diary
@@ -345,7 +356,8 @@ turns PRE-MADE off on the Planner). **CSV** exports the diary; **STATS** gives t
 - **INGREDIENTS:** INGREDIENT LOOKUP (how the list names something and its aisle); **WORD MATCHES** (two words are one
   ingredient); **SHOPPING AISLES** (move an ingredient's aisle; it opens with **IN OTHER NOW**, every name the list puts in Other,
   most used first with how many recipes use it, each with an aisle picker that sets the aisle at once, 31 Oct 2026; the search box
-  narrows it too, and it is absent where the aisles table has not been created); **SWAPS**; the DICTIONARY. Lists fold and remember it per device.
+  narrows it too, and it is absent where the aisles table has not been created); **SWAPS** (each with **ALWAYS USE** once its column is in, and a
+  note that it matches names only); the DICTIONARY. Lists fold and remember it per device.
 - **LIBRARY:** **CHECK ALL AGAINST SOURCES** (31 Oct 2026): **CHECK ALL** reads, one at a time, the source page of every recipe with an https link
   and no fresh comparison (none, or made before its ingredient lines changed), runs it through the same `sourceFidelity` as COMPARE WITH SOURCE and records
   it as `route: "function"`. Exact match (no difference and no soft note) is recorded **validated**; anything else is recorded not validated and listed

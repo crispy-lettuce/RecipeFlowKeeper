@@ -1692,7 +1692,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2026-12-19.1">
+<link rel="stylesheet" href="styles/modernist.css?v=2026-12-19.2">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -2555,7 +2555,7 @@
   <div id="sourcePhotoBody"></div>
 </div>
 
-<script src="core.js?v=2026-12-11.2"></script>
+<script src="core.js?v=2026-12-19.1"></script>
 <script>
 /* The core this page was built for (see the header of core.js). A device
    can briefly hold one file new and the other old after a deploy, because
@@ -2563,12 +2563,12 @@
    have loaded at all on a flaky connection. Either way the page says so and
    offers a reload, rather than run on a mismatched pair. Bump this and
    KITCHEN_CORE_VERSION together; test/core.test.js fails if they differ. */
-const EXPECTED_CORE_VERSION = '2026-12-11.2';
+const EXPECTED_CORE_VERSION = '2026-12-19.1';
 /* The app's own version (issue #91, 11 Oct 2026): the first entry of changelog.json, which says in plain words what
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2026-12-19.1';
+const APP_VERSION = '2026-12-19.2';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
@@ -3310,6 +3310,37 @@ function buildGroupTimelineHTML(groupTimeline){
 /* Parser, header lines, scaling, layout, timeline: moved to core.js on 25 Sep 2026 (PR 6a). */
 
 /* ============================= FLOW RENDER ============================= */
+/* The bar above a recipe its ALWAYS USE swaps changed (19 Dec 2026): what each swap did, any line still naming a swapped word
+   that the swaps left as it was, for the cook to check, and SHOW ORIGINAL / SHOW SWAPS. Nothing when the swaps did nothing. */
+function alwaysBarHtml(always){
+  if(!always || (!always.applied.length && !always.check.length)) return '';
+  const names = list=> list.map(n=> `<b>${escapeHtml(n)}</b>`).join(' or ');
+  if(always.showingOriginal){
+    return `<div class="always-bar original"><span class="always-key">ORIGINAL</span><span class="always-text">Showing this recipe as written, without your ALWAYS USE swaps.</span>` +
+      `<button type="button" class="btn always-bar-btn" data-swaps-original>SHOW SWAPS</button></div>`;
+  }
+  const n = always.applied.reduce((t, a)=> t + a.lines, 0);
+  const did = always.applied.length
+    ? `<span class="always-text">Your swaps change ${n} ingredient${n === 1 ? '' : 's'}: ${always.applied.map(a=> `${names(a.from)} → <b>${escapeHtml(a.swap.replacement)}</b>`).join('; ')}.</span>` : '';
+  const check = always.check.length
+    ? `<span class="always-text always-check">Not changed, check: ${always.check.map(c=> `${names(c.names)} (has “${escapeHtml(c.swap.original)}”)`).join('; ')}.</span>` : '';
+  return `<div class="always-bar"><span class="always-key">⇄ SWAPPED</span>${did}${check}` +
+    (always.applied.length ? `<button type="button" class="btn always-bar-btn" data-swaps-original>SHOW ORIGINAL</button>` : '') + `</div>`;
+}
+/* A step's words, already escaped, with each ALWAYS USE replacement underlined where it appears as a whole word. */
+function alwaysStepMarks(escaped, replacements){
+  return replacements.reduce((s, r)=>{
+    const e = escapeHtml(r).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return s.replace(new RegExp('(^|[^\\p{L}\\p{N}])(' + e + ')(?=$|[^\\p{L}\\p{N}])', 'giu'), (m, pre, w)=> `${pre}<span class="step-always">${w}</span>`);
+  }, escaped);
+}
+/* SHOW ORIGINAL and SHOW SWAPS, on whichever viewer drew the bar. */
+document.addEventListener('click', e=>{
+  if(!e.target.closest('[data-swaps-original]')) return;
+  state.swapsShowOriginal = !state.swapsShowOriginal;
+  if(state.view === 'group-viewer') renderGroupViewer(); else renderViewer();
+});
+
 function buildFlowHTML(parsed, starts, live, flowOpts){
   const {title, setup, groups, stages, notes} = parsed;
   /* The Group Viewer names each dish in its own header (colour, SERVES, the buttons), so it asks for the flow without the title it would
@@ -3319,7 +3350,15 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
      the title has the servings and the ticks beside it. */
   let html = '';
   if(title && !noTitle) html += `<div class="recipe-title-row"><h2 class="recipe-title">${escapeHtml(title)}</h2><div class="recipe-progress"><span class="recipe-serves"></span><span class="recipe-ticked"></span></div></div>`;
-  if(setup && setup.length) html += `<ol class="setup">` + setup.map(s=>`<li>${escapeHtml(s)}</li>`).join('') + `</ol>`;
+  /* ALWAYS USE swaps (19 Dec 2026): a bar saying what they changed and what they left to check, with SHOW ORIGINAL; the
+     swapped lines marked in black, as a change made, where a suggestion's ⇄ SWAP is red; and the replacement underlined
+     where a step names it. Only the two viewers pass `always`; the Add/Edit preview shows the text as written. */
+  const always = flowOpts && flowOpts.always;
+  const alwaysOn = !!(always && !always.showingOriginal && always.applied.length);
+  html += alwaysBarHtml(always);
+  const alwaysTerms = alwaysOn ? [...new Set(always.applied.map(a=> String(a.swap.replacement).trim()))] : [];
+  const markSteps = t=> alwaysTerms.length ? alwaysStepMarks(escapeHtml(t), alwaysTerms) : escapeHtml(t);
+  if(setup && setup.length) html += `<ol class="setup">` + setup.map(s=>`<li>${markSteps(s)}</li>`).join('') + `</ol>`;
 
   if(!groups || groups.length===0 || groups.every(g=>g.items.length===0)){
     return { html: html + `<p class="empty">No ingredients found — the syntax needs at least one GROUP.</p>`, colCount:0 };
@@ -3373,14 +3412,23 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
      the 14px ⇄ alone was missed at the hob. The tag's words are in the
      page, not added by CSS, so a screen reader says them and help.html
      can quote them. */
-  const swapsForIcons = loadSwaps();
+  const swapsForIcons = suggestedSwaps();
+  /* A line an ALWAYS USE swap rewrote is found by the replacement's name, as the list would call it. */
+  const alwaysByKey = new Map();
+  if(alwaysOn) always.applied.forEach(a=>{
+    const k = shoppingKeyForName(String(a.swap.replacement).trim());
+    alwaysByKey.set(k, [...new Set((alwaysByKey.get(k) || []).concat(a.from))]);
+  });
   for(let r=0; r<R; r++){
     html += `<tr>`;
     const row = rows[r];
-    const hasSwap = swapsForIcons.length && findSwapMatchesForIngredient(row.rest, swapsForIcons).length > 0;
-    const swapTag = hasSwap ? ` <span class="ing-swap-tag" title="A substitution is available — see Substitution Recommendations below">⇄ SWAP</span>` : '';
-    const ingName = hasSwap ? `<span class="ing-swap-name">${escapeHtml(row.rest)}</span>` : escapeHtml(row.rest);
-    const ingClass = 'ing-cell' + (hasSwap ? ' has-swap' : '') + (groupEnds.has(r) ? ' lane-end' : '') + (r === R - 1 ? ' row-last' : '');
+    const was = alwaysByKey.size ? alwaysByKey.get(shoppingKeyForName(row.rest)) : null;
+    const hasSwap = !was && swapsForIcons.length && findSwapMatchesForIngredient(row.rest, swapsForIcons).length > 0;
+    const swapTag = was ? ` <span class="ing-always-tag" title="Your ALWAYS USE swap: SHOW ORIGINAL above shows the recipe as written">⇄ SWAPPED</span><span class="ing-always-was">instead of ${escapeHtml(was.join(' or '))}</span>`
+      : hasSwap ? ` <span class="ing-swap-tag" title="A substitution is available — see Substitution Recommendations below">⇄ SWAP</span>` : '';
+    const ingName = was ? `<span class="ing-always-name">${escapeHtml(row.rest)}</span>`
+      : hasSwap ? `<span class="ing-swap-name">${escapeHtml(row.rest)}</span>` : escapeHtml(row.rest);
+    const ingClass = 'ing-cell' + (was ? ' has-always' : hasSwap ? ' has-swap' : '') + (groupEnds.has(r) ? ' lane-end' : '') + (r === R - 1 ? ' row-last' : '');
     html += `<td class="${ingClass}" data-row-start="${r}" data-row-span="1">${row.qty?`<span class="qty">${escapeHtml(row.qty)}</span>`:''}${ingName}${swapTag}</td>`;
     for(let c=0; c<columns.length; c++){
       const box = startLookup[c][r];
@@ -3397,7 +3445,7 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
         html += `<td class="box-cell passthrough${box.prep?' prep':''}${feeds}${edge}" data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(box.outputHandle||'')}" rowspan="${box.rowSpan}"><span class="carried-label">Still going: ${escapeHtml(box.label)}</span></td>`;
       } else {
         const kind = c === columns.length - 1 ? ' box-final' : box.merge ? ' box-merge' : '';
-        html += `<td class="box-cell${box.prep?' prep':''}${kind}${edge}" data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(box.outputHandle||'')}" rowspan="${box.rowSpan}">${escapeHtml(box.label)}${startBadge(starts, box)}${durationBadge(box.duration)}${boxRunHolder(live, box)}</td>`;
+        html += `<td class="box-cell${box.prep?' prep':''}${kind}${edge}" data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(box.outputHandle||'')}" rowspan="${box.rowSpan}">${markSteps(box.label)}${startBadge(starts, box)}${durationBadge(box.duration)}${boxRunHolder(live, box)}</td>`;
       }
     }
     html += `</tr>`;
@@ -3431,11 +3479,13 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
      visually distinct from anything in the syntax's own NOTES section.
      Sits in the Viewer only; doesn't touch the syntax or PNG/print output
      structurally beyond appearing where NOTES would. */
-  const swapMatches = findSwapMatchesForRecipe(groups, loadSwaps());
-  if(swapMatches.length){
+  const swapMatches = findSwapMatchesForRecipe(groups, suggestedSwaps());
+  if(swapMatches.length || alwaysOn){
     html += `<div class="swap-suggestions">
       <div class="swap-suggestions-title">⇄ SUBSTITUTION RECOMMENDATIONS</div>
       <ul class="notes swap-list">` +
+      /* Made already, so first, and said as done. */
+      (alwaysOn ? always.applied.map(a=> `<li><span class="swap-for">Always:</span> ${escapeHtml(a.from.join(' or '))} → ${escapeHtml(a.swap.replacement)} (in this recipe and on the shopping list)</li>`).join('') : '') +
       swapMatches.map(({ingredientLine, swap, scaledText})=>{
         const arrow = scaledText
           ? `${escapeHtml(swap.original)} → ${escapeHtml(scaledText)}`
@@ -3512,7 +3562,7 @@ function mountFlow(container, parsed, opts){
   const drawn = opts.prepSteps && prepStepsOn() ? withPrepSteps(parsed) : parsed;
   const withPrep = drawn !== parsed;
   /* The run sheet's plan for this flow (opts.run, the single viewer's) or this dish's start times (opts.starts, a dish in the Group Viewer). */
-  const {html: flowHtml, colCount} = buildFlowHTML(drawn, opts.run ? runStarts(opts.run, 0) : opts.starts, opts.run ? runBoxSteps(opts.run, 0) : opts.live, { noTitle: opts.noTitle });
+  const {html: flowHtml, colCount} = buildFlowHTML(drawn, opts.run ? runStarts(opts.run, 0) : opts.starts, opts.run ? runBoxSteps(opts.run, 0) : opts.live, { noTitle: opts.noTitle, always: opts.always });
   const html = withPrep ? flowHtml.replace('<p class="hint">', '<p class="hint">PREPARATION SHOWN AS STEPS (SETTINGS → APP) — ') : flowHtml;
 
   /* Timeline strip — only requested by the real Viewer (not the Add/Edit
@@ -4157,7 +4207,7 @@ async function hydrate(opts){
     throw new Error('This account belongs to more than one household. Ask whoever set it up to take it out of one.');
   const household = memberships[0].household_id;
 
-  const [recipes, logs, keywords, planner, shortlist, groups, swaps, checked, settings, aliases, aisleOverrides, recipeNotes, calendarRow, autoColumns, premadeColumn, itemsColumn, cookAheadColumn, extras, extraAisles] = await Promise.all([
+  const [recipes, logs, keywords, planner, shortlist, groups, swaps, checked, settings, aliases, aisleOverrides, recipeNotes, calendarRow, autoColumns, premadeColumn, itemsColumn, cookAheadColumn, extras, extraAisles, alwaysColumn] = await Promise.all([
     sb.from('recipes').select('*'),
     /* Every column, and no recipe_id filter. The filter was here because a
        log could only ever be a cooked recipe; an ad-hoc diary entry (H2) is
@@ -4199,7 +4249,10 @@ async function hydrate(opts){
        does not exist, which reads as "not yet": the Shopping screen is then as it was, with no form to add to. */
     sb.from('shopping_extras').select('*'),
     /* The aisles remembered for added items (slice 3): read apart for the same reason. Missing, nothing is remembered. */
-    sb.from('shopping_extra_aisles').select('*')
+    sb.from('shopping_extra_aisles').select('*'),
+    /* Whether add-swaps-always-use.md is in (19 Dec 2026), asked like the planner probes above and read apart for the same
+       reason: a failure means "not yet", and until then Settings offers no ALWAYS USE and no save names the column. */
+    sb.from('ingredient_swaps').select('always_use').limit(1)
   ]);
   for(const res of [recipes, logs, keywords, planner, shortlist, groups, swaps, checked, settings, aliases]){
     if(res.error) throw res.error;
@@ -4255,6 +4308,8 @@ async function hydrate(opts){
   premadeAvailable = !premadeColumn.error || planner.data.some(row=> 'premade' in row) || logs.data.some(row=> 'premade' in row);
   /* The same for docs/migrations/add-cook-ahead.md (#221). */
   cookAheadAvailable = !cookAheadColumn.error || planner.data.some(row=> 'cook_ahead' in row) || logs.data.some(row=> 'cook_ahead' in row);
+  /* The same for docs/migrations/add-swaps-always-use.md. */
+  swapsAlwaysAvailable = !alwaysColumn.error || swaps.data.some(row=> 'always_use' in row);
   /* The same for docs/migrations/add-calendar-items.md: the rows alone cannot tell a household with no planned day. */
   calendarItemsAvailable = !itemsColumn.error || planner.data.some(row=> 'calendar_items' in row);
   rebuildCalendarDates();
@@ -4266,7 +4321,7 @@ async function hydrate(opts){
   }));
   cache.swaps = swaps.data.map(row=>({
     id: row.id, original: row.original, replacement: row.replacement,
-    ratio: row.ratio || '', notes: row.notes || ''
+    ratio: row.ratio || '', notes: row.notes || '', alwaysUse: row.always_use === true
   }));
   cache.shoppingChecked = {};
   checked.data.forEach(row=>{
@@ -5310,6 +5365,9 @@ function withPremade(entry, premade){
 }
 /* Whether docs/migrations/add-cook-ahead.md is in: set by hydrate (#221). */
 let cookAheadAvailable = false;
+/* Whether docs/migrations/add-swaps-always-use.md is in: set by hydrate (19 Dec 2026). Until it is, no swap is used always,
+   Settings offers no ALWAYS USE, and no save names the column. */
+let swapsAlwaysAvailable = false;
 /* COOK AHEAD per entry (#221): true for a dish cooked on this day to be eaten on another. It counts as cooking when it is
    logged (COOKED ✓) and never goes into the food diary; it stays on the shopping list. Padded like planPremade, and never
    true beside a PRE-MADE meal: a dish is one or the other. */
@@ -6144,6 +6202,7 @@ function findSimilarTerm(newTerm, countsByTerm){
    ===================================================================== */
 const state = {
   view: 'recipes',
+  swapsShowOriginal: false,    // SHOW ORIGINAL on a recipe with ALWAYS USE swaps (19 Dec 2026). This tab only, never stored; off again on the next recipe or group.
   addOpenDate: null,           // Modernist only: the planned day whose + ADD is open as A RECIPE / OTHER. This tab only, never stored.
   plannerPast: 0,              // days of the Planner's EARLIER band shown (#223); 0 is closed. This tab only, never stored.
   openWeeks: new Set(),        // a phone's empty weeks opened with SHOW N EMPTY DAYS, by their first day. This tab only, never stored.
@@ -7205,6 +7264,16 @@ searchInput.addEventListener('keydown', e=>{
 /* =====================================================================
    RECIPE VIEWER
    ===================================================================== */
+/* A recipe's text as it is cooked from: with the household's ALWAYS USE swaps in (applyAlwaysSwaps, core.js), unless SHOW
+   ORIGINAL is on. Only the two viewers and the shopping list read it; the Add/Edit preview, COMPARE WITH SOURCE, the export
+   and every save read recipe.syntax, so the swaps never reach the stored text. `applied` and `check` are what the swaps did
+   and what they left for the cook to check, kept while the original shows so the bar can say what would change. */
+function cookingSwaps(syntax){
+  const r = applyAlwaysSwaps(syntax || '', alwaysUseSwaps());
+  const showingOriginal = !!(state.swapsShowOriginal && r.applied.length);
+  return { text: showingOriginal ? (syntax || '') : r.syntax, applied: r.applied, check: r.check, showingOriginal };
+}
+
 function openRecipe(id, returnTo, planned){
   state.selectedRecipeId = id;
   state.viewerShared = null;
@@ -7213,6 +7282,7 @@ function openRecipe(id, returnTo, planned){
      household has already chosen and the Planner already stores: a dish opened from a day opens at that day's SERVES
      (21 Oct 2026), as the shopping list and the Group Viewer already read it. Nothing is written; 0 is "as written". */
   state.viewerServes = parseInt(planned, 10) > 0 ? parseInt(planned, 10) : null;
+  state.swapsShowOriginal = false;
   showView('viewer');
   renderViewer();
 }
@@ -7220,6 +7290,7 @@ function openRecipe(id, returnTo, planned){
 function openGroup(groupId, returnTo){
   state.selectedGroupId = groupId;
   state.groupViewerReturnTo = returnTo || 'planner';
+  state.swapsShowOriginal = false;
   showView('group-viewer');
   renderGroupViewer();
 }
@@ -7256,8 +7327,9 @@ function renderGroupViewer(){
       const base = parseInt(recipe.servings, 10) || 0;
       const target = targetFor(recipe.id) || base;
       const multiplier = (base && target && target !== base) ? target / base : 1;
-      const syntax = multiplier !== 1 ? scaleRecipeSyntax(recipe.syntax||'', multiplier, applyIngredientAlias) : (recipe.syntax||'');
-      return { recipe, serves: target, parsed: parseRecipe(syntax) };
+      const always = cookingSwaps(recipe.syntax);
+      const syntax = multiplier !== 1 ? scaleRecipeSyntax(always.text, multiplier, applyIngredientAlias) : always.text;
+      return { recipe, serves: target, parsed: parseRecipe(syntax), always };
     });
 
   if(recipesWithParsed.length < 2){
@@ -7321,11 +7393,12 @@ function renderGroupViewer(){
 
   mount.innerHTML = timelineHtml + shellHtml;
 
-  recipesWithParsed.forEach(({recipe, parsed}, i)=>{
+  recipesWithParsed.forEach(({recipe, parsed, always}, i)=>{
     const sub = document.getElementById(`groupFlow-${recipe.id}`);
     if(!sub) return;
     mountFlow(sub, parsed, {
       noTitle: true,   // the header above already names the dish (#192)
+      always,
       /* The same tick key as the single Viewer: it's the same recipe and
          the same flow, so ticking here and opening it on its own keeps
          your place either way. */
@@ -7431,7 +7504,7 @@ document.getElementById('groupExportPngBtn').addEventListener('click', ()=>{
   exportNodeAsPng(
     document.querySelector('#view-group-viewer .viewer-body'),
     (names || 'meal-group').toLowerCase().replace(/[^a-z0-9]+/g,'-'),
-    { scrollFixSelectors: ['#view-group-viewer .viewer-body', '.tablewrap'], dropStickySelectors: ['.ing-cell'], hideSelectors: ['.flow-more', '.timeline-eat', '.timeline-run-status', '.timeline-now', '.timeline-playhead', '.planned-mark', '.box-run'] }
+    { scrollFixSelectors: ['#view-group-viewer .viewer-body', '.tablewrap'], dropStickySelectors: ['.ing-cell'], hideSelectors: ['.flow-more', '.always-bar-btn', '.timeline-eat', '.timeline-run-status', '.timeline-now', '.timeline-playhead', '.planned-mark', '.box-run'] }
   );
 });
 
@@ -7618,7 +7691,9 @@ function renderViewer(){
      for display. state.viewerServes resets to null on every openRecipe()
      call, so there's nothing to clean up if the person navigates away
      without resetting it themselves. */
-  const scaledSyntax = scale !== 1 ? scaleRecipeSyntax(recipe.syntax, scale, applyIngredientAlias) : recipe.syntax;
+  /* ALWAYS USE swaps go in first, so a swapped amount is scaled with the rest. */
+  const always = cookingSwaps(recipe.syntax);
+  const scaledSyntax = scale !== 1 ? scaleRecipeSyntax(always.text, scale, applyIngredientAlias) : always.text;
   const parsedForView = parseRecipe(scaledSyntax);
 
   /* Nothing to scale against on a recipe with no servings, so don't offer it. */
@@ -7642,6 +7717,7 @@ function renderViewer(){
   mountFlow(mount, parsedForView, {
     tickKey: recipe.id,
     prepSteps: true,
+    always,
     run, onEat: renderViewer, cookId: recipe.id,
     onTick: run ? change=> { if(recordTick(recipe.id, run.key, change)) refreshRunStrip(); } : undefined,
     onStart: run ? handle=> { if(recordStart(recipe.id, run.key, handle)) refreshRunStrip(); } : undefined,
@@ -8113,7 +8189,7 @@ document.getElementById('exportPngBtn').addEventListener('click', ()=>{
   exportNodeAsPng(
     document.getElementById('flowMount'),
     (recipe.title||'recipe').toLowerCase().replace(/[^a-z0-9]+/g,'-'),
-    { scrollFixSelectors: ['.tablewrap'], dropStickySelectors: ['.ing-cell'], hideSelectors: ['.flow-more', '.timeline-eat', '.timeline-run-status', '.timeline-now', '.timeline-playhead', '.planned-mark', '.box-run'] }
+    { scrollFixSelectors: ['.tablewrap'], dropStickySelectors: ['.ing-cell'], hideSelectors: ['.flow-more', '.always-bar-btn', '.timeline-eat', '.timeline-run-status', '.timeline-now', '.timeline-playhead', '.planned-mark', '.box-run'] }
   );
 });
 
@@ -9465,9 +9541,16 @@ function initPlannerListeners(){
    than at save time, so the list stays readable in Manage/Swaps UI. */
 function loadSwaps(){ return cache.swaps; }
 function swapToRow(s){
-  return { id: s.id, household_id: HOUSEHOLD_ID, original: s.original,
+  const row = { id: s.id, household_id: HOUSEHOLD_ID, original: s.original,
            replacement: s.replacement, ratio: s.ratio || null, notes: s.notes || null };
+  /* Named only once the column is there (docs/migrations/add-swaps-always-use.md), so no save fails before then. */
+  if(swapsAlwaysAvailable) row.always_use = !!s.alwaysUse;
+  return row;
 }
+/* ALWAYS USE swaps (19 Dec 2026): applied to every recipe being cooked and to the shopping list, by applyAlwaysSwaps in
+   core.js, never to the stored text. The rest are suggestions, the ⇄ SWAP marker and the recommendations. */
+function alwaysUseSwaps(){ return swapsAlwaysAvailable ? loadSwaps().filter(s=> s.alwaysUse) : []; }
+function suggestedSwaps(){ return swapsAlwaysAvailable ? loadSwaps().filter(s=> !s.alwaysUse) : loadSwaps(); }
 /* Whole-table replace. Import only — see pushList. */
 function replaceSwaps(list){
   cache.swaps = list;
@@ -9610,6 +9693,7 @@ function buildShoppingList(weekDays){
   const recipes = loadRecipes();
   const recipeTitles = new Set();
   const lineItems = [];
+  const swapped = new Map();
 
   weekDays.forEach(d=>{
     const entry = plan[isoLocal(d)];
@@ -9619,13 +9703,13 @@ function buildShoppingList(weekDays){
       const recipe = recipes.find(r=>r.id === recipeId);
       if(!recipe) return; // orphaned reference — nothing to shop for, skip quietly
       recipeTitles.add(recipe.title);
-      pushRecipeShoppingLines(lineItems, recipe, servings);
+      pushRecipeShoppingLines(lineItems, recipe, servings, swapped);
     });
   });
 
   const { categories, items } = shoppingCategories(lineItems);
   return {
-    categories, totalItems: items.length, recipeCount: recipeTitles.size,
+    categories, totalItems: items.length, recipeCount: recipeTitles.size, swapped,
     /* Reported, never asked: this runs on every planner change via
        updateSidebarCounts, so it must stay free of side effects. The strict
        rule (core.js) replaced the old substring one, which was wrong 35
@@ -9636,12 +9720,29 @@ function buildShoppingList(weekDays){
 
 /* One recipe's ingredient lines, scaled to the number of people asked for. Shared by the week's list and the one-recipe
    list (SHOPPING LIST on the recipe), so a recipe is named, scaled and totalled the same way in both. */
-function pushRecipeShoppingLines(lineItems, recipe, servings){
+function pushRecipeShoppingLines(lineItems, recipe, servings, swapped){
   /* Shop for the number of people the day actually asks for. Scaled from
      the recipe's own untouched syntax every build, so there's no drift. */
   const base = parseInt(recipe.servings, 10) || 0;
   const multiplier = (base && servings && servings !== base) ? servings / base : 1;
-  const syntax = multiplier !== 1 ? scaleRecipeSyntax(recipe.syntax, multiplier, applyIngredientAlias) : recipe.syntax;
+  /* ALWAYS USE swaps (19 Dec 2026) go in before scaling, as in the viewers, so the list buys the replacement and never the
+     original. SHOW ORIGINAL is the recipe page's alone: the list is always what will be cooked. `swapped` collects, by the
+     row's key, the names each replacement stands in for, so the row can say so. */
+  const always = applyAlwaysSwaps(recipe.syntax || '', alwaysUseSwaps());
+  if(swapped){
+    always.applied.forEach(a=>{
+      const key = applyIngredientAlias(shoppingKeyForName(String(a.swap.replacement).trim()));
+      const set = swapped.get(key) || swapped.set(key, new Set()).get(key);
+      a.from.forEach(f=> set.add(f));
+    });
+    /* A line the swaps left that still names a swapped word ("peanut butter", for peanuts): the row says so too, as the
+       recipe's bar does, under the key '?' + its own key. */
+    always.check.forEach(c=> c.names.forEach(n=>{
+      const key = '?' + applyIngredientAlias(shoppingKeyForName(n));
+      (swapped.get(key) || swapped.set(key, new Set()).get(key)).add(String(c.swap.original).trim());
+    }));
+  }
+  const syntax = multiplier !== 1 ? scaleRecipeSyntax(always.syntax, multiplier, applyIngredientAlias) : always.syntax;
   parseRecipe(syntax).groups.forEach(g=>{
     g.items.forEach(item=> lineItems.push({ recipeTitle: recipe.title, raw: item, group: g.handle }));
   });
@@ -9665,9 +9766,10 @@ function shoppingCategories(lineItems){
    and with no suggestions: the fixing tools belong to the week's list. */
 function buildRecipeShoppingList(recipe, servings){
   const lineItems = [];
-  pushRecipeShoppingLines(lineItems, recipe, servings);
+  const swapped = new Map();
+  pushRecipeShoppingLines(lineItems, recipe, servings, swapped);
   const { categories, items } = shoppingCategories(lineItems);
-  return { categories, totalItems: items.length, recipeCount: 1, suggestions: [] };
+  return { categories, totalItems: items.length, recipeCount: 1, suggestions: [], swapped };
 }
 
 /* Every name MERGE WITH… can offer: every ingredient line in the whole
@@ -9874,6 +9976,8 @@ function renderShopping(){
         <span class="shop-item-main">
           <span class="shop-item-name">${qtyText?`<span class="qty">${escapeHtml(qtyText)}</span>`:''}${escapeHtml(it.name)}${(it.alts || []).length ? `<span class="shop-item-alt">(${escapeHtml(it.alts.join('; '))})</span>` : ''}</span>
           <span class="shop-item-recipes">${recipeList}</span>
+          ${built.swapped && built.swapped.has(it.key) ? `<span class="shop-item-swapped">⇄ <b>Swapped:</b> instead of ${escapeHtml([...built.swapped.get(it.key)].join(' or '))}</span>` : ''}
+          ${built.swapped && built.swapped.has('?' + it.key) ? `<span class="shop-item-swapped"><b>Not swapped, check:</b> it has “${escapeHtml([...built.swapped.get('?' + it.key)].join('” or “'))}” in its name</span>` : ''}
         </span>
       </label>
       ${audit ? `<div class="shop-tools">
@@ -9917,7 +10021,7 @@ function renderShopping(){
   const swapRows = [];
   allCategories.forEach(cat=> cat.items.forEach(it=>{
     if(it.extra) return;   // a swap is for a recipe's ingredient
-    findSwapMatchesForKey(it.key, loadSwaps()).forEach(swap=> swapRows.push({ name: it.name, swap }));
+    findSwapMatchesForKey(it.key, suggestedSwaps()).forEach(swap=> swapRows.push({ name: it.name, swap }));
   }));
   if(swapRows.length){
     body.innerHTML += `<div class="swap-suggestions shop-swap-panel">
@@ -11431,8 +11535,11 @@ function openEditModal(recipeId){
   lineUndos = []; scaleUndo = null; refreshScaleUndo(); showSpellRow(''); formComparison = null; formValidated = null; aisleUndo = null; prefilledSource = null;
 
   document.getElementById('modalTitle').textContent = 'Edit recipe';
+  /* What is edited is the recipe as written; the ALWAYS USE swaps are put in when it is cooked and shopped for, never saved. */
+  const swappedLines = applyAlwaysSwaps(recipe.syntax || '', alwaysUseSwaps()).applied.reduce((t, a)=> t + a.lines, 0);
   document.getElementById('modalSubtitle').textContent =
-    'Tweak the syntax or details below, then save your changes.';
+    'Tweak the syntax or details below, then save your changes.' + (swappedLines
+      ? ` This is the recipe as written: your ALWAYS USE swaps change ${swappedLines} line${swappedLines === 1 ? '' : 's'} of it when it is cooked and on the shopping list, and are never saved into it.` : '');
   document.getElementById('saveBtn').textContent = 'SAVE CHANGES';
 
   fillTagSelects();
@@ -11883,6 +11990,7 @@ function openSharedRecipe(owner, id){
   state.viewerShared = owner;
   state.viewerReturnTo = 'recipes';
   state.viewerServes = null;
+  state.swapsShowOriginal = false;
   showView('viewer');
   renderViewer();
 }
@@ -13179,15 +13287,20 @@ function renderSwaps(){
   }
 
   const sorted = [...swaps].sort((a,b)=> (a.original||'').localeCompare(b.original||''));
-  list.innerHTML = sorted.map(s=>{
+  /* ALWAYS USE (19 Dec 2026), once its column is in (docs/migrations/add-swaps-always-use.md). It matches names only, which
+     for an allergy has to be said where the tick is. */
+  const alwaysNote = swapsAlwaysAvailable
+    ? `<p class="subtle always-use-note">Tick <b>ALWAYS USE</b> and every recipe you cook, and the shopping list, show the replacement in its place, for the whole household. Your recipes are not changed: untick it to go back, or press SHOW ORIGINAL on a recipe. It goes by names only, so it can't know what is inside something else (pesto, satay sauce). For an allergy, add a swap for each name it goes by (peanuts, salted peanuts), and read the bar at the top of each recipe: it lists any line that still names it.</p>` : '';
+  list.innerHTML = alwaysNote + sorted.map(s=>{
     const ratioText = (s.ratio===null || s.ratio===undefined || s.ratio==='') ? '' : `1 : ${s.ratio}`;
-    return `<div class="source-row">
+    return `<div class="source-row${s.alwaysUse && swapsAlwaysAvailable ? ' always-on' : ''}">
       <div>
         <div class="source-row-name">${escapeHtml(s.original)} → ${escapeHtml(s.replacement)}</div>
         <div class="swap-row-detail">
           ${ratioText ? `<span class="swap-row-ratio">${escapeHtml(ratioText)}</span>` : ''}
           ${s.notes ? ` ${escapeHtml(s.notes)}` : ''}
         </div>
+        ${swapsAlwaysAvailable ? `<label class="always-use"><input type="checkbox" data-always-swap="${escapeHtml(s.id)}"${s.alwaysUse ? ' checked' : ''}> ALWAYS USE</label>` : ''}
       </div>
       <div style="display:flex; gap:8px; flex:none;">
         <button class="btn small-danger" data-edit-swap="${escapeHtml(s.id)}">EDIT</button>
@@ -13206,6 +13319,19 @@ function renderSwaps(){
       deleteSwap(id);
       showToast('Deleted swap');
       renderSwaps();
+    });
+  });
+
+  list.querySelectorAll('[data-always-swap]').forEach(box=>{
+    box.addEventListener('change', ()=>{
+      const swap = swaps.find(s=> s.id === box.dataset.alwaysSwap);
+      if(!swap) return;
+      swap.alwaysUse = box.checked;
+      saveSwap(swap);
+      showToast(box.checked ? `Always using ${swap.replacement} for ${swap.original}, in every recipe and on the shopping list`
+        : `${swap.original} → ${swap.replacement} is a suggestion again`);
+      renderSwaps();
+      updateSidebarCounts();
     });
   });
 

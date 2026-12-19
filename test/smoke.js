@@ -3662,6 +3662,126 @@ const answerAsk = async (p, yes) => {
         mp.text && !mp.marked && mp.tag === null && !/gradient/.test(mp.bar), JSON.stringify(mp));
   check('    tapping the tag ticks the line, and the ticked line keeps its tag', ma.done && ma.marked && ma.tag === '⇄ SWAP', JSON.stringify(ma));
 
+  /* ALWAYS USE swaps (19 Dec 2026, docs/migrations/add-swaps-always-use.md). Before the column exists: no tick, no swap used
+     always, and no save names the column. Then with it: the recipe page, SHOW ORIGINAL, the Edit form, the shopping list,
+     the Group Viewer and Settings. Made-up lines; every row and swap made here is taken away again. */
+  const AW_SYNTAX = 'TITLE: Always Swap Test\nSERVINGS: 2\n\nGROUP a:\n50 g salted peanuts, roughly chopped\n2 tbsp peanut butter\n\nGROUP b:\n100 g plain yoghurt\n\n' +
+    'STAGE:\nMERGE a -> c: Fold in the salted peanuts, then the peanut butter [instant]\n\nSTAGE:\nMERGE c, b -> done: Spoon over the yoghurt and scatter the peanuts on top [instant]';
+  const awBefore = await page.evaluate(syntax => {
+    const r = { id: 'aw-recipe', title: 'Always Swap Test', source: 'Blue Door Bakery', servings: 2, tags: { course: '', keywords: [] }, history: [], syntax };
+    loadRecipes().push(r);
+    cache.swaps.push({ id: 'aw-1', original: 'salted peanuts', replacement: 'toasted sunflower seeds', ratio: 1, notes: '', alwaysUse: true });
+    cache.swaps.push({ id: 'aw-2', original: 'peanuts', replacement: 'pumpkin seeds', ratio: 1, notes: '', alwaysUse: true });
+    openRecipe(r.id);
+    const v = document.getElementById('view-viewer');
+    const out = { available: swapsAlwaysAvailable, bar: !!v.querySelector('.always-bar'), swapped: v.querySelectorAll('td.has-always').length };
+    showView('settings'); showSettingsTab('ingredients'); renderSwaps();
+    out.ticks = document.querySelectorAll('#swapsList [data-always-swap]').length;
+    // The row saveSwap upserts (its write is queued, so it has not landed yet).
+    out.sent = Object.keys(swapToRow(cache.swaps.find(s => s.id === 'aw-1')));
+    return out;
+  }, AW_SYNTAX);
+  check('before its column exists no swap is used always: no bar, nothing swapped, no ALWAYS USE tick, and a save does not name the column',
+        !awBefore.available && !awBefore.bar && awBefore.swapped === 0 && awBefore.ticks === 0 && awBefore.sent && !awBefore.sent.includes('always_use'),
+        JSON.stringify(awBefore));
+
+  await page.evaluate(() => { swapsAlwaysAvailable = true; openRecipe('aw-recipe'); });
+  await page.waitForTimeout(200);
+  const awView = () => page.evaluate(() => {
+    const v = document.getElementById('view-viewer');
+    const cell = v.querySelector('td.has-always');
+    return {
+      bar: (v.querySelector('.always-bar') || {}).textContent || '',
+      cell: cell ? cell.textContent : null,
+      tag: cell ? (cell.querySelector('.ing-always-tag') || {}).textContent : null,
+      table: v.querySelector('.tablewrap').textContent,
+      underlined: [...v.querySelectorAll('.step-always')].map(e => e.textContent),
+      suggested: v.querySelectorAll('td.has-swap').length,
+      recs: (v.querySelector('.swap-suggestions') || {}).textContent || '',
+      stored: loadRecipes().find(r => r.id === 'aw-recipe').syntax
+    };
+  });
+  const aw1 = await awView();
+  check('an ALWAYS USE swap shows the replacement on the line, with "⇄ SWAPPED" and what it is instead of',
+        aw1.cell && /^50 gtoasted sunflower seeds, roughly chopped/.test(aw1.cell) && aw1.tag === '⇄ SWAPPED' && /instead of salted peanuts/.test(aw1.cell)
+        && !/salted peanuts, roughly/.test(aw1.table), JSON.stringify({ cell: aw1.cell, tag: aw1.tag }));
+  check('    the steps name the replacement, underlined, and keep "peanut butter"',
+        aw1.underlined.length === 2 && aw1.underlined.every(u => /^toasted sunflower seeds$/i.test(u)) && /then the peanut butter/.test(aw1.table),
+        JSON.stringify(aw1.underlined));
+  check('    the bar says what changed, and lists the line left that still has a swapped word, to check',
+        /change 1 ingredient: salted peanuts → toasted sunflower seeds/.test(aw1.bar) && /Not changed, check: peanut butter \(has “peanuts”\)/.test(aw1.bar)
+        && /SHOW ORIGINAL/.test(aw1.bar), aw1.bar);
+  check('    the recommendations list it as made, and the recipe as stored is untouched',
+        /Always: salted peanuts → toasted sunflower seeds/.test(aw1.recs) && aw1.stored === AW_SYNTAX, aw1.recs);
+  await page.click('#view-viewer [data-swaps-original]');
+  await page.waitForTimeout(150);
+  const aw2 = await awView();
+  await page.click('#view-viewer [data-swaps-original]');
+  await page.waitForTimeout(150);
+  const aw3 = await awView();
+  check('SHOW ORIGINAL shows the recipe as written, and SHOW SWAPS puts the swaps back',
+        aw2.cell === null && /50 gsalted peanuts, roughly chopped/.test(aw2.table) && /^ORIGINAL/.test(aw2.bar) && /SHOW SWAPS/.test(aw2.bar) && !aw2.underlined.length
+        && aw3.cell && /toasted sunflower seeds/.test(aw3.cell), JSON.stringify({ bar2: aw2.bar, cell3: aw3.cell }));
+  check('    and the original lines are not marked ⇄ SWAP as well: a swap used always is never offered as a suggestion',
+        aw2.suggested === 0 && aw1.suggested === 0, JSON.stringify({ original: aw2.suggested, swapped: aw1.suggested }));
+
+  const awEdit = await page.evaluate(() => {
+    openEditModal('aw-recipe');
+    const out = { text: document.getElementById('importInput').value, sub: document.getElementById('modalSubtitle').textContent };
+    closeAddModal();
+    return out;
+  });
+  check('EDIT shows the recipe as written, and says the swaps change a line of it when cooked',
+        awEdit.text === AW_SYNTAX && /ALWAYS USE swaps change 1 line of it/.test(awEdit.sub), awEdit.sub);
+
+  const awShop = await page.evaluate(() => {
+    addPlanRecipe(isoLocal(new Date()), 'aw-recipe');
+    showView('shopping'); renderShopping();
+    const rows = [...document.querySelectorAll('#shopBody .shop-item')];
+    const row = name => rows.find(el => (el.dataset.name || '').toLowerCase() === name.toLowerCase());
+    const seeds = row('Toasted sunflower seeds'), pb = row('Peanut butter');
+    return { seeds: seeds ? seeds.textContent : null, salted: !!row('Salted peanuts'), pb: pb ? pb.textContent : null };
+  });
+  check('the shopping list buys the replacement, says what it is instead of, and has no row for the original',
+        awShop.seeds && /50 g/.test(awShop.seeds) && /Swapped: instead of salted peanuts/.test(awShop.seeds) && !awShop.salted, JSON.stringify(awShop));
+  check('    a row that still has a swapped word says to check it', awShop.pb && /Not swapped, check: it has “peanuts” in its name/.test(awShop.pb), JSON.stringify(awShop));
+
+  const awGroup = await page.evaluate(() => {
+    const day = isoLocal(new Date());
+    loadRecipes().push({ id: 'aw-other', title: 'Always Swap Other', source: 'Blue Door Bakery', servings: 2, tags: { course: '', keywords: [] }, history: [],
+      syntax: 'TITLE: Always Swap Other\nSERVINGS: 2\n\nGROUP a:\n1 lemon\n\nSTAGE:\nMERGE a -> b: Slice [instant]' });
+    addPlanRecipe(day, 'aw-other');
+    createGroup(day, ['aw-recipe', 'aw-other']);
+    const g = loadGroups().find(x => x.recipeIds.includes('aw-recipe'));
+    openGroup(g.id, 'planner');
+    const sub = document.getElementById('groupFlow-aw-recipe');
+    const out = { swapped: sub ? sub.querySelectorAll('td.has-always').length : -1, bar: sub ? !!sub.querySelector('.always-bar') : false };
+    deleteGroup(g.id);
+    showView('planner');
+    return out;
+  });
+  check('the Group Viewer cooks from the swapped recipe too', awGroup.swapped === 1 && awGroup.bar, JSON.stringify(awGroup));
+
+  const awTick = await page.evaluate(() => {
+    showView('settings'); showSettingsTab('ingredients');
+    cache.swaps.find(s => s.id === 'aw-2').alwaysUse = false;
+    renderSwaps();
+    return document.querySelectorAll('#swapsList [data-always-swap]').length;
+  });
+  await page.click('#swapsList [data-always-swap="aw-2"]');
+  await page.waitForTimeout(100);
+  const awTicked = await page.evaluate(() => {
+    const w = window.__WRITES__.filter(x => x.table === 'ingredient_swaps' && x.op === 'upsert').pop();
+    const out = { on: cache.swaps.find(s => s.id === 'aw-2').alwaysUse, row: w ? w.rows[0] : null };
+    deleteRecipe('aw-recipe'); deleteRecipe('aw-other');
+    cache.swaps = cache.swaps.filter(s => !['aw-1', 'aw-2'].includes(s.id));
+    swapsAlwaysAvailable = false;
+    renderSwaps(); showView('shopping'); renderShopping();
+    return out;
+  });
+  check('Settings offers ALWAYS USE on every swap once its column exists, and ticking it saves that swap with always_use',
+        awTick >= 2 && awTicked.on === true && awTicked.row && awTicked.row.id === 'aw-2' && awTicked.row.always_use === true, JSON.stringify({ awTick, awTicked }));
+
   // The prompt must never fire from the planner.
   let plannerDialogs = 0;
   const countDialog = d => { plannerDialogs++; d.dismiss(); };
