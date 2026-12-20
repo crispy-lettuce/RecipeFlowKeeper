@@ -128,7 +128,7 @@ separate acts; if a change is not backward compatible, choose the order delibera
 - The dashboard editor adds indentation on paste and drops the final newline; compare ignoring whitespace.
 - Afterwards read the deployed source back with `get_edge_function`, and record the version here.
 
-**Waiting to be redeployed: nothing.** The dashboard's function list on 1 Nov 2026 gave exactly the versions in the table (v16, v6, v4, v8, v2); the deployed source was not read back.
+**Waiting to be redeployed: `calendar-sync`** (20 Dec 2026, with `add-adhoc-calendar.md`: it also reads the day's ad-hoc diary entries and writes those with their bell on into the reminder event). The rest are up to date: the dashboard's function list on 1 Nov 2026 gave exactly the versions in the table (v16, v6, v4, v8, v2); the deployed source was not read back.
 
 ### Migrations
 `select version, name from supabase_migrations.schema_migrations` lists the versioned ones. A statement run in the dashboard's SQL
@@ -155,7 +155,7 @@ editor is **not** recorded there, so the later changes are listed here instead. 
 | `add_shopping_extra_aisles` | `add-shopping-extra-aisles.md` | 15 Nov, by the household. Read back at 22:05 UTC: columns, RLS, four policies, keys, no `anon` grant |
 | `add_swaps_always_use` | `add-swaps-always-use.md` | 19 Dec, by the household from the dashboard. Reported in the session at 20:36 UTC; not read back by a session, whose Supabase connector reaches a different project |
 
-(The 13 Sep temporary import function and staging table were created and dropped the same day.) **Waiting to be applied: `add-saved-views.md`** (15 Dec 2026: one `jsonb` column on `household_settings` for the menu's saved views; apply it, then merge). A PR that adds a page lists it here as waiting; whoever applies it moves it into the table.
+(The 13 Sep temporary import function and staging table were created and dropped the same day.) **Waiting to be applied: `add-saved-views.md`** (15 Dec 2026: one `jsonb` column on `household_settings` for the menu's saved views; apply it, then merge) **and `add-adhoc-calendar.md`** (20 Dec 2026: one boolean on `recipe_logs`, an ad-hoc entry's calendar bell; apply it, redeploy `calendar-sync`, then merge, though the page explains why any order is safe). A PR that adds a page lists it here as waiting; whoever applies it moves it into the table.
 
 ---
 

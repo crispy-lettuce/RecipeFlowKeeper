@@ -1692,7 +1692,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2026-12-19.2">
+<link rel="stylesheet" href="styles/modernist.css?v=2026-12-20.1">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -2568,7 +2568,7 @@ const EXPECTED_CORE_VERSION = '2026-12-19.1';
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2026-12-19.2';
+const APP_VERSION = '2026-12-20.1';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
@@ -4207,7 +4207,7 @@ async function hydrate(opts){
     throw new Error('This account belongs to more than one household. Ask whoever set it up to take it out of one.');
   const household = memberships[0].household_id;
 
-  const [recipes, logs, keywords, planner, shortlist, groups, swaps, checked, settings, aliases, aisleOverrides, recipeNotes, calendarRow, autoColumns, premadeColumn, itemsColumn, cookAheadColumn, extras, extraAisles, alwaysColumn] = await Promise.all([
+  const [recipes, logs, keywords, planner, shortlist, groups, swaps, checked, settings, aliases, aisleOverrides, recipeNotes, calendarRow, autoColumns, premadeColumn, itemsColumn, cookAheadColumn, extras, extraAisles, alwaysColumn, adHocRemindColumn] = await Promise.all([
     sb.from('recipes').select('*'),
     /* Every column, and no recipe_id filter. The filter was here because a
        log could only ever be a cooked recipe; an ad-hoc diary entry (H2) is
@@ -4252,7 +4252,10 @@ async function hydrate(opts){
     sb.from('shopping_extra_aisles').select('*'),
     /* Whether add-swaps-always-use.md is in (19 Dec 2026), asked like the planner probes above and read apart for the same
        reason: a failure means "not yet", and until then Settings offers no ALWAYS USE and no save names the column. */
-    sb.from('ingredient_swaps').select('always_use').limit(1)
+    sb.from('ingredient_swaps').select('always_use').limit(1),
+    /* Whether add-adhoc-calendar.md is in (20 Dec 2026), asked the same way and read apart for the same reason: a failure
+       means "not yet", and until then an ad-hoc entry on the Planner has no bell and no save names the column. */
+    sb.from('recipe_logs').select('calendar_remind').limit(1)
   ]);
   for(const res of [recipes, logs, keywords, planner, shortlist, groups, swaps, checked, settings, aliases]){
     if(res.error) throw res.error;
@@ -4312,6 +4315,8 @@ async function hydrate(opts){
   swapsAlwaysAvailable = !alwaysColumn.error || swaps.data.some(row=> 'always_use' in row);
   /* The same for docs/migrations/add-calendar-items.md: the rows alone cannot tell a household with no planned day. */
   calendarItemsAvailable = !itemsColumn.error || planner.data.some(row=> 'calendar_items' in row);
+  /* The same for docs/migrations/add-adhoc-calendar.md. */
+  adHocRemindAvailable = !adHocRemindColumn.error || logs.data.some(row=> 'calendar_remind' in row);
   rebuildCalendarDates();
   cache.shortlist = shortlist.data.map(row=>({
     id: row.id, text: row.text || '', dateAdded: row.date_added, recipeId: row.recipe_id
@@ -4416,7 +4421,9 @@ function rowToDiaryEntry(row){
     /* Present only when true, so an ordinary entry keeps the shape it always had, in the cache and in exports. */
     ...(row.premade ? { premade: true } : {}),
     /* Cooking that was not a meal (#221): in the recipe's history, left out of the food diary. Present only when true. */
-    ...(row.cook_ahead && !row.premade ? { cookAhead: true } : {})
+    ...(row.cook_ahead && !row.premade ? { cookAhead: true } : {}),
+    /* An ad-hoc entry's bell on the Planner (20 Dec 2026): in the calendar with the reminder. Present only when true. */
+    ...(row.calendar_remind === true && !row.recipe_id ? { calendarRemind: true } : {})
   };
 }
 
@@ -4439,7 +4446,7 @@ function diaryEntryTitle(entry, recipesById){
    lets the meal-type prompt (H1) update the row it just created while the
    insert is still in flight, and keeps every loader and saver in this
    file synchronous, as the rest of them are. */
-function addDiaryEntry({ recipeId = null, title = '', cookedOn, mealType = null, note = '', id = null, premade = false, cookAhead = false }){
+function addDiaryEntry({ recipeId = null, title = '', cookedOn, mealType = null, note = '', id = null, premade = false, cookAhead = false, calendarRemind = false }){
   const entry = {
     /* uid(), not a second copy of it: the inline version here lacked the
        `window.crypto &&` guard and produced a value no uuid column accepts. A pre-made entry brings its own id,
@@ -4447,7 +4454,9 @@ function addDiaryEntry({ recipeId = null, title = '', cookedOn, mealType = null,
     id: id || uid(),
     recipeId, title: title.trim(), cookedOn, mealType, note,
     ...(premade ? { premade: true } : {}),
-    ...(cookAhead && !premade ? { cookAhead: true } : {})
+    ...(cookAhead && !premade ? { cookAhead: true } : {}),
+    /* Only UNDO brings one back with its bell on: a new entry starts with it off, as the household asked (20 Dec 2026). */
+    ...(calendarRemind && !recipeId && adHocRemindAvailable ? { calendarRemind: true } : {})
   };
   cache.diary = cache.diary.concat([entry]);
   /* Assumed unsaved until the insert says otherwise — see unsavedDiaryIds. */
@@ -4458,7 +4467,9 @@ function addDiaryEntry({ recipeId = null, title = '', cookedOn, mealType = null,
       recipe_id: entry.recipeId, title: entry.title || null,
       cooked_on: entry.cookedOn, meal_type: entry.mealType, note: entry.note || null,
       /* Named only on a cooked-ahead row, which exists only once the migration is in (#221). */
-      ...(entry.cookAhead ? { cook_ahead: true } : {})
+      ...(entry.cookAhead ? { cook_ahead: true } : {}),
+      /* Named only when on, which it can be only once the column exists. */
+      ...(entry.calendarRemind ? { calendar_remind: true } : {})
     };
     /* A pre-made entry is an upsert that leaves an existing row alone: another device may have written the same one
        first, and that is the same meal, not a second one. The column is named only on these, which exist only once
@@ -4469,6 +4480,7 @@ function addDiaryEntry({ recipeId = null, title = '', cookedOn, mealType = null,
     if(error) throw error;
     unsavedDiaryIds.delete(entry.id);
   }, { key: 'recipe_logs:' + entry.id });
+  if(entry.calendarRemind) calendarDayChanged(entry.cookedOn);
   return entry;
 }
 
@@ -4483,7 +4495,9 @@ const unsavedDiaryIds = new Set();
 function updateDiaryEntry(id, changes){
   const idx = cache.diary.findIndex(e=>e.id === id);
   if(idx === -1) return false;
-  const next = { ...cache.diary[idx], ...changes };
+  const before = cache.diary[idx];
+  const next = { ...before, ...changes };
+  if(!next.calendarRemind) delete next.calendarRemind;
   cache.diary = cache.diary.map((e,i)=> i === idx ? next : e);
   queueWrite('the food diary', async ()=>{
     /* unsavedDiaryIds is checked here, inside the queued write, not before
@@ -4512,9 +4526,15 @@ function updateDiaryEntry(id, changes){
     if('title' in changes)    patch.title = next.title || null;
     if('note' in changes)     patch.note = next.note || null;
     if('cookedOn' in changes) patch.cooked_on = next.cookedOn;
+    if('calendarRemind' in changes) patch.calendar_remind = !!next.calendarRemind;
     const { error } = await sb.from('recipe_logs').update(patch).eq('id', id);
     if(error) throw error;
   }, { key: 'recipe_logs:' + id + '#' + Object.keys(changes).sort().join(',') });
+  /* An entry in the calendar (its bell on, before or after) whose name, day or bell changed rewrites the day it was on
+     and the day it is on now. The sync goes behind this write in the queue, so it reads the row as changed. */
+  if((before.calendarRemind || next.calendarRemind) && ['title', 'cookedOn', 'calendarRemind'].some(k=> k in changes)){
+    withCalendarBatch(()=>{ calendarDayChanged(before.cookedOn); calendarDayChanged(next.cookedOn); });
+  }
   return true;
 }
 
@@ -4538,6 +4558,7 @@ function deleteDiaryEntry(id){
     const { error } = await sb.from('recipe_logs').delete().eq('id', id);
     if(error) throw error;
   }, { key: 'recipe_logs:' + id });
+  if(entry.calendarRemind) calendarDayChanged(entry.cookedOn);
   return true;
 }
 
@@ -5155,7 +5176,9 @@ async function replaceAllDiary(recipeList, diaryList){
         /* On every row once the column exists: a batch upsert writes a missing key as null, which the column refuses. */
         ...(premadeAvailable ? { premade: !!e.premade } : {}),
         /* On every row once the column exists, for the same reason; never beside premade (the table refuses both). */
-        ...(cookAheadAvailable ? { cook_ahead: !!e.cookAhead && !e.premade } : {})
+        ...(cookAheadAvailable ? { cook_ahead: !!e.cookAhead && !e.premade } : {}),
+        /* The same once add-adhoc-calendar.md is in; only an ad-hoc entry can have its bell on. */
+        ...(adHocRemindAvailable ? { calendar_remind: !!e.calendarRemind && !e.recipeId } : {})
       }));
 
     if(rows.length){
@@ -5559,6 +5582,9 @@ function undoPlannerRemove(){
 let calendarAvailable = false;
 /* Whether docs/migrations/add-calendar-items.md is in: set by hydrate, from a read of the one column. */
 let calendarItemsAvailable = false;
+/* Whether docs/migrations/add-adhoc-calendar.md is in (20 Dec 2026): an ad-hoc entry's own bell, `recipe_logs.calendar_remind`.
+   Set by hydrate the same way. Until then an ad-hoc entry on the Planner has no bell, as before. */
+let adHocRemindAvailable = false;
 let calendarConn = null;
 /* The days switched on as last saved, so savePlanDay can tell a day that was on from one that never was:
    the callers change the cache before saving, so the entry alone cannot say what it was. */
@@ -5733,7 +5759,28 @@ function setPlanCalendar(dateStr, on){
   if(!entry || entry.blank || !planRecipeIds(entry).length) return true;
   if(!on) withCalendarItems(entry, []); // no reminder for a day that is not in the calendar
   else if(!isCalendarDay(entry)) withCalendarItems(entry, planRecipeIds(entry).map(()=> 'in'));
-  return savePlanDay(dateStr);
+  /* A day taken out of the calendar takes its ad-hoc entries out too (20 Dec 2026), so "out" means nothing of that day is
+     there; switched back in, they stay off until their bells are tapped. One sync for the lot. */
+  if(on) return savePlanDay(dateStr);
+  return withCalendarBatch(()=>{
+    const saved = savePlanDay(dateStr);
+    loadDiary().filter(e=> !e.recipeId && e.cookedOn === dateStr && e.calendarRemind)
+      .forEach(e=> updateDiaryEntry(e.id, { calendarRemind: false }));
+    return saved;
+  });
+}
+/* An ad-hoc entry's bell (20 Dec 2026): two states, off (not in the calendar) and on (in it, with the reminder the evening
+   before). New entries start off. */
+function setAdHocRemind(id, on){
+  const entry = loadDiary().find(e=> e.id === id);
+  if(!entry || entry.recipeId || !adHocRemindAvailable) return false;
+  return updateDiaryEntry(id, { calendarRemind: !!on });
+}
+/* Whether an ad-hoc entry shows its bell: once the calendar is connected and the column is in. The bell stands on its own,
+   not hung from the day's IN CALENDAR (calendar-sync's adHocOnDay reads it the same way), so a recipe added to the day or
+   taken off it never moves it; IN CALENDAR switched off turns it off with the rest (setPlanCalendar). */
+function adHocBellShown(){
+  return calendarShown() && adHocRemindAvailable;
 }
 /* The reminder for the whole day: what the day's one REMIND ME button does, for a day with a single meal and for every
    day before add-calendar-items.md. */
@@ -8765,11 +8812,19 @@ function plannerAdHocByDay(){
   return byDay;
 }
 /* One such row on a day: its name as text (there is no card to open), the meal and what kind it is, and a ×. None of SERVES,
-   PRE-MADE, COOKED ✓ or the calendar's buttons: it is already in the diary, and has nothing to cook or remind. */
+   PRE-MADE or COOKED ✓: it is already in the diary, and has nothing to cook. Since 20 Dec 2026 it has a bell of its own, once
+   the calendar is connected (adHocBellShown): off, it is not in the calendar, which is how every entry starts; on, it is
+   in the day's reminder event. `slot` keeps the bell's place empty when the bell is not shown but the day's dishes have
+   theirs, so the names line up. */
+function adHocBellHtml(e){
+  const on = !!e.calendarRemind, at = formatRemindAt(remindAtNow());
+  return `<button class="day-cal-btn day-ico day-bell adhoc-remind${on ? ' on' : ''}" data-action="adHocRemind" data-log-id="${escapeHtml(e.id)}" aria-pressed="${on ? 'true' : 'false'}" title="${on ? `In the calendar, reminding you at ${at} the evening before. Tap to take it out` : `Not in the calendar. Tap to put it in, with a reminder at ${at} the evening before`}">${on ? ICON_BELL : ICON_BELL_OFF}<span class="ico-words">${on ? '✓ ' : ''}REMIND ME ${at}</span></button>`;
+}
 function adHocRowHtml(e, slot){
   const tag = (e.mealType ? MEAL_TYPE_LABELS[e.mealType].toUpperCase() + ' · ' : '') + 'AD HOC';
+  const bell = adHocBellShown() ? adHocBellHtml(e) : slot === true ? '<span class="day-bell"></span>' : '';
   return `<div class="day-recipe-row day-adhoc-row">
-    ${slot === true ? '<span class="day-bell"></span>' : ''}<span class="day-recipe-title day-adhoc-title">${escapeHtml(e.title || 'Untitled')}</span>
+    ${bell}<span class="day-recipe-title day-adhoc-title">${escapeHtml(e.title || 'Untitled')}</span>
     <span class="day-recipe-meta">
       <button class="day-recipe-course adhoc day-adhoc-meal" data-action="adHocMeal" data-log-id="${escapeHtml(e.id)}" title="Tap to set or change the meal">${escapeHtml(tag)}</button>
       <button class="day-recipe-remove" data-action="removeAdHoc" data-log-id="${escapeHtml(e.id)}" aria-label="Remove ${escapeHtml(e.title || 'this entry')} from this day">×</button>
@@ -8893,7 +8948,7 @@ function renderPlannerDays(){
       const otherBtn = `<button class="day-choose day-add-more" data-action="addOther"><span class="circle">+</span>OTHER</button>`;
       const weekProp = (inspireState().open && inspireState().weekOn) ? inspireState().proposals.find(x=> x.date === iso) : null;
       if(entry && entry.blank){
-        inner = `<div class="day-main"><span class="day-away">AWAY — LEFT BLANK ON PURPOSE</span>${adHocHere.map(adHocRowHtml).join('')}</div>
+        inner = `<div class="day-main"><span class="day-away">AWAY — LEFT BLANK ON PURPOSE</span>${adHocHere.map(e=> adHocRowHtml(e)).join('')}</div>
           <button class="day-clear" data-action="clear">UNDO</button>`;
       } else if(ids.length){
         /* Sort for display by each recipe's own course tag — Main, Side,
@@ -9017,7 +9072,7 @@ function renderPlannerDays(){
         </div>`;
       } else if(adHocHere.length){
         /* Only ad-hoc entries: still a day with nothing to cook, so CHOOSE A RECIPE stays, as a small button beneath them. A proposal from INSPIRE ME's A WEEK takes the buttons' place. */
-        inner = `<div class="day-main">${adHocHere.map(adHocRowHtml).join('')}
+        inner = `<div class="day-main">${adHocHere.map(e=> adHocRowHtml(e)).join('')}
           ${weekProp ? proposalHtml(weekProp) : `<button class="day-choose day-add-more" data-action="choose"><span class="circle">+</span>CHOOSE A RECIPE</button>${otherBtn}`}
         </div>`;
       } else if(weekProp){
@@ -9300,7 +9355,7 @@ function initPlannerListeners(){
        on the headcount button, which would otherwise never be reachable
        while something is selected. */
     if(state.selectedShortlistId && state.groupingDate !== date
-       && !e.target.closest('[data-action="setServes"], [data-action="calToggle"], [data-action="calRemind"], [data-action="calMealRemind"], [data-action="premade"], [data-action="dishState"], [data-action="uncookAhead"], [data-action="cooked"], [data-action="undoRemove"], [data-action="addOther"], [data-action="removeAdHoc"], [data-action="adHocMeal"], [data-action="proposalSwap"], [data-action="proposalSkip"]')){
+       && !e.target.closest('[data-action="setServes"], [data-action="calToggle"], [data-action="calRemind"], [data-action="calMealRemind"], [data-action="premade"], [data-action="dishState"], [data-action="uncookAhead"], [data-action="cooked"], [data-action="undoRemove"], [data-action="addOther"], [data-action="removeAdHoc"], [data-action="adHocMeal"], [data-action="adHocRemind"], [data-action="proposalSwap"], [data-action="proposalSkip"]')){
       const item = loadShortlist().find(i=>i.id === state.selectedShortlistId);
       if(item && item.recipeId){
         addPlanRecipe(date, item.recipeId);
@@ -9388,6 +9443,10 @@ function initPlannerListeners(){
     } else if(action === 'adHocMeal'){
       const entry = loadDiary().find(x=> x.id === actionEl.dataset.logId);
       if(entry) promptForMealType(entry.id, diaryEntryTitle(entry), null, { change: true, current: entry.mealType });
+    } else if(action === 'adHocRemind'){
+      const entry = loadDiary().find(x=> x.id === actionEl.dataset.logId);
+      if(entry) setAdHocRemind(entry.id, !entry.calendarRemind);
+      renderPlanner();
     } else if(action === 'removeAdHoc'){
       const entry = loadDiary().find(x=> x.id === actionEl.dataset.logId);
       if(!entry) return;

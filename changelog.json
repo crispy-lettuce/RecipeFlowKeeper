@@ -1,4 +1,11 @@
 [
+  { "version": "2026-12-20.1", "date": "2026-12-20", "issues": [],
+    "changes": [
+      "Something on the Planner that isn't a recipe (a takeaway, a meal out, added with + ADD → OTHER) now has a bell in front of it, like a recipe's, once Google Calendar is connected. It starts off, crossed through, and the entry is not in the calendar. Tap it to put the entry in the calendar, with a reminder the evening before; tap again to take it out.",
+      "Taking a day out of the calendar (its IN CALENDAR under the date) turns those bells off too. Adding a recipe to the day, or taking one off, leaves them as they are.",
+      "The bell appears once a small change has been made to the database (docs/migrations/add-adhoc-calendar.md)."
+    ]
+  },
   { "version": "2026-12-19.2", "date": "2026-12-19", "issues": [],
     "changes": [
       "A swap can now be used always. In Settings → INGREDIENTS → SWAPS, tick ALWAYS USE on a swap, and every recipe you cook, and the shopping list, show the replacement in its place, for the whole household: in the ingredients, scaled by its ratio, and where a step names it. Your recipes themselves are not changed: untick it to go back.",

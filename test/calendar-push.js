@@ -213,10 +213,51 @@ check('SYNC NOW reaches 400 days ahead and no further, for planned days and stra
       edge === '2027-11-09' && ops(far) === `put:2026-10-05/n put:${edge}/n`, edge + ' ' + ops(far));
 check('    while a day beyond that is still written when it is asked about by date',
       ops(sync.syncActions(Object.assign({}, base, { rows: farRows, dates: [sync.nextDate(edge)] }))) === `put:${sync.nextDate(edge)}/n`);
+/* ---- Ad-hoc entries with their bell on (20 Dec 2026) ----
+   A diary row with no recipe, drawn on a Planner day. Off is out of the calendar; on joins the day's reminder event. */
+const ah = (cooked_on, title, on) => Object.assign({ cooked_on, title }, on === undefined ? {} : { calendar_remind: on });
+const adHocActs = (rowsIn, adHoc, dates) => sync.syncActions(Object.assign({}, base, { rows: rowsIn, adHoc, dates }));
+const putOf = (acts, d, t) => acts.find(a => a.op === 'put' && a.date === d && tag(a.id) === t);
+{
+  const alone = adHocActs([], [ah('2026-10-09', 'Made-up Chippy Supper', true)], ['2026-10-09']);
+  const ev = putOf(alone, '2026-10-09', 'r');
+  check('an ad-hoc entry with its bell on, on a day with no Planner row, is written as the day\'s reminder event',
+        ops(alone) === 'put:2026-10-09/r' && ev && ev.event.summary === 'Made-up Chippy Supper'
+        && ev.event.reminders.overrides[0].minutes === 240 && /^Made-up Chippy Supper\n\nPlanned in RecipeWrangler/.test(ev.event.description),
+        JSON.stringify(alone));
+  check('    with its bell off, or before the column exists (no calendar_remind at all), it is not in the calendar',
+        ops(adHocActs([], [ah('2026-10-09', 'Made-up Chippy Supper', false)], ['2026-10-09'])) === 'delete:2026-10-09'
+        && ops(adHocActs([], [ah('2026-10-09', 'Made-up Chippy Supper')], ['2026-10-09'])) === 'delete:2026-10-09');
+  const mixed = adHocActs([day('2026-10-05', { calendar_remind: true })],
+    [ah('2026-10-05', 'Pretend Pizza Night', true), ah('2026-10-05', 'An Invented Picnic', true), ah('2026-10-05', 'Not Reminded', false)], ['2026-10-05']);
+  const mev = putOf(mixed, '2026-10-05', 'r');
+  check('    on a day in the calendar it joins the recipes\' reminder event, after them, by name and in name order, with no headcount',
+        ops(mixed) === 'put:2026-10-05/r' && mev && mev.event.summary === 'Invented Bean Hotpot + An Invented Picnic + Pretend Pizza Night'
+        && /^Invented Bean Hotpot, for 4\nAn Invented Picnic\nPretend Pizza Night\n/.test(mev.event.description), JSON.stringify(mev && mev.event));
+  const plainDay = adHocActs([day('2026-10-05')], [ah('2026-10-05', 'Pretend Pizza Night', true)], ['2026-10-05']);
+  check('    beside a dish without the reminder, the day has two events: the entry in the reminder\'s, the dish in the other',
+        ops(plainDay) === 'put:2026-10-05/rn' && putOf(plainDay, '2026-10-05', 'r').event.summary === 'Pretend Pizza Night'
+        && putOf(plainDay, '2026-10-05', 'n').event.summary === 'Invented Bean Hotpot', ops(plainDay));
+  const offDay = adHocActs([day('2026-10-05', { calendar: false })], [ah('2026-10-05', 'Pretend Pizza Night', true)], ['2026-10-05']);
+  check('    the bell stands on its own: on a day whose recipes are out of the calendar, the entry is written and the recipes are not',
+        ops(offDay) === 'put:2026-10-05/r' && putOf(offDay, '2026-10-05', 'r').event.summary === 'Pretend Pizza Night', ops(offDay));
+  check('    a day marked away has no IN CALENDAR, so an entry on it with its bell on is still written',
+        ops(adHocActs([day('2026-10-05', { is_blank: true, recipe_ids: [], calendar: false })], [ah('2026-10-05', 'Pretend Pizza Night', true)], ['2026-10-05'])) === 'put:2026-10-05/r');
+  check('    an entry on another day, or in the past, changes nothing',
+        ops(adHocActs([], [ah('2026-10-10', 'Pretend Pizza Night', true)], ['2026-10-09'])) === 'delete:2026-10-09'
+        && adHocActs([], [ah('2026-10-04', 'Pretend Pizza Night', true)], ['2026-10-04']).length === 0);
+  check('    SYNC NOW writes a day that has only an ad-hoc entry with its bell on, with no Planner row and no event yet',
+        ops(sync.syncActions(Object.assign({}, base, { rows: [], all: true, existingIds: [], adHoc: [ah('2026-10-12', 'Pretend Pizza Night', true)] }))) === 'put:2026-10-12/r');
+}
 {
   const src = fs.readFileSync(path.join(FUNCS, 'calendar-sync', 'index.ts'), 'utf8');
   const handler = src.slice(src.indexOf('/* ---- end pure ---- */'));
   const loop = handler.slice(handler.indexOf('const deadline'), handler.indexOf('await note({ last_sync_at'));
+  check('the ad-hoc entries are read for the same days, with every column, and a failed read stops the sync before anything is sent',
+        /from\('recipe_logs'\)\.select\('\*'\)\.eq\('household_id', household\)\.is\('recipe_id', null\)/.test(handler)
+        && /lq\.gte\('cooked_on', today\)\.lte\('cooked_on', lastAllDate\(today\)\) : lq\.in\('cooked_on', ask\.dates!\)/.test(handler)
+        && /if \(adHocErr\) return json/.test(handler) && handler.indexOf('if (adHocErr)') < handler.indexOf('const actions = syncActions(')
+        && /adHoc: adHocRows \?\? \[\]/.test(handler));
   check('the Planner read and the calendar listing stop at the same day',
         /q\.gte\('plan_date', today\)\.lte\('plan_date', lastAllDate\(today\)\)/.test(handler)
         && /timeMax: nextDate\(lastAllDate\(today\)\)/.test(handler));

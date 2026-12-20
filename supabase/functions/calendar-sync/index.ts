@@ -10,7 +10,8 @@
  *
  * WHAT IT DOES: for each day asked about, all-day events in the
  * RecipeWrangler calendar for the dishes of the day that are switched on
- * (IN CALENDAR), none otherwise. A day has at most two: one for the dishes
+ * (IN CALENDAR), and for its ad-hoc diary entries whose bell is on (20 Dec
+ * 2026), none otherwise. A day has at most two: one for the dishes
  * with the reminder and one for those without, and a group of dishes cooked
  * together is never split across them (docs/PLAN-CALENDAR-PUSH.md §12). It
  * reads the day from the database and never trusts what the browser sends,
@@ -58,8 +59,11 @@ function corsHeaders(req: Request): Record<string, string> {
 type PlanRow = { plan_date: string; is_blank: boolean; recipe_ids: string[]; servings: number[]; calendar: boolean; calendar_remind: boolean; premade?: string[];
   calendar_items?: string[] };
 type GroupRow = { date_iso: string; recipe_ids: string[] };
+/* An ad-hoc diary entry (no recipe) that a day of the Planner shows: `calendar_remind` is its bell, absent until
+   docs/migrations/add-adhoc-calendar.md is in. */
+type AdHocRow = { cooked_on: string; title: string | null; calendar_remind?: boolean };
 type SyncInput = { household: string; rows: PlanRow[]; groups?: GroupRow[]; titles: Titles; remindAt: number; today: string;
-  dates?: string[]; all?: boolean; existingIds?: string[] };
+  dates?: string[]; all?: boolean; existingIds?: string[]; adHoc?: AdHocRow[] };
 type EventBody = Record<string, unknown>;
 type SyncAction = { op: 'put' | 'delete'; id: string; date: string; event?: EventBody };
 type Titles = Record<string, string>;
@@ -166,15 +170,27 @@ function dishStates(row: PlanRow, groups: GroupRow[]): number[] {
   return states;
 }
 
+/* The names of a day's ad-hoc entries whose bell is on (20 Dec 2026): what the household ate or will eat that has no
+   recipe, a takeaway or a meal out, and asked to be reminded of. The bell has two states, off and on, and off means the
+   entry is not in the calendar at all, so every entry made before the bell existed stays out. The bell stands on its own:
+   it does not hang from the day's IN CALENDAR, so adding a recipe to the day, or taking one off, never moves it. Taking the
+   day out of the calendar turns its entries' bells off in the app. Sorted by name, so the event reads the same however
+   the rows came back. syncActions passes only the entries whose bell is on. */
+function adHocOnDay(date: string, adHoc: AdHocRow[]): string[] {
+  return (adHoc || []).filter(e => e.cooked_on === date && String(e.title || '').trim())
+    .map(e => String(e.title).trim()).sort((x, y) => x.localeCompare(y));
+}
+
 /* The day's events, none when there is nothing to show (nothing switched on, or every recipe on it since deleted),
    otherwise one for the dishes with the reminder and one for the rest, whichever there are. Transparent, so they never
    make the household look busy to anyone they share their calendar with. Only the first carries a reminder; the other
    carries none at all, not the calendar's default. A day that is all one state comes out as one event, titled and
-   described as the day's only event always was. */
-function eventsForDay(household: string, row: PlanRow, groups: GroupRow[], titles: Titles, remindAt: number): EventBody[] {
-  const states = dishStates(row, groups);
+   described as the day's only event always was. Ad-hoc entries with their bell on join the reminder's event, after the
+   recipes, by name alone: they have no headcount and nothing in the freezer. */
+function eventsForDay(household: string, row: PlanRow, groups: GroupRow[], titles: Titles, remindAt: number, adHoc: AdHocRow[]): EventBody[] {
+  const states = row.is_blank ? [] : dishStates(row, groups);
   const items: DayItem[] = [];
-  (row.recipe_ids || []).forEach((rid, i) => {
+  (row.is_blank ? [] : row.recipe_ids || []).forEach((rid, i) => {
     const title = titles[rid];
     if (!title || !states[i]) return;
     const n = Number((row.servings || [])[i]);
@@ -183,6 +199,7 @@ function eventsForDay(household: string, row: PlanRow, groups: GroupRow[], title
     const frozen = !!(Array.isArray(row.premade) && row.premade[i]);
     items.push({ title: String(title).trim(), serves: Number.isInteger(n) && n > 0 ? n : 0, frozen, remind: states[i] === 2 });
   });
+  for (const title of adHocOnDay(row.plan_date, adHoc)) items.push({ title, serves: 0, frozen: false, remind: true });
   const events: EventBody[] = [];
   for (const remind of [true, false]) {
     const these = items.filter(it => it.remind === remind);
@@ -217,15 +234,22 @@ function eventsForDay(household: string, row: PlanRow, groups: GroupRow[], title
 function syncActions(input: SyncInput): SyncAction[] {
   const byDate: Map<string, PlanRow> = new Map();
   for (const r of input.rows || []) byDate.set(r.plan_date, r);
+  /* A day can be wanted for its ad-hoc entries alone, and such a day often has no Planner row at all: it is read as an
+     empty day. */
+  const adHoc: AdHocRow[] = (input.adHoc || []).filter(e => e && e.calendar_remind === true);
+  const adHocDates: Set<string> = new Set(adHoc.map(e => e.cooked_on));
   const wanted: Map<string, EventBody[]> = new Map();
-  for (const r of input.rows || []) {
-    if (r.plan_date < input.today || r.is_blank || !r.calendar) continue;
-    const events = eventsForDay(input.household, r, input.groups || [], input.titles || {}, input.remindAt);
-    if (events.length) wanted.set(r.plan_date, events);
+  for (const date of new Set([...byDate.keys(), ...adHocDates])) {
+    if (date < input.today) continue;
+    const r = byDate.get(date) || { plan_date: date, is_blank: false, recipe_ids: [], servings: [], calendar: false, calendar_remind: false };
+    if (!r.calendar && !adHocDates.has(date)) continue;
+    const events = eventsForDay(input.household, r, input.groups || [], input.titles || {}, input.remindAt, adHoc);
+    if (events.length) wanted.set(date, events);
   }
   const consider: Set<string> = new Set();
   if (input.all) {
     for (const d of byDate.keys()) consider.add(d);
+    for (const d of adHocDates) consider.add(d);
     for (const id of input.existingIds || []) {
       const d = dateFromEventId(input.household, id);
       if (d) consider.add(d);
@@ -392,6 +416,13 @@ Deno.serve(async (req: Request) => {
   gq = ask.all ? gq.gte('date_iso', today).lte('date_iso', lastAllDate(today)) : gq.in('date_iso', ask.dates!);
   const { data: groupRows } = await gq;
   const { data: settings } = await admin.from('household_settings').select('calendar_remind_at').eq('household_id', household).maybeSingle();
+  /* Ad-hoc diary entries for the same days (20 Dec 2026): every column, so `calendar_remind` is read once
+     docs/migrations/add-adhoc-calendar.md is in and naming it before then cannot break the sync; the bell is read off
+     the rows. Unlike the groups, a failed read stops the sync: carrying on would delete a reminder the household set. */
+  let lq = admin.from('recipe_logs').select('*').eq('household_id', household).is('recipe_id', null);
+  lq = ask.all ? lq.gte('cooked_on', today).lte('cooked_on', lastAllDate(today)) : lq.in('cooked_on', ask.dates!);
+  const { data: adHocRows, error: adHocErr } = await lq;
+  if (adHocErr) return json({ error: `could not read the food diary: ${adHocErr.message}` });
 
   let existingIds: string[] = [];
   if (ask.all) {
@@ -400,7 +431,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const actions = syncActions({ household, rows: rows ?? [], groups: groupRows ?? [], titles, remindAt: settings?.calendar_remind_at ?? 1200, today,
-    dates: ask.dates, all: ask.all, existingIds });
+    dates: ask.dates, all: ask.all, existingIds, adHoc: adHocRows ?? [] });
   const failed: { date: string; op: string; status: number }[] = [];
   let put = 0, deleted = 0, unsent = 0;
   /* A time budget well inside the platform's limit, so the outcome is always recorded below even when Google is
