@@ -1,7 +1,7 @@
 # Household job list
 
 The jobs only the household can do: a session can't tap the tablet, decide for you, or deploy for you. **Last brought up to date
-19 Dec 2026**: fourteen jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal), Job 19 (one look, and the design review's fixes), Job 20 (the flow table in lanes) Job 21 (saved views of your own), Job 22 (the ⇄ SWAP marker on a recipe) and Job 23 (ALWAYS USE swaps).
+20 Dec 2026**: fifteen jobs are waiting, Job 7 (the Planner's previous days), Job 11 (the tidier Planner), Job 12 (INSPIRE ME's FUTURE WEEK), Job 13 (the Planner on a slow start) Job 14 (adding your own items to the shopping list) Job 15 (REGULARS and the names offered as you type) Job 16 (the remembered aisle), Job 17 (installing the app on the tablet) Job 18 (logging a missed meal), Job 19 (one look, and the design review's fixes), Job 20 (the flow table in lanes) Job 21 (saved views of your own), Job 22 (the ⇄ SWAP marker on a recipe), Job 23 (ALWAYS USE swaps) and Job 24 (an ad-hoc entry in the calendar).
 
 **Testing is done in your household only** (decided 14 Oct): the one that has confirmed the converter. The other households sort
 out their own converter and need no steps here.
@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Fourteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own (a database step first), Job 22, the ⇄ SWAP marker on a recipe, and Job 23, ALWAYS USE swaps (a database step first); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Fifteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own (a database step first), Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, and Job 24, an ad-hoc entry in the calendar (merge, then try it); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -290,6 +290,26 @@ so untick it afterwards if you were only trying it.
 8. If a recipe has a line that has the swapped word in a longer name (a swap for "peanuts" and a line of "peanut butter"), open it. **You should see:**
    "Not changed, check: peanut butter" in the bar, and "Not swapped, check" under that row on the shopping list.
 9. Untick **ALWAYS USE**. **You should see:** the recipe and the list as they were, and the swap back as a ⇄ SWAP suggestion.
+
+If a step does not do what it says, note which one and what you saw.
+
+---
+
+## Job 24: an ad-hoc entry in the calendar
+
+The database change (`docs/migrations/add-adhoc-calendar.md`) was applied and `calendar-sync` v9 deployed on 21 Dec 2026. Merge the pull request,
+then do this with Google Calendar connected (Settings → APP → CALENDAR).
+
+1. **Reload the app** so it is on version 2026-12-20.1. **You should see:** Settings → HELP shows it, and What's new begins "Something on the Planner that isn't a recipe".
+2. On tomorrow, with no recipe on it, press **+ OTHER** (or **+ ADD**, then **OTHER**) and add a made-up meal, choosing Dinner. **You should see:** it on the day,
+   tagged **DINNER · AD HOC**, with a bell in front of it with a line through it. Nothing new in Google Calendar.
+3. Tap that bell. **You should see:** a plain bell. Within a minute, in Google Calendar's RecipeWrangler calendar, an all-day event tomorrow named after the meal,
+   with a notification at your reminder time this evening.
+4. Tap the bell again. **You should see:** the line back through it, and the event gone from Google Calendar.
+5. Tap it on again. Then put a recipe on the same day and switch the day into the calendar (the small calendar under its date). **You should see:** the bell still on, and one
+   event tomorrow, "<the recipe> + <the meal>", with the reminder (or two events, if the recipe's own bell is off: the meal in the one with the reminder).
+6. Switch the day out of the calendar. **You should see:** the meal's bell back off (the recipe has no bell while the day is out), and nothing for that day in Google Calendar.
+7. Take the meal off with its **×** and the recipe off the day if you were only trying it.
 
 If a step does not do what it says, note which one and what you saw.
 

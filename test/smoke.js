@@ -7355,6 +7355,147 @@ const answerAsk = async (p, yes) => {
         && JSON.stringify(caFinish.second) === JSON.stringify([{ recipe: true, cook_ahead: false }]) && caFinish.promptTwo, JSON.stringify(caFinish));
   await caFlow.close();
 
+  /* ---- An ad-hoc entry's own bell (20 Dec 2026, docs/migrations/add-adhoc-calendar.md) ----
+     An entry with no recipe on a Planner day gets the bell a dish has: off (not in the calendar) when made, on (in the day's
+     reminder event) when tapped. It stands on its own, except that IN CALENDAR switched off takes it out with the rest. A
+     fresh page, connected to the calendar, with an empty plan and diary. Every name here is made up. */
+  console.log('\nAn ad-hoc entry in the calendar');
+  const AHC_CONN = { household_id: '286a8a12-c12a-4b83-afbc-0912533f6b1c', connected: true, google_email: 'cook@example.test',
+    calendar_id: 'made-up-calendar@group.calendar.google.com', scope: 'https://www.googleapis.com/auth/calendar.app.created openid email',
+    connected_at: '2026-09-21T18:00:00.000Z', last_sync_at: null, last_error: null, updated_at: '2026-09-21T18:00:00.000Z' };
+  const ahcPage = async hasColumn => {
+    const p = await browser.newPage();
+    p.__label = 'ad-hoc calendar' + (hasColumn ? '' : ', before');
+    await p.addInitScript(([c, conn]) => {
+      window.__STUB_EXTRA__ = { planner_days: [], recipe_logs: [], calendar_connections: [conn] };
+      window.__STUB_COLUMNS__ = c ? ['planner_days.calendar_items', 'recipe_logs.calendar_remind'] : ['planner_days.calendar_items'];
+      window.__INVOKE_REPLY__ = call => call.name === 'calendar-sync' ? { data: { ok: true, put: 1, deleted: 0 }, error: null } : { data: null, error: null };
+    }, [hasColumn, AHC_CONN]);
+    await p.clock.setFixedTime(FIXTURE_NOW);
+    await p.goto('file://' + path.join(__dirname, 'app-under-test.html'));
+    await p.waitForTimeout(1500);
+    return p;
+  };
+  /* What happened since a mark: the diary's writes, the calendar's calls, and whether the last diary write landed before the
+     first call (calendar-sync reads the saved row). */
+  const ahcSince = (p, m) => p.evaluate(m => {
+    const ws = window.__WRITES__.slice(m.w), log = window.__LOG__.slice(m.l);
+    return { logs: ws.filter(w => w.table === 'recipe_logs').map(w => ({ op: w.op, rows: w.rows, patch: w.patch })),
+      plan: ws.filter(w => w.table === 'planner_days').flatMap(w => w.rows || []),
+      syncs: window.__INVOKES__.slice(m.i).filter(c => c.name === 'calendar-sync').map(c => c.body),
+      inOrder: log.lastIndexOf('write-done:recipe_logs') < log.indexOf('invoke:calendar-sync') };
+  }, m);
+  const ahcMark = p => p.evaluate(async () => { let t; do { t = writeQueue; await t; } while(t !== writeQueue);
+    return { w: window.__WRITES__.length, i: window.__INVOKES__.length, l: window.__LOG__.length }; });
+  const ahcDrain = p => p.evaluate(async () => { let t; do { t = writeQueue; await t; } while(t !== writeQueue); });
+  const ahcBell = (p, d) => p.evaluate(d => { const b = document.querySelector(`.day-row[data-date="${d}"] .day-adhoc-row [data-action="adHocRemind"]`);
+    return b ? { pressed: b.getAttribute('aria-pressed'), words: b.textContent.trim() } : null; }, d);
+
+  {
+    const before = await ahcPage(false);
+    const D = await before.evaluate(() => isoLocal(dayList()[2]));
+    const m = await ahcMark(before);
+    await before.evaluate(d => { addDiaryEntry({ title: 'Made-up Chippy Tea', cookedOn: d, mealType: 'dinner' }); showView('planner'); renderPlanner(); }, D);
+    await ahcDrain(before);
+    const s0 = await ahcSince(before, m);
+    const st = await before.evaluate(() => ({ available: adHocRemindAvailable, signouts: window.__SIGNOUTS__, connected: calendarShown() }));
+    check('before the database change: an ad-hoc entry has no bell, its row names no calendar_remind, nothing is synced, nobody is signed out',
+          st.connected && !st.available && st.signouts === 0 && (await ahcBell(before, D)) === null
+          && s0.logs.length === 1 && !('calendar_remind' in s0.logs[0].rows) && s0.syncs.length === 0, JSON.stringify([st, s0]));
+    await before.close();
+  }
+
+  const ahc = await ahcPage(true);
+  const [AHC_D2, AHC_D3, AHC_R1] = await ahc.evaluate(() => [isoLocal(dayList()[2]), isoLocal(dayList()[3]), loadRecipes()[0].id]);
+  let ahcM = await ahcMark(ahc);
+  await ahc.evaluate(d => { addDiaryEntry({ title: 'Made-up Chippy Tea', cookedOn: d, mealType: 'dinner' }); showView('planner'); renderPlanner(); }, AHC_D2);
+  await ahcDrain(ahc);
+  let ahcS = await ahcSince(ahc, ahcM);
+  const ahcB0 = await ahcBell(ahc, AHC_D2);
+  check('with it: an ad-hoc entry on a day with no recipe shows its bell, off, and is saved with no calendar_remind and nothing synced',
+        ahcB0 && ahcB0.pressed === 'false' && /^REMIND ME 20:00$/.test(ahcB0.words) && ahcS.logs.length === 1
+        && !('calendar_remind' in ahcS.logs[0].rows) && ahcS.syncs.length === 0, JSON.stringify([ahcB0, ahcS]));
+
+  ahcM = await ahcMark(ahc);
+  await ahc.click(`.day-row[data-date="${AHC_D2}"] [data-action="adHocRemind"]`);
+  await ahcDrain(ahc);
+  ahcS = await ahcSince(ahc, ahcM);
+  const ahcB1 = await ahcBell(ahc, AHC_D2);
+  check('    tapping the bell turns it on: one update of calendar_remind to true, then that day synced, after the write',
+        ahcB1 && ahcB1.pressed === 'true' && /^✓ REMIND ME 20:00$/.test(ahcB1.words)
+        && JSON.stringify(ahcS.logs) === JSON.stringify([{ op: 'update', patch: { calendar_remind: true } }])
+        && JSON.stringify(ahcS.syncs) === JSON.stringify([{ dates: [AHC_D2] }]) && ahcS.inOrder, JSON.stringify([ahcB1, ahcS]));
+
+  ahcM = await ahcMark(ahc);
+  await ahc.click(`.day-row[data-date="${AHC_D2}"] [data-action="adHocRemind"]`);
+  await ahcDrain(ahc);
+  ahcS = await ahcSince(ahc, ahcM);
+  check('    tapped again it is off: calendar_remind false, and the day synced',
+        (await ahcBell(ahc, AHC_D2)).pressed === 'false'
+        && JSON.stringify(ahcS.logs) === JSON.stringify([{ op: 'update', patch: { calendar_remind: false } }])
+        && JSON.stringify(ahcS.syncs) === JSON.stringify([{ dates: [AHC_D2] }]), JSON.stringify(ahcS));
+
+  /* A day with a recipe in the calendar: the entry's bell beside the dish's, and IN CALENDAR off takes both out in one sync. */
+  await ahc.evaluate(([d, r]) => { addPlanRecipe(d, r); setPlanCalendar(d, true);
+    const e = addDiaryEntry({ title: 'Pretend Pizza Night', cookedOn: d, mealType: 'lunch' }); renderPlanner(); return e.id; }, [AHC_D3, AHC_R1]);
+  await ahcDrain(ahc);
+  await ahc.click(`.day-row[data-date="${AHC_D3}"] [data-action="adHocRemind"]`);
+  await ahcDrain(ahc);
+  const ahcOnBeside = await ahcBell(ahc, AHC_D3);
+  ahcM = await ahcMark(ahc);
+  await ahc.click(`.day-row[data-date="${AHC_D3}"] [data-action="calToggle"]`);
+  await ahcDrain(ahc);
+  ahcS = await ahcSince(ahc, ahcM);
+  const ahcOffAfter = await ahcBell(ahc, AHC_D3);
+  check('    IN CALENDAR switched off on a day with recipes turns its ad-hoc bells off too, in one sync of that day',
+        ahcOnBeside && ahcOnBeside.pressed === 'true' && ahcOffAfter && ahcOffAfter.pressed === 'false'
+        && ahcS.plan.length === 1 && ahcS.plan[0].calendar === false
+        && JSON.stringify(ahcS.logs) === JSON.stringify([{ op: 'update', patch: { calendar_remind: false } }])
+        && JSON.stringify(ahcS.syncs) === JSON.stringify([{ dates: [AHC_D3] }]), JSON.stringify([ahcOnBeside, ahcOffAfter, ahcS]));
+  ahcM = await ahcMark(ahc);
+  await ahc.click(`.day-row[data-date="${AHC_D3}"] [data-action="calToggle"]`);
+  await ahcDrain(ahc);
+  ahcS = await ahcSince(ahc, ahcM);
+  check('    and switched back on, the bells stay off: only the Planner row is written',
+        (await ahcBell(ahc, AHC_D3)).pressed === 'false' && ahcS.logs.length === 0 && ahcS.plan.length === 1 && ahcS.plan[0].calendar === true,
+        JSON.stringify(ahcS));
+
+  /* × on an entry in the calendar takes it out of the calendar; UNDO puts it back with its bell on. */
+  await ahc.click(`.day-row[data-date="${AHC_D2}"] [data-action="adHocRemind"]`);
+  await ahcDrain(ahc);
+  ahcM = await ahcMark(ahc);
+  await ahc.click(`.day-row[data-date="${AHC_D2}"] [data-action="removeAdHoc"]`);
+  await ahcDrain(ahc);
+  const ahcGone = await ahcSince(ahc, ahcM);
+  ahcM = await ahcMark(ahc);
+  await ahc.click('.toast-undo');
+  await ahcDrain(ahc);
+  const ahcBack = await ahcSince(ahc, ahcM);
+  const ahcBackBell = await ahcBell(ahc, AHC_D2);
+  check('    × on an entry with its bell on deletes it and syncs its day; UNDO writes it back with calendar_remind true and syncs again',
+        JSON.stringify(ahcGone.logs.map(w => w.op)) === '["delete"]' && JSON.stringify(ahcGone.syncs) === JSON.stringify([{ dates: [AHC_D2] }])
+        && ahcBack.logs.length === 1 && ahcBack.logs[0].op === 'insert' && ahcBack.logs[0].rows.calendar_remind === true
+        && JSON.stringify(ahcBack.syncs) === JSON.stringify([{ dates: [AHC_D2] }]) && ahcBackBell && ahcBackBell.pressed === 'true',
+        JSON.stringify([ahcGone, ahcBack, ahcBackBell]));
+
+  /* Moving it to another day (what a note put on a day and History's date both come down to) rewrites both days. */
+  ahcM = await ahcMark(ahc);
+  await ahc.evaluate(([d, to]) => { const e = loadDiary().find(x => x.cookedOn === d && !x.recipeId); updateDiaryEntry(e.id, { cookedOn: to }); }, [AHC_D2, AHC_D3]);
+  await ahcDrain(ahc);
+  ahcS = await ahcSince(ahc, ahcM);
+  check('    an entry with its bell on moved to another day syncs the day it left and the day it is on, in one call',
+        JSON.stringify(ahcS.syncs) === JSON.stringify([{ dates: [AHC_D2, AHC_D3].sort() }]), JSON.stringify(ahcS.syncs));
+  ahcM = await ahcMark(ahc);
+  await ahc.evaluate(d => { const e = loadDiary().find(x => x.cookedOn === d && x.title === 'Made-up Chippy Tea' && x.calendarRemind); updateDiaryEntry(e.id, { mealType: 'lunch' }); }, AHC_D3);
+  await ahcDrain(ahc);
+  ahcS = await ahcSince(ahc, ahcM);
+  const ahcPast = await ahc.evaluate(() => { const y = new Date(dayList()[0]); y.setDate(y.getDate() - 1); const iso = isoLocal(y);
+    addDiaryEntry({ title: 'Made-up Leftovers', cookedOn: iso }); state.plannerPast = PAST_STEP; renderPlanner();
+    return { rows: document.querySelectorAll('#dayList .day-row.past .day-adhoc-row').length, bells: document.querySelectorAll('#dayList .day-row.past [data-action="adHocRemind"]').length }; });
+  check('    changing only the meal of an entry with its bell on sends nothing to the calendar (the event shows no meal), and a past day shows no bell',
+        ahcS.syncs.length === 0 && ahcPast.rows > 0 && ahcPast.bells === 0, JSON.stringify([ahcS.syncs, ahcPast]));
+  await ahc.close();
+
   /* ---- Fresh or freezer? (tablet step 41a, 10 Oct 2026) ----
      Finishing the flow of a dish down as PRE-MADE today logged it a second time, as cooked. Today here is Pasta (pre-made,
      dinner) then Soup (fresh); the load puts Pasta in the diary from the freezer. Then the Planner row on a phone. */

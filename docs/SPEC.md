@@ -270,7 +270,11 @@ sidebar's counts read the 14 days from today (`dayList()`) and never the band. P
   (`recipe_logs.cook_ahead`) and asks no meal; finishing the recipe's flow does the same. It then reads ✓ COOKED AHEAD, and tapping that,
   after a question, deletes that log row and takes the date out of the recipe's history.
 - **+ OTHER:** an entry that is not a recipe (takeaway, meal out, leftovers) with an optional meal, tagged AD HOC. It is the same
-  diary entry History's + ENTRY makes. Not on the shopping list or the calendar.
+  diary entry History's + ENTRY makes. Not on the shopping list. Since 20 Dec 2026 it has a bell of its own, once the calendar is connected and
+  `docs/migrations/add-adhoc-calendar.md` is applied: **off** when made, which means it is not in the calendar; tapped **on**, it is in the day's
+  calendar event with the reminder the evening before (`recipe_logs.calendar_remind`). The bell stands on its own, on a day with recipes or
+  without, and adding or removing a recipe does not move it; IN CALENDAR switched off on a day turns its ad-hoc bells off with the rest.
+  The automatic toggles never switch it on. A past day shows no bell.
 - **Calendar buttons** (§6.6): IN CALENDAR, REMIND ME per meal, ADD THE WEEK. Since 12 Nov 2026 the first two are icons: the day's IN CALENDAR
   under its date (a calendar with a tick, or with a plus when off) and a bell in front of the dish it reminds for (a stroke through it when off). A day
   with one meal has its bell on the first dish; a group's bell, whether it is the day's one meal or one of several, is on its COOKED TOGETHER bar. Every loose
@@ -393,7 +397,8 @@ turns PRE-MADE off on the Planner). **CSV** exports the diary; **STATS** gives t
    a device photo is shrunk and uploaded at save. Source photos/PDFs go to a private bucket.
 5. **Write safety.** One row per write; a failed write is kept and retried; a refresh never overwrites anything unsaved.
 6. **Google Calendar.** Optional. A planned day becomes an all-day event listing its dishes in a "RecipeWrangler" calendar; **REMIND
-   ME** adds a reminder at 20:00 the evening before (for the freezer); with more than one meal a day, a reminder per meal; two
+   ME** adds a reminder at 20:00 the evening before (for the freezer); with more than one meal a day, a reminder per meal; an ad-hoc
+   entry with its bell on (§5.5) joins the day's reminder event by name; two
    Settings toggles do both automatically (reminders for Main-course meals and freezer dishes); DISCONNECT leaves the calendar in
    place. The Google token is kept in Supabase Vault, outside the nightly backup.
 7. **Drive backup.** Weekly and on demand, the same file as EXPORT DATA into the connecting account's Drive; the last 8 are kept.
