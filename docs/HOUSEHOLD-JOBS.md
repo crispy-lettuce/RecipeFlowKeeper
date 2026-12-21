@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Fifteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own (a database step first), Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, and Job 24, an ad-hoc entry in the calendar (a database step and a function to redeploy first); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Fifteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own (a database step first), Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, and Job 24, an ad-hoc entry in the calendar (merge, then try it); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -297,9 +297,8 @@ If a step does not do what it says, note which one and what you saw.
 
 ## Job 24: an ad-hoc entry in the calendar
 
-**First, two dashboard steps.** In the Supabase dashboard's SQL editor, run the statement in `docs/migrations/add-adhoc-calendar.md`, then its two checks;
-the page says what each should show. Then redeploy the Edge Function **`calendar-sync`**, pasting `supabase/functions/calendar-sync/index.ts` from its raw GitHub
-URL, with JWT verification left on. Then merge the pull request. Google Calendar must be connected (Settings → APP → CALENDAR).
+The database change (`docs/migrations/add-adhoc-calendar.md`) was applied and `calendar-sync` v9 deployed on 21 Dec 2026. Merge the pull request,
+then do this with Google Calendar connected (Settings → APP → CALENDAR).
 
 1. **Reload the app** so it is on version 2026-12-20.1. **You should see:** Settings → HELP shows it, and What's new begins "Something on the Planner that isn't a recipe".
 2. On tomorrow, with no recipe on it, press **+ OTHER** (or **+ ADD**, then **OTHER**) and add a made-up meal, choosing Dinner. **You should see:** it on the day,

@@ -8,7 +8,9 @@ calendar (IN CALENDAR off) turns its ad-hoc bells off too. This column records t
 *(A markdown page rather than a `.sql` file because `.gitignore` excludes `*.sql`, on purpose: nothing that looks like a data dump
 may be committed to this public repo. It carries DDL only and no data.)*
 
-**Waiting to be applied.**
+**Applied** by the household from the dashboard's SQL editor, reported on 21 Dec 2026 (time not recorded). A session read the
+column back at 07:27 UTC that day (check 1: `calendar_remind`, `boolean`, `NO`, `false`), then deployed `calendar-sync` v9 at the household's
+request and read its source back. What remains is the merge.
 
 ## Who and when
 
