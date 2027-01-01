@@ -89,6 +89,10 @@ MERGE cooked, finish -> dish: stir in the lemon and serve [instant]
   by a rule (waiting 5 minutes or more; occasional stirring from 10 minutes up; never under 5 minutes or on an instant step; a step that is
   prepared and then waits is judged by the wait; pasta or noodles on their own are hands off for 10 minutes or more, or to the packet time; opening the oven once or twice to baste
   does not make a bake hands on; and when unsure it writes nothing, so hands on is what a doubtful step gets).
+- **Dividing one thing** (1 Jan 2027, #261): `SPLIT eggs -> yolks, whites: separate the eggs [instant]`, in a STAGE. One GROUP or one step's output
+  becomes two or more parts, each used once by a later stage. The ingredient is written once, so shopping and scaling count it once. The app orders
+  the rows of such a recipe itself (as written if that works); where no order can work the preview says so in one message. The preview also names a part no step
+  uses. Both are advice and a save is never blocked. The converter does not write it yet.
 - **Courses** are a tag, `course=Breakfast | Main | Side | Dessert | Drink | Bread | Baking | Snack`. Side matters (§5.4).
 - **Time.** `TIME:` is free text; one beginning `est.` was worked out by the converter from the steps, and shows **EST.**
 - **Ingredient lines** have a standard shape (quantity, unit, name, then a comma and preparation), in British English and
@@ -150,6 +154,9 @@ shows the four.
   into later columns is written once, then drawn as a dashed line (its words stay for a screen reader), and counts once in
   `n / N TICKED`. A step that combines two or more steps has a 4px ink bar on its left and bold words; the last column is headed
   LAST STEP. Each column is as wide as its longest step needs (150 to 280px; the last at least 240px). The same in light and dark.
+- **A divided ingredient** is one cell across the rows of its parts. Each part is a box headed by its name, and its name is repeated where it waits for
+  a later step. The boxes are one step: ticking or un-ticking any of them does all, ticking one also ticks what fed the whole, and what another part goes
+  on to is left alone. It counts once in `n / N TICKED`, has one bar on the timeline and one START, on the top box.
 - **The timeline strip** above the diagram (hidden in cooking mode until SHOW TIMELINE) draws each step as a bar from the MERGE durations.
   A bar is at least 28 px wide, and an `[instant]` step is a diamond with its name beside it. A hands-off step's bar is hatched, a hands-on one solid. The ruler's last mark ends at the strip's right
   edge, and a middle mark that would collide with its neighbour is left out. **It follows the ticks:** a ticked box greys its bar with a ✓

@@ -1,4 +1,11 @@
 [
+  { "version": "2027-01-01.2", "date": "2027-01-01", "issues": [261],
+    "changes": [
+      "A recipe can now divide one ingredient, or a mixture, between different steps: eggs into yolks and whites, an orange into zest and juice, a dressing half now and half later. The ingredient is one line on the left, with a named box for each part, and the shopping list and COOK FOR count it once.",
+      "Dividing is one step. Ticking either part ticks both, and nothing on the other part's side.",
+      "Your recipes look as they did: none uses this yet. To try it, add a SPLIT line to a recipe's text (Settings → HELP, the recipe text in brief). Reload the app on every device first, because an older copy does not know the line."
+    ]
+  },
   { "version": "2027-01-01.1", "date": "2027-01-01", "issues": [252],
     "changes": [
       "After you choose a recipe for a day on the Planner, the search is cleared, so it is empty when you go to choose the next day's. This includes a word you kept with Enter while choosing. Other filters stay as you set them."

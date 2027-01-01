@@ -67,8 +67,7 @@ The pieces:
   final combine is written.
 - **`SPLIT <handle> -> <part>, <part>: <label> [<duration>]`** — divides one thing, a GROUP or a step's output, into two or more parts
   that different steps use (1 Jan 2027, #261, `docs/PLAN-SPLIT.md`): `SPLIT eggs -> yolks, whites: separate the eggs [instant]`. It sits in a
-  STAGE like a MERGE, and each part is then a handle, used once by a later stage. Reading and layout only so far: the screens do not yet draw it
-  specially, and the converter does not write it. An ingredient line may begin with the word ("split peas"), so only the full shape is read, and a
+  STAGE like a MERGE, and each part is then a handle, used once by a later stage. The converter does not write it yet. An ingredient line may begin with the word ("split peas"), so only the full shape is read, and a
   near miss goes to `unread`.
 - **`STEPS:`** — one-off prep with no ingredient (preheat, line a tin).
 - **`NOTES:` / `VARIATIONS:` / `STORING:` / `FREEZING:` / `TIPS:`** — optional trailing sections.
@@ -197,7 +196,7 @@ household) still signs out. `showView('recipes')` redraws the grid on entry, bec
 | --- | --- |
 | `parseRecipe(text)` | Turns recipe syntax into `{title, source, sourceUrl, servings, groups, stages, notes, unread, ...}`. The single source of truth for the format. `unread` lists the lines it read past (a GROUP with a hyphen, a stray line under a STAGE), shown in the preview since 27 Sep; it changes nothing about what is parsed. |
 | `computeColumns(groups, stages)` | Lays the flow out into rows and columns, returning `errors[]` for unknown handles or non-adjacent merges. A group's colour follows `paletteIndex` and `family` when `withPrepSteps` has split it (#88). A box that brings together two or more step outputs (not raw groups) is marked `merge` (15 Oct 2026), which only the Modernist style draws. A preparation step's output still counts as raw, and the raw set changes only between stages (18 Oct 2026). |
-| `planSplitRows(groups, stages)` | The order of the rows for a recipe with a SPLIT (1 Jan 2027), called by `computeColumns` only when there is one, so every other recipe keeps `buildRows`. A complete search, bounded. A line over several rows carries `span`, and the rows under it are `cont`. In `computeColumns` each part is a box with its `part` name and `splitOf`, the step's own handle, the same on each; in `computeTimeline` the SPLIT is one step with `outputs`. |
+| `planSplitRows(groups, stages)` | The order of the rows for a recipe with a SPLIT (1 Jan 2027), called by `computeColumns` only when there is one, so every other recipe keeps `buildRows`. A complete search, bounded. Each row says its `group`; a line over several rows carries `span`, and the rows under it are `cont`. In `computeColumns` each part is a box with its `part` name and `splitOf`, the step's own handle, the same on each (`boxStep` in the page, so the boxes share one `data-handle`; `data-part` is the part's own); in `computeTimeline` the SPLIT is one step with `outputs`. |
 | `unusedSplitParts(stages)` | The parts no later step uses: advice, never an error. |
 | `prepStepFor(line)` | The step an ingredient line's preparation reads as ("2 leeks, thinly sliced" → *Thinly slice the leeks*), from a fixed table, or `null` (#88, 13 Oct 2026). |
 | `withPrepSteps(parsed)` | The recipe as drawn with preparation as steps: groups split in order, a one-input MERGE marked `prep` beside the step before the one that needs it. Used by the two viewers when the device's PREPARATION setting asks; never by the timeline, the preview or the shopping list. |

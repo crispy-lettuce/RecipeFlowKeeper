@@ -27,10 +27,9 @@ the shopping list and scaling count it once. `docs/ARCHITECTURE.md` §2 has the 
 
 ## The steps, in order
 
-1. **Reading and layout** (`core.js`): the line, the order of the rows, the timeline, scaling, swaps, `test/validate-recipes.js`. Until step 2 a recipe
-   with a SPLIT draws with an empty row under the divided line and no part names, and ticking one part does not tick the other. No recipe has one yet.
+1. **Reading and layout** (`core.js`): the line, the order of the rows, the timeline, scaling, swaps, `test/validate-recipes.js`. Merged 1 Jan 2027 (#263).
 2. **The screen** (`index.html`): the ingredient as one cell across its rows, part names, ticking, cooking mode's START and DONE, the Group Viewer, print and
-   PNG, the preview's messages; `help.html`, `docs/SPEC.md`, `changelog.json`.
-3. **A tablet check in Test Kitchen**, as a job in `docs/HOUSEHOLD-JOBS.md`. Every device reloads first: an older copy of the app does not know the line.
+   PNG, the preview's messages; `help.html`, `docs/SPEC.md`, `changelog.json`. Built in app version 2027-01-01.2.
+3. **A tablet check in Test Kitchen**, Job 25 in `docs/HOUSEHOLD-JOBS.md`. Every device reloads first: an older copy of the app does not know the line.
 4. **The converter**: instructions, test set and version together. Not before step 3 passes.
 5. **Recipes already in the library**, one at a time by `CLAUDE.md`'s procedure for recipe text, the first alone. Each household agrees its own.

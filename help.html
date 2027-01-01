@@ -114,6 +114,9 @@
   <h3>Ticking as you go</h3>
   <ul>
     <li>Tap any box to tick it off. Ticking a step also ticks everything that went into it.</li>
+    <li id="split-parts">An ingredient or a mixture can be divided between steps: eggs into yolks and whites, or a dressing used half now and half later. It
+      is one line on the left, with a box for each part, headed by the part's name. Dividing is one step, so ticking either part ticks both. What
+      the other part goes into is left for you to tick.</li>
     <li>Ticks last until you reload. <b class="ui">RESET TICKS</b> clears them.</li>
     <li id="timeline-follows">The timeline bar above the diagram follows your ticks. A step you tick turns grey with a ✓ on its bar, and goes back
       to colour if you untick it or press <b class="ui">RESET TICKS</b>. Tapping a box also flashes its bar, when the bar is on the screen.
@@ -660,12 +663,33 @@ MERGE base -> cooked: soften the onions [10 min]
 
 STAGE:
 MERGE cooked, finish -> dish: stir in the lemon and serve [instant]</pre>
-  <p>Groups that are merged must sit next to each other, and anything added at the end gets a group of its own.
-    <code>NOTES:</code>, <code>TIPS:</code>, <code>STORING:</code> and <code>FREEZING:</code> sections can follow.</p>
+  <p>Groups that are merged must sit next to each other, and anything added at the end gets a group of its own.</p>
+  <p><b>SPLIT</b> divides one thing into parts that different steps use. It goes in a stage, like MERGE, and a later stage uses each part once:</p>
+<pre>GROUP eggs:
+7 eggs
+
+GROUP sugar:
+150 g caster sugar
+
+GROUP almonds:
+150 g ground almonds
+
+STAGE:
+SPLIT eggs -> yolks, whites: separate the eggs [instant]
+
+STAGE:
+MERGE yolks, sugar -> pale: whisk until pale [5 min]
+MERGE whites -> peaks: whisk to soft peaks [4 min]
+
+STAGE:
+MERGE pale, peaks, almonds -> batter: fold together [2 min]</pre>
+  <p>In a recipe with a SPLIT the app puts the groups in an order that works. If there isn't one, the preview says so: write one of the things you
+    divided as separate ingredient lines instead. Keep separate lines too for an amount used in two goes, such as 100 g of sugar and then 50 g.</p>
+  <p><code>NOTES:</code>, <code>TIPS:</code>, <code>STORING:</code> and <code>FREEZING:</code> sections can follow.</p>
 </section>
 
 <footer>
-  Last updated 23 October 2026 · <a href="./">Open the app</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a>
+  Last updated 1 January 2027 · <a href="./">Open the app</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a>
 </footer>
 </main>
 </body>

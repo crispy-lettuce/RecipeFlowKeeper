@@ -896,6 +896,11 @@ ol.setup li::before{
 .tablewrap td.passthrough .carried-label{
   position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
 }
+/* A part of a SPLIT (#261, 1 Jan 2027): its name over the step's words, and again where it waits, on the ground so the dashed line
+   starts after it. Two boxes side by side say "separate the eggs"; the names are what tells them apart. */
+.tablewrap .box-part{ display:block; margin-bottom:4px; font-size:11px; font-weight:800; letter-spacing:.1em; line-height:1.3; text-transform:uppercase; }
+.tablewrap td.passthrough .box-part{ display:table; margin:0; padding-right:8px; background:var(--cell-bg); }
+.tablewrap td.box-cell.passthrough:has(.box-part){ vertical-align:middle; padding-right:24px; }
 :is(.tablewrap td.blank-cell, .tablewrap td.box-cell.passthrough).feeds{ position:relative; }
 :is(.tablewrap td.blank-cell, .tablewrap td.box-cell.passthrough).feeds::before{
   content:''; position:absolute; right:4px; top:calc(50% - 5px); width:8px; height:8px;

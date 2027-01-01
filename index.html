@@ -398,6 +398,7 @@
     min-width:135px; cursor:pointer; position:relative;
     vertical-align:bottom;
   }
+  .box-part{ display:block; font-weight:800; }
   .box-cell.passthrough{ opacity:.55; border-left-style:dashed !important; }
   .blank-cell{ min-width:135px; }
   .ing-cell, .box-cell{ transition:background-color .15s ease, color .15s ease; }
@@ -1692,7 +1693,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2027-01-01.1">
+<link rel="stylesheet" href="styles/modernist.css?v=2027-01-01.2">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -2555,7 +2556,7 @@
   <div id="sourcePhotoBody"></div>
 </div>
 
-<script src="core.js?v=2027-01-01.1"></script>
+<script src="core.js?v=2027-01-01.2"></script>
 <script>
 /* The core this page was built for (see the header of core.js). A device
    can briefly hold one file new and the other old after a deploy, because
@@ -2563,12 +2564,12 @@
    have loaded at all on a flaky connection. Either way the page says so and
    offers a reload, rather than run on a mismatched pair. Bump this and
    KITCHEN_CORE_VERSION together; test/core.test.js fails if they differ. */
-const EXPECTED_CORE_VERSION = '2027-01-01.1';
+const EXPECTED_CORE_VERSION = '2027-01-01.2';
 /* The app's own version (issue #91, 11 Oct 2026): the first entry of changelog.json, which says in plain words what
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2027-01-01.1';
+const APP_VERSION = '2027-01-01.2';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
@@ -2877,10 +2878,13 @@ function wireEatAt(root, rerender, cookId){
     rerender();
   });
 }
+/* The step a box belongs to, by the handle the plan, the marks and the timeline's bars know it by: its own, or for a part of a SPLIT the
+   SPLIT's, since dividing is one step however many boxes it draws (#261, 1 Jan 2027). */
+function boxStep(box){ return box.splitOf || box.outputHandle; }
 /* What a box says about when its step starts: its time on the plan (the run sheet), or nothing where the box has no step of the plan. */
 function startBadge(starts, box){
-  if(!starts || box.passthrough || box.prep || starts[box.outputHandle] === undefined) return '';
-  return `<span class="step-at">AT ${formatClock(starts[box.outputHandle])}</span>`;
+  if(!starts || box.passthrough || box.prep || starts[boxStep(box)] === undefined) return '';
+  return `<span class="step-at">AT ${formatClock(starts[boxStep(box)])}</span>`;
 }
 
 /* ---- START and DONE on a box (run sheet 3b-2), while the run is going ----
@@ -2905,8 +2909,8 @@ function boxRunHTML(st){
     : `<button type="button" class="btn box-run-btn" data-step-start>${timed && st.handsOff ? 'START TIMER' : 'START'}</button>`;
 }
 function boxRunHolder(live, box){
-  if(!live || box.passthrough || box.prep || !box.outputHandle || !live[box.outputHandle]) return '';
-  return `<span class="box-run">${boxRunHTML(live[box.outputHandle])}</span>`;
+  if(!live || box.passthrough || box.prep || !box.outputHandle || !live[boxStep(box)]) return '';
+  return `<span class="box-run">${boxRunHTML(live[boxStep(box)])}</span>`;
 }
 /* Brought up to date for the dish whose boxes are in `scope`; a holder whose words have not changed is left alone, so a tap is never lost to it. */
 function updateBoxRun(scope, run, dish){
@@ -3386,7 +3390,9 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
      group there); in a step column it is a box, filled or waiting. From the layout alone; nothing new is stored. */
   const groupEnds = new Set();
   { let n = 0, prev = null;
-    groups.forEach(g=>{ const base = String(g.handle).replace(/~\d+$/, ''); if(prev !== null && base !== prev && n > 0) groupEnds.add(n - 1); prev = base; n += g.items.length; }); }
+    /* A recipe with a SPLIT has its rows in an order of its own, each saying its GROUP (planSplitRows, core.js). */
+    const runs = rows[0].group ? rows.map(row=> [row.group, 1]) : groups.map(g=> [g.handle, g.items.length]);
+    runs.forEach(([h, count])=>{ const base = String(h).replace(/~\d+$/, ''); if(prev !== null && base !== prev && n > 0) groupEnds.add(n - 1); prev = base; n += count; }); }
   /* Each column as wide as its longest step needs (150 to 280px), the last at least 240px for its large type, and a column
      that holds nothing new but a carried step's line no wider than that line needs. Equal 150px columns made a long step a
      tower of twenty lines beside a short one half empty. */
@@ -3422,14 +3428,15 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
   for(let r=0; r<R; r++){
     html += `<tr>`;
     const row = rows[r];
-    const was = alwaysByKey.size ? alwaysByKey.get(shoppingKeyForName(row.rest)) : null;
+    const span = row.span || 1;   // a line divided by a SPLIT is one cell across its parts' rows (the rows under it are `cont`)
+    const was = !row.cont && alwaysByKey.size ? alwaysByKey.get(shoppingKeyForName(row.rest)) : null;
     const hasSwap = !was && swapsForIcons.length && findSwapMatchesForIngredient(row.rest, swapsForIcons).length > 0;
     const swapTag = was ? ` <span class="ing-always-tag" title="Your ALWAYS USE swap: SHOW ORIGINAL above shows the recipe as written">⇄ SWAPPED</span><span class="ing-always-was">instead of ${escapeHtml(was.join(' or '))}</span>`
       : hasSwap ? ` <span class="ing-swap-tag" title="A substitution is available — see Substitution Recommendations below">⇄ SWAP</span>` : '';
     const ingName = was ? `<span class="ing-always-name">${escapeHtml(row.rest)}</span>`
       : hasSwap ? `<span class="ing-swap-name">${escapeHtml(row.rest)}</span>` : escapeHtml(row.rest);
-    const ingClass = 'ing-cell' + (was ? ' has-always' : hasSwap ? ' has-swap' : '') + (groupEnds.has(r) ? ' lane-end' : '') + (r === R - 1 ? ' row-last' : '');
-    html += `<td class="${ingClass}" data-row-start="${r}" data-row-span="1">${row.qty?`<span class="qty">${escapeHtml(row.qty)}</span>`:''}${ingName}${swapTag}</td>`;
+    const ingClass = 'ing-cell' + (was ? ' has-always' : hasSwap ? ' has-swap' : '') + (groupEnds.has(r + span - 1) ? ' lane-end' : '') + (r + span === R ? ' row-last' : '');
+    if(!row.cont) html += `<td class="${ingClass}" data-row-start="${r}" data-row-span="${span}"${span > 1 ? ` rowspan="${span}"` : ''}>${row.qty?`<span class="qty">${escapeHtml(row.qty)}</span>`:''}${ingName}${swapTag}</td>`;
     for(let c=0; c<columns.length; c++){
       const box = startLookup[c][r];
       if(box === undefined || box === null) continue;
@@ -3437,15 +3444,19 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
       /* A lane waiting for its step: the last waiting cell before the step that takes it ends in a chevron. */
       const next = c + 1 < columns.length ? columns[c + 1].find(b=> b.rowStart <= box.rowStart && b.rowStart + b.rowSpan > box.rowStart) : null;
       const feeds = next && !next.passthrough ? ' feeds' : '';
+      /* A part of a SPLIT is headed by its name. Its boxes are one step: they share its handle, and only the top one counts as a step and has START. */
+      const part = box.part ? `<span class="box-part">${escapeHtml(box.part)}</span>` : '';
+      const more = !!box.part && columns[c].some(b=> b.splitOf === box.splitOf && !b.passthrough && b.rowStart < box.rowStart);
+      const at = `data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(boxStep(box) || '')}"${part ? ` data-part="${escapeHtml(box.outputHandle)}"` : ''} rowspan="${box.rowSpan}"`;
       if(!box.label){
         html += `<td class="blank-cell${feeds}${edge}" data-col="${c}" rowspan="${box.rowSpan}"></td>`;
       } else if(box.passthrough){
         /* A step still going in a later column says so once, where it is written; here it is a dashed line onward. The cell stays
            a box (a tap ticks the step, as before), and its words stay for a screen reader. */
-        html += `<td class="box-cell passthrough${box.prep?' prep':''}${feeds}${edge}" data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(box.outputHandle||'')}" rowspan="${box.rowSpan}"><span class="carried-label">Still going: ${escapeHtml(box.label)}</span></td>`;
+        html += `<td class="box-cell passthrough${box.prep?' prep':''}${feeds}${edge}" ${at}>${part}<span class="carried-label">Still going: ${escapeHtml(box.label)}</span></td>`;
       } else {
         const kind = c === columns.length - 1 ? ' box-final' : box.merge ? ' box-merge' : '';
-        html += `<td class="box-cell${box.prep?' prep':''}${kind}${edge}" data-col="${c}" data-row-start="${box.rowStart}" data-row-span="${box.rowSpan}" data-handle="${escapeHtml(box.outputHandle||'')}" rowspan="${box.rowSpan}">${markSteps(box.label)}${startBadge(starts, box)}${durationBadge(box.duration)}${boxRunHolder(live, box)}</td>`;
+        html += `<td class="box-cell${box.prep?' prep':''}${kind}${more ? ' split-more' : ''}${edge}" ${at}>${part}${markSteps(box.label)}${startBadge(starts, box)}${durationBadge(box.duration)}${more ? '' : boxRunHolder(live, box)}</td>`;
       }
     }
     html += `</tr>`;
@@ -3507,7 +3518,10 @@ function buildFlowHTML(parsed, starts, live, flowOpts){
    (merges only ever combine adjacent ranges, never split them), a single
    overlap check against every other cell is enough to catch the whole
    lineage in one pass — no need to walk the graph stage by stage.
-   Un-ticking only affects the one cell clicked, not its ancestors. */
+   Since 1 Jan 2027 a SPLIT does split a range (#261): its boxes are one step, so
+   ticking any one ticks them all, and then what fed the whole of it (tickSplits
+   in mountFlow); what the other part goes on to is later, and is left alone.
+   Un-ticking only affects the one step clicked, not its ancestors. */
 /* Session-only, so a plain object on state rather than anything stored. */
 function viewerTickSet(key){
   if(!state.viewerTicks[key]) state.viewerTicks[key] = new Set();
@@ -3523,8 +3537,9 @@ function showTickedCount(container){
   const el = container && (container.querySelector('.recipe-ticked') || (home && home.querySelector('.stacked-ticked')));
   if(!el) return;
   /* A step carried into a later column (.passthrough) is the same step, so it is counted once, where it is written (13 Dec 2026). */
-  const cells = container.querySelectorAll('.ing-cell, .box-cell:not(.passthrough)');
-  el.textContent = `${container.querySelectorAll('.ing-cell.done, .box-cell.done:not(.passthrough)').length} / ${cells.length} TICKED`;
+  const once = '.box-cell:not(.passthrough):not(.split-more)';   // nor are the parts of a SPLIT, which are one step
+  const cells = container.querySelectorAll(`.ing-cell, ${once}`);
+  el.textContent = `${container.querySelectorAll(`.ing-cell.done, ${once}.done`).length} / ${cells.length} TICKED`;
   /* The viewer's head says it beside the title it shows in the flow's place (Stage 6). */
   if(container.id === 'flowMount') document.getElementById('viewerTicked').textContent = el.textContent;
 }
@@ -3615,6 +3630,20 @@ function mountFlow(container, parsed, opts){
   showTickedCount(container);
   syncTimelineTicks(tlRoot);
 
+  /* The boxes of one step: its own, or every part of a SPLIT. */
+  const isPart = cell => !!cell.dataset.part && !cell.classList.contains('passthrough');
+  const mates = cell => isPart(cell) ? cells.filter(c=> isPart(c) && c.dataset.handle === cell.dataset.handle && c.dataset.col === cell.dataset.col) : [cell];
+  const tickOver = (upTo, rStart, rEnd)=> cells.forEach(other=>{
+    if(colOf(other) > upTo) return;
+    const oStart = parseInt(other.dataset.rowStart, 10);
+    const oEnd = oStart + parseInt(other.dataset.rowSpan, 10);
+    if(oStart < rEnd && oEnd > rStart) other.classList.add('done');
+  });
+  /* A part that is ticked brings the rest of its SPLIT, and what fed the whole of that. Last column first, since one SPLIT can feed another. */
+  const tickSplits = wasDone=> cells.filter(isPart).sort((a, b)=> colOf(b) - colOf(a)).forEach(cell=>{
+    if(wasDone.has(cell) || !cell.classList.contains('done')) return;
+    mates(cell).forEach(c=>{ const from = parseInt(c.dataset.rowStart, 10); tickOver(colOf(c), from, from + parseInt(c.dataset.rowSpan, 10)); });
+  });
   cells.forEach(cell=>{
     cell.addEventListener('click', ()=>{
       const turningOn = !cell.classList.contains('done');
@@ -3623,14 +3652,11 @@ function mountFlow(container, parsed, opts){
         const clickedCol = colOf(cell);
         const rStart = parseInt(cell.dataset.rowStart, 10);
         const rEnd = rStart + parseInt(cell.dataset.rowSpan, 10);
-        cells.forEach(other=>{
-          if(colOf(other) > clickedCol) return;
-          const oStart = parseInt(other.dataset.rowStart, 10);
-          const oEnd = oStart + parseInt(other.dataset.rowSpan, 10);
-          if(oStart < rEnd && oEnd > rStart) other.classList.add('done');
-        });
+        tickOver(clickedCol, rStart, rEnd);
+        /* Only what this tap ticked: an earlier step un-ticked on purpose is not ticked again by a tap elsewhere. */
+        tickSplits(wasDone);
       } else {
-        cell.classList.remove('done');
+        mates(cell).forEach(c=> c.classList.remove('done'));
       }
       showTickedCount(container);
       syncTimelineTicks(tlRoot);
@@ -13941,6 +13967,11 @@ function renderLineChecks(parsed){
       unread.map(u=> `<div class="line-check"><code>${escapeHtml(u.line)}</code><div class="hint">${escapeHtml(u.why)}</div></div>`).join('') +
       `</div>`;
   }
+  const unused = unusedSplitParts(parsed.stages);
+  if(unused.length){
+    html += `<div class="line-checks"><h4>A PART NO STEP USES — SAVING IS STILL FINE</h4>` +
+      unused.map(h=> `<div class="line-check"><code>${escapeHtml(h)}</code><div class="hint">A SPLIT makes it, and no later MERGE takes it. Is a step missing?</div></div>`).join('') + `</div>`;
+  }
   html += `</div><div id="reviewLines">`;
   if(faulty.length){
     html += `<div class="line-checks"><h4>THE SHOPPING LIST CAN'T TOTAL ${faulty.length === 1 ? 'THIS LINE' : 'THESE ' + faulty.length + ' LINES'} — SAVING IS STILL FINE</h4>` +
@@ -14525,6 +14556,8 @@ function bulkItem(block, n){
   if(unread) warn.push(`${unread} line${unread === 1 ? '' : 's'} not read`);
   const cant = lines.filter(l=> ingredientLineFaults(l).some(f=> f.affectsList)).length;
   if(cant) warn.push(`${cant} line${cant === 1 ? '' : 's'} the list cannot total`);
+  const unused = unusedSplitParts(parsed.stages);
+  if(unused.length) warn.push(`no step uses ${unused.join(', ')}`);
   if(!parsed.sourceUrl) warn.push('no link');
   if(!parsed.imageUrl) warn.push('no image');
   if(!parsed.time) warn.push('no time');

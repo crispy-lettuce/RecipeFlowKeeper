@@ -25,7 +25,7 @@
    hold a new index.html and an old core.js or the other way round. The page
    compares KITCHEN_CORE_VERSION with the version it was built for and asks
    for a reload rather than run on a mismatched pair. Bump both together. */
-const KITCHEN_CORE_VERSION = '2027-01-01.1';
+const KITCHEN_CORE_VERSION = '2027-01-01.2';
 
 
 /* ======================= quantity split ======================= */
@@ -813,8 +813,8 @@ function buildRows(groups){
    finished only its own blocks may come next. That is a complete search, so "no order" means there is none, which does happen:
    two things each divided between the same two bowls. The caller then says so, and the recipe wants separate lines.
 
-   Returns { rows, ranges, cuts, error }: `rows` as buildRows, a line that covers several rows carrying `span` and the rows under it
-   `cont`; `ranges` by GROUP handle; `cuts`, for each SPLIT (the op itself is the key), its parts from the top down, `{ h, rows }`. */
+   Returns { rows, ranges, cuts, error }: `rows` as buildRows with each row's `group`, since they may not be in the order written; a
+   line that covers several rows carries `span`, and the rows under it `cont`; `ranges` by GROUP handle; `cuts`, for each SPLIT (the op itself is the key), its parts from the top down, `{ h, rows }`. */
 const SPLIT_SEARCH_STEPS = 50000;   // far beyond any recipe in the library; a bound so that a bad input cannot hang the page
 function planSplitRows(groups, stages){
   const blocks = [];                // { group, rows }, in the order written
@@ -962,11 +962,11 @@ function planSplitRows(groups, stages){
     const g = groups[blocks[order[i]].group], start = rows.length;
     let total = 0;
     for(const at = i; i < order.length && blocks[order[i]].group === blocks[order[at]].group; i++) total += rowsOf(order[i]);
-    g.items.forEach(item=>{ const { qty, rest } = splitQty(item); rows.push({ qty, rest }); });
+    g.items.forEach(item=>{ const { qty, rest } = splitQty(item); rows.push({ qty, rest, group: g.handle }); });
     const more = total - g.items.length;
     if(more > 0){
       rows[rows.length - 1].span = more + 1;
-      for(let j = 0; j < more; j++) rows.push({ qty: '', rest: '', cont: true });
+      for(let j = 0; j < more; j++) rows.push({ qty: '', rest: '', group: g.handle, cont: true });
     }
     ranges[g.handle] = { rowStart: start, rowSpan: total };
   }
