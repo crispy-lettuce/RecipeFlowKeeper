@@ -13,7 +13,7 @@ metadata, counts and the Edge Function versions; no household rows). It carries 
 
 - **The app is live and in daily use.** `main` is production: GitHub Pages serves it and every merge deploys. App version
   `2026-11-01.2` (`APP_VERSION`, `index.html`), core `2026-11-01.2` (`KITCHEN_CORE_VERSION`, `core.js`): read from `main`, not from the running app.
-- **Open work on GitHub** (read 1 Jan 2027): #261 (one ingredient split into two or more flows) and #252 (the search left behind after choosing a recipe for a day: fixed in app
+- **Open work on GitHub** (read 1 Jan 2027): #261 (one ingredient split into two or more flows: planned, `docs/PLAN-SPLIT.md`) and #252 (the search left behind after choosing a recipe for a day: fixed in app
   version 2027-01-01.1). On 1 Jan 2027 #199, #200, #223, #240, #241, #246 and #249 were closed as completed and #234 as not planned. Closing them did not check anything on the tablet:
   the jobs still on `docs/HOUSEHOLD-JOBS.md` are still to do.
 - **Tablet checks:** the household reported every job on `docs/HOUSEHOLD-JOBS.md` complete on 1 Nov (sign-in, REPORT A BUG OR AN IDEA, COOK AHEAD, READ BY CHAT); that is a report,
@@ -58,7 +58,8 @@ READ BY CHAT.
    that is a report, not something a session saw, except that the family household's confirmed converter version read `2026-10-25.1` in the database that day. The plan
    was closed and deleted on 25 Oct: it is at commit `9851f20` (`git show 9851f20:docs/PLAN-RUN-SHEET.md`), which is what the code comments citing its sections mean.
    The timers rehearsal lives on as a standing check, `docs/TEST-PLAN.md` section H.
-2. **Open issues** (read 1 Jan 2027). **#261**: splitting one ingredient into two or more flows (separated eggs, an orange's zest and juice). Not planned out or started.
+2. **Open issues** (read 1 Jan 2027). **#261**: splitting one ingredient into two or more flows (separated eggs, an orange's zest and juice) and mixtures. Planned
+   in `docs/PLAN-SPLIT.md`, which has the order of work; its first step, reading the line and laying out the rows, is in `core.js` and changes nothing for a recipe without one.
    **#252** is fixed in app version 2027-01-01.1. Built and closed, with tablet checks still on the job list: the Planner's previous days (#223, Job 7), the Planner on a slow start
    (#240, Job 13), shopping extras (#241, Jobs 14 to 16; `docs/PLAN-SHOPPING-EXTRAS.md` stays until they are reported) and logging a missed meal (#249, Job 18). Renaming the
    repository (left over from #199) is not started and waits on the household's answers. Plans of closed work are in history: `git show 40e461d:docs/PLAN-COOK-AHEAD-AND-REPORTS.md`

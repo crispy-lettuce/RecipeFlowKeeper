@@ -25,7 +25,7 @@
    hold a new index.html and an old core.js or the other way round. The page
    compares KITCHEN_CORE_VERSION with the version it was built for and asks
    for a reload rather than run on a mismatched pair. Bump both together. */
-const KITCHEN_CORE_VERSION = '2026-12-19.1';
+const KITCHEN_CORE_VERSION = '2027-01-01.1';
 
 
 /* ======================= quantity split ======================= */
@@ -228,6 +228,13 @@ function extractStepDuration(rawLabel){
 
 /* ======================= parser, header lines, scaling, layout, timeline ======================= */
 
+/* SPLIT (issue #261, 1 Jan 2027): one thing divided into parts that different steps use, `SPLIT eggs -> yolks, whites: separate
+   the eggs [instant]`. One input (a GROUP or a step's output), two or more outputs, each then a handle like any other. Read only
+   when written in full, arrow and all: an ingredient line may begin with the word ("split peas, to serve"). The one pattern for
+   every function that walks the text, so they cannot disagree about where a GROUP ends. */
+const SPLIT_LINE = /^SPLIT\s+(\w+)\s*->\s*(\w+(?:\s*,\s*\w+)+)\s*:\s*(.+)$/i;
+/* Meant as one and not written as one: an arrow of some kind, or the word in capitals and a colon. */
+const SPLIT_SHAPE = /^(?:[Ss]plit|SPLIT)\b.*[>→]|^SPLIT\b.*:/;
 function parseRecipe(text){
   const rawLines = String(text||'').split('\n');
   let title='', source='', sourceUrl='', imageUrl='', time='', servings='', equipment='', tagsRaw='', setup=[], groups=[], stages=[];
@@ -299,6 +306,15 @@ function parseRecipe(text){
       mode='stage';
       continue;
     }
+    if(m = line.match(SPLIT_LINE)){
+      if(!currentStage){ currentStage=[]; stages.push(currentStage); }
+      const outputs = m[2].split(',').map(s=>s.trim());
+      const {label, duration} = extractStepDuration(m[3].trim());
+      /* `output`, the first part, is the step's own name wherever a step is known by one handle (the timeline, the run's ticks). */
+      currentStage.push({inputs:[m[1]], output:outputs[0], outputs, split:true, label, duration});
+      mode='stage';
+      continue;
+    }
     if(mode==='steps') setup.push(line);
     else if(mode==='notes-general') notes.general.push(line);
     else if(mode==='notes-variations') notes.variations.push(line);
@@ -308,6 +324,7 @@ function parseRecipe(text){
     else if(mode==='group' && currentGroup) currentGroup.items.push(line);
     const prose = mode === 'steps' || mode.startsWith('notes-');
     if(prose ? KEYWORD_SHAPE.test(line) : KEYWORD_LINE.test(line)) unread.push({ line, why: 'looks like a GROUP, STAGE or MERGE line but is not written as one (a handle is letters, digits and _ only; the arrow is ->)' });
+    else if(SPLIT_SHAPE.test(line) && (!prose || line.startsWith('SPLIT'))) unread.push({ line, why: 'looks like a SPLIT line but is not written as one (one name, ->, two or more names with commas between, a colon, then what to do)' });
     else if(mode === '' || mode === 'stage') unread.push({ line, why: mode === 'stage' ? 'inside a STAGE, but not a MERGE line' : 'not under any heading' });
   }
   return {title, source, sourceUrl, imageUrl, time, servings, equipment, tags: parseTags(tagsRaw), setup, notes, groups, stages, unread};
@@ -497,7 +514,7 @@ function scaleRecipeSyntax(syntaxText, multiplier, alias){
     if(trimmed === ''
        || /^(STEPS|STAGE|NOTES|VARIATIONS|STORING|FREEZING|TIPS)\s*:?\s*$/i.test(trimmed)
        || /^(TITLE|SOURCE|SOURCE_URL|URL|IMAGE|TIME|SERVINGS|EQUIPMENT|TAGS)\s*:/i.test(trimmed)
-       || /^MERGE\b/i.test(trimmed)){
+       || /^MERGE\b/i.test(trimmed) || SPLIT_LINE.test(trimmed)){
       inGroup = false;
       return line;
     }
@@ -709,7 +726,7 @@ function applyAlwaysSwaps(syntaxText, swaps){
   const final = out.map(line=>{
     const trimmed = line.trim();
     if(/^STEPS:\s*$/i.test(trimmed)){ mode = 'steps'; return line; }
-    const merge = trimmed.match(/^(MERGE\s+.+?->\s*\w+\s*:\s*)(.+)$/i);
+    const merge = trimmed.match(/^(MERGE\s+.+?->\s*\w+\s*:\s*)(.+)$/i) || (SPLIT_LINE.test(trimmed) && trimmed.match(/^([^:]+:\s*)(.+)$/));
     if(merge){ mode = ''; return merge[1] + alwaysSwapWords(merge[2], terms, guard); }
     if(/^[A-Z_]+\s*:/.test(trimmed) || /^GROUP\s/i.test(trimmed)){ mode = ''; return line; }
     return mode === 'steps' && trimmed ? alwaysSwapWords(line, terms, guard) : line;
@@ -727,7 +744,7 @@ function alwaysSwapGroupEnds(trimmed){
   return trimmed === ''
     || /^(STEPS|STAGE|NOTES|VARIATIONS|STORING|FREEZING|TIPS)\s*:?\s*$/i.test(trimmed)
     || /^(TITLE|SOURCE|SOURCE_URL|URL|IMAGE|TIME|SERVINGS|EQUIPMENT|TAGS)\s*:/i.test(trimmed)
-    || /^MERGE\b/i.test(trimmed);
+    || /^MERGE\b/i.test(trimmed) || SPLIT_LINE.test(trimmed);
 }
 /* A line's words after its amount, in three: a count word and its article in front ("a pinch of", "tin", "small bunch"),
    the name (up to the first comma or bracket), and everything after. */
@@ -784,9 +801,194 @@ function buildRows(groups){
   return {rows, ranges};
 }
 
+/* ------------------------------- Rows for a recipe with a SPLIT (issue #261, 1 Jan 2027) -------------------------------
+   A step is one box, so what it joins must sit on neighbouring rows. Without a SPLIT the order of the GROUPs is the author's job.
+   With one it cannot be: the yolks belong beside the sugar they are whisked with and the whites beside theirs, and the eggs are
+   one line. So the rows are ordered here, and only for a recipe that has a SPLIT. The order as written is kept if it works; else
+   the first that does, trying the earliest-written row first at every place.
+
+   How it is found. Each GROUP is a block of rows; a GROUP that is split is one block per part. Each step gives a set of blocks that
+   must end up side by side, and a step that takes only some parts of a divided mixture must have its other blocks side by side AND
+   beside that whole mixture, since the part is one end of it. Blocks are placed from the top, and while a set is begun and not
+   finished only its own blocks may come next. That is a complete search, so "no order" means there is none, which does happen:
+   two things each divided between the same two bowls. The caller then says so, and the recipe wants separate lines.
+
+   Returns { rows, ranges, cuts, error }: `rows` as buildRows, a line that covers several rows carrying `span` and the rows under it
+   `cont`; `ranges` by GROUP handle; `cuts`, for each SPLIT (the op itself is the key), its parts from the top down, `{ h, rows }`. */
+const SPLIT_SEARCH_STEPS = 50000;   // far beyond any recipe in the library; a bound so that a bad input cannot hang the page
+function planSplitRows(groups, stages){
+  const blocks = [];                // { group, rows }, in the order written
+  const nodes = [];                 // each: { own: Set of blocks, some: Map(split op -> { whole, of, got }), parts } (`parts`: a divided GROUP's blocks)
+  const ops = [];                   // { op, inputs, outputs }, as node numbers, since a later step may reuse a name
+  const firstUse = {};
+  stages.forEach(st=> st.forEach(op=> op.inputs.forEach(h=>{ if(!firstUse[h]) firstUse[h] = op; })));
+  let active = {};                  // handle -> node number
+  const addNode = n=> nodes.push(n) - 1;
+  const sets = new Map();
+  const together = set=>{ if(set.size > 1) sets.set([...set].sort((a, b)=> a - b).join(), set); };
+  const evenly = (rows, k, j)=> Math.floor(rows / k) + (j < rows % k ? 1 : 0);
+  groups.forEach((g, i)=>{
+    const use = firstUse[g.handle], k = use && use.split ? use.outputs.length : 1;
+    if(!g.items.length) return;
+    const mine = [], rows = Math.max(g.items.length, k);
+    for(let j = 0; j < k; j++) mine.push(blocks.push({ group: i, rows: evenly(rows, k, j) }) - 1);
+    together(new Set(mine));
+    active[g.handle] = addNode({ own: new Set(mine), some: new Map(), parts: k > 1 ? mine : null });
+  });
+
+  const groupNodes = nodes.length;
+  /* Every block with any of a node's rows in it. */
+  const reach = n=>{ const all = new Set(n.own); n.some.forEach(s=> reach(s.whole).forEach(b=> all.add(b))); return all; };
+  let broken = false;
+  stages.forEach(st=>{
+    const next = { ...active }, made = [];
+    st.forEach(op=>{
+      if(op.inputs.some(h=> active[h] === undefined)){ broken = true; return; }   // computeColumns reports it
+      const n = { own: new Set(), some: new Map(), parts: null };
+      const take = other=>{
+        other.own.forEach(b=> n.own.add(b));
+        other.some.forEach((s, key)=>{
+          const mine = n.some.get(key) || { whole: s.whole, of: s.of, got: new Set() };
+          s.got.forEach(h=> mine.got.add(h));
+          n.some.set(key, mine);
+        });
+      };
+      op.inputs.forEach(h=> take(nodes[active[h]]));
+      /* All the parts of a mixture back in one step are the whole mixture again. */
+      for(let key; (key = [...n.some.keys()].find(x=> n.some.get(x).got.size === n.some.get(x).of)) !== undefined;){
+        const { whole } = n.some.get(key);
+        n.some.delete(key);
+        take(whole);
+      }
+      together(n.own);
+      if(n.own.size) n.some.forEach(s=> together(new Set([...n.own, ...reach(s.whole)])));
+      const parts = op.split ? nodes[active[op.inputs[0]]].parts : null;
+      const outputs = !op.split ? [addNode(n)] : op.outputs.map((h, j)=> addNode(parts
+        ? { own: new Set([parts[j]]), some: new Map(), parts: null }
+        : { own: new Set(), some: new Map([[op, { whole: n, of: op.outputs.length, got: new Set([h]) }]]), parts: null }));
+      ops.push({ op, inputs: op.inputs.map(h=> active[h]), outputs, parts });
+      op.inputs.forEach(h=>{ delete next[h]; });
+      (op.split ? op.outputs : [op.output]).forEach((h, j)=> made.push([h, outputs[j]]));
+    });
+    made.forEach(([h, n])=>{ next[h] = n; });
+    active = next;
+  });
+
+  /* An order of blocks, walked as the diagram will draw it: false if some step's rows are not side by side. A divided mixture's
+     parts may go either way up, so each way is tried (`cuts` empty), or the ways already chosen are used. */
+  let steps = 0;
+  const walk = (order, rowsOf, cuts, whole)=>{
+    const at = [], chosen = new Map(cuts || []);
+    let row = 0;
+    const from = blocks.map(()=> null);
+    order.forEach(b=>{ from[b] = [row, row += rowsOf(b)]; });
+    nodes.forEach((n, i)=>{ if(i < groupNodes) at[i] = span([...n.own].map(b=> from[b])); });
+    let short = null;
+    const go = k=>{
+      if(k === ops.length) return true;
+      if(++steps > SPLIT_SEARCH_STEPS * 2) return false;
+      const o = ops[k], box = span(o.inputs.map(i=> at[i]));
+      if(!box) return false;
+      if(!o.op.split){ at[o.outputs[0]] = box; return go(k + 1); }
+      if(o.parts){
+        o.outputs.forEach((n, j)=>{ at[n] = from[o.parts[j]]; });
+        chosen.set(o.op, o.op.outputs.map((h, j)=> ({ h, top: from[o.parts[j]][0], rows: rowsOf(o.parts[j]) })).sort((a, b)=> a.top - b.top));
+        return go(k + 1);
+      }
+      const size = box[1] - box[0], count = o.outputs.length;
+      if(whole && size < count){ short = order.find(b=> from[b][0] < box[1] && from[b][1] >= box[1]); return false; }
+      const tryWay = way=>{
+        let top = box[0];
+        const parts = way.map((h, j)=> ({ h, top: 0, rows: whole ? evenly(size, count, j) : size / count }));
+        parts.forEach(x=>{ x.top = top; at[o.outputs[o.op.outputs.indexOf(x.h)]] = [top, top += x.rows]; });
+        chosen.set(o.op, parts);
+        return go(k + 1);
+      };
+      if(cuts) return tryWay(cuts.get(o.op).map(x=> x.h));
+      const ways = (done, left)=> steps > SPLIT_SEARCH_STEPS * 2 ? false : !left.length ? tryWay(done) : left.some((h, j)=> ways([...done, h], left.filter((x, i)=> i !== j)));
+      return ways([], o.op.outputs);
+    };
+    return go(0) ? { cuts: chosen } : { short };
+  };
+  /* Ranges that are side by side, as one; null if there is a gap. Parts of a row are compared loosely, being thirds and the like. */
+  function span(list){
+    const sorted = list.slice().sort((a, b)=> a[0] - b[0]);
+    for(let i = 1; i < sorted.length; i++) if(Math.abs(sorted[i][0] - sorted[i - 1][1]) > 1e-9) return null;
+    return [sorted[0][0], sorted[sorted.length - 1][1]];
+  }
+
+  const must = [...sets.values()];
+  const search = ()=>{
+    const order = [], placed = new Set(), dead = new Set();
+    let found = null, count = 0;
+    /* True when this beginning is ruled out whatever its order, so that it need not be met again. */
+    const place = ()=>{
+      if(++count > SPLIT_SEARCH_STEPS) return false;
+      if(order.length === blocks.length){
+        const w = walk(order, b=> blocks[b].rows, null, false);
+        if(w.cuts) found = { order: order.slice(), cuts: w.cuts };
+        return false;
+      }
+      const key = [...placed].sort((a, b)=> a - b).join();
+      if(dead.has(key)) return true;
+      const begun = must.filter(set=>{ let n = 0; set.forEach(b=>{ if(placed.has(b)) n++; }); return n > 0 && n < set.size; });
+      let ruledOut = true;
+      for(let b = 0; b < blocks.length; b++){
+        if(placed.has(b) || !begun.every(set=> set.has(b))) continue;
+        placed.add(b); order.push(b);
+        if(!place()) ruledOut = false;
+        order.pop(); placed.delete(b);
+        if(found) return false;
+      }
+      if(ruledOut) dead.add(key);
+      return ruledOut;
+    };
+    place();
+    return found;
+  };
+  const plan = broken ? null : search();
+  const order = plan ? plan.order : blocks.map((x, b)=> b);
+
+  /* A mixture of one row divided in two needs a second row to be divided across, as one egg line does. */
+  const extra = blocks.map(()=> 0), rowsOf = b=> blocks[b].rows + extra[b];
+  let cuts = null;
+  for(let tries = 0; plan && !cuts && tries < 200; tries++){
+    const w = walk(order, rowsOf, plan.cuts, true);
+    if(w.cuts) cuts = w.cuts; else if(w.short === null) break; else extra[w.short]++;
+  }
+
+  const rows = [], ranges = {};
+  for(let i = 0; i < order.length;){
+    const g = groups[blocks[order[i]].group], start = rows.length;
+    let total = 0;
+    for(const at = i; i < order.length && blocks[order[i]].group === blocks[order[at]].group; i++) total += rowsOf(order[i]);
+    g.items.forEach(item=>{ const { qty, rest } = splitQty(item); rows.push({ qty, rest }); });
+    const more = total - g.items.length;
+    if(more > 0){
+      rows[rows.length - 1].span = more + 1;
+      for(let j = 0; j < more; j++) rows.push({ qty: '', rest: '', cont: true });
+    }
+    ranges[g.handle] = { rowStart: start, rowSpan: total };
+  }
+  const names = ops.filter(o=> o.op.split).map(o=> `"${o.op.inputs[0]}"`);
+  return { rows, ranges, cuts: cuts || new Map(),
+           error: cuts || broken ? '' : `SPLIT ${names.join(' and ')}: no order of rows puts every part beside the step that uses it. Write ${names.length > 1 ? 'one of them' : 'it'} as separate ingredient lines instead.` };
+}
+/* The parts a SPLIT makes that no later step uses. Advice, not an error: nothing is drawn wrongly, but a part left over is usually a
+   step forgotten. */
+function unusedSplitParts(stages){
+  const left = [];
+  (stages || []).forEach((st, i)=> st.forEach(op=>{
+    if(op.split) op.outputs.forEach(h=>{ if(!stages.slice(i + 1).some(later=> later.some(o=> o.inputs.includes(h)))) left.push(h); });
+  }));
+  return left;
+}
+
 function computeColumns(groups, stages){
-  const {rows, ranges} = buildRows(groups);
+  const plan = stages.some(st=> st.some(op=> op.split)) ? planSplitRows(groups, stages) : null;
+  const {rows, ranges} = plan || buildRows(groups);
   const errors = [];
+  if(plan && plan.error) errors.push(plan.error);
   /* Two GROUP blocks with one handle, or a MERGE whose output names a group or
      step still in play, used to be laid out silently: the later one overwrote
      the earlier in `ranges` or `active`, and rows were drawn that fed nothing
@@ -821,19 +1023,31 @@ function computeColumns(groups, stages){
       if(missing.length){ errors.push(`Stage ${stageIdx+1}: unknown or already-used handle "${missing.join(', ')}".`); return; }
       const boxes = op.inputs.map(h=>({handle:h, ...active[h]})).sort((a,b)=>a.rowStart-b.rowStart);
       for(let i=1;i<boxes.length;i++){
-        if(boxes[i].rowStart !== boxes[i-1].rowStart + boxes[i-1].rowSpan){
+        if(!(plan && plan.error) && boxes[i].rowStart !== boxes[i-1].rowStart + boxes[i-1].rowSpan){   // one message, not one for every step it upsets
           errors.push(`Stage ${stageIdx+1}: "${op.inputs.join(', ')}" aren't adjacent rows, so they can't merge into one box.`);
         }
       }
       const rowStart = boxes[0].rowStart;
       const rowSpan = boxes.reduce((n,b)=>n+b.rowSpan,0);
       op.inputs.forEach(h=>consumed.add(h));
+      /* A SPLIT draws one box for each part, one under the other. They are one step: `splitOf` is its name, the same on each. */
+      if(op.split){
+        let top = rowStart;
+        (plan.cuts.get(op) || op.outputs.map(h=> ({ h, rows:rowSpan }))).forEach(({h, rows})=>{   // no plan: an error is shown, and each part is the whole
+          newBoxes.push({ outputHandle:h, rowStart:top, rowSpan:rows, label:op.label, duration:op.duration||null, passthrough:false, part:h.replace(/_/g, ' '), splitOf:op.output });
+          if(plan.cuts.has(op)) top += rows;
+        });
+        stageOutputs.push(op);
+        return;
+      }
       const stepInputs = op.inputs.filter(h=> !rawHandles.has(h)).length;
       newBoxes.push({ outputHandle:op.output, rowStart, rowSpan, label:op.label, duration:op.duration||null, passthrough:false,
         ...(op.prep ? { prep:true } : {}), ...(stepInputs > 1 ? { merge:true } : {}) });
       stageOutputs.push(op);
     });
-    stageOutputs.forEach(op=>{ if(op.prep) rawHandles.add(op.output); else rawHandles.delete(op.output); });
+    /* The parts of a raw ingredient are raw too; the parts of a mixture are a step's output, as the mixture was. */
+    const raws = stageOutputs.map(op=> op.prep || (op.split && rawHandles.has(op.inputs[0])));
+    stageOutputs.forEach((op, i)=> (op.outputs || [op.output]).forEach(h=>{ if(raws[i]) rawHandles.add(h); else rawHandles.delete(h); }));
 
     const carried = [];
     Object.keys(active).forEach(h=>{
@@ -847,8 +1061,9 @@ function computeColumns(groups, stages){
     });
 
     const nextActive = {};
-    newBoxes.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration}; });
-    carried.forEach(b=>{ nextActive[b.outputHandle] = {rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration}; });
+    [...newBoxes, ...carried].forEach(b=>{
+      nextActive[b.outputHandle] = { rowStart:b.rowStart, rowSpan:b.rowSpan, label:b.label, duration:b.duration, ...(b.part ? { part:b.part, splitOf:b.splitOf } : {}) };
+    });
     active = nextActive;
 
     columns.push([...newBoxes, ...carried].sort((a,b)=>a.rowStart-b.rowStart));
@@ -926,7 +1141,9 @@ function withPrepSteps(parsed){
   let any = false;
   parsed.groups.forEach(g=>{
     const k = firstUse(g.handle);
-    const steps = k < 0 ? [] : g.items.map(prepStepFor);
+    /* What feeds a SPLIT is left as written: dividing it is the preparation, and its parts need it whole. */
+    const divided = k >= 0 && stages[k].some(op=> op.split && op.inputs.includes(g.handle));
+    const steps = k < 0 || divided ? [] : g.items.map(prepStepFor);
     if(!steps.some(Boolean)){ groups.push({ ...g }); return; }
     any = true;
     const runs = [];
@@ -1012,8 +1229,8 @@ function computeTimeline(groups, stages){
       else { durationMin = DEFAULT_STEP_MINUTES; }
       const endTime = startTime + durationMin;
       /* `inputs` (the handles it waits for) and `handsOff` are for the run sheet (docs/PLAN-RUN-SHEET.md); nothing reads them yet. */
-      steps.push({ label: op.label, duration: d||null, start: startTime, end: endTime, output: op.output, inputs: op.inputs.slice(), handsOff: !!(d && d.handsOff) });
-      nextActive[op.output] = endTime;
+      steps.push({ label: op.label, duration: d||null, start: startTime, end: endTime, output: op.output, inputs: op.inputs.slice(), handsOff: !!(d && d.handsOff), ...(op.split ? { outputs: op.outputs.slice() } : {}) });
+      (op.outputs || [op.output]).forEach(h=>{ nextActive[h] = endTime; });
     });
     active = nextActive;
   });
@@ -1132,9 +1349,11 @@ function clashStartShift(timelines, mode){
 /* A step that needs the cook: hands on, with some length (an [instant] step is a moment, not a stretch of time), and in a dish whose
    hands can be told (planToServe's handsKnown: a step with no such flag, as in a hand-made list, is taken as known). */
 function needsHands(st){ return st.handsKnown !== false && !st.handsOff && st.end - st.start > 1e-9; }
+/* Whether a step is the one that makes `h`: a SPLIT is one step that makes each of its parts. */
+function makesHandle(st, h){ return st.outputs ? st.outputs.includes(h) : st.output === h; }
 function avoidClash(steps){
   const EPS = 1e-9;
-  const feeders = st=> (st.inputs || []).map(h=> steps.find(p=> p.dish === st.dish && p.output === h)).filter(Boolean);
+  const feeders = st=> (st.inputs || []).map(h=> steps.find(p=> p.dish === st.dish && makesHandle(p, h))).filter(Boolean);
   const earlier = (st, by)=>{
     st.start -= by; st.end -= by; st.moved += by;
     feeders(st).forEach(f=>{ const late = f.end - st.start; if(late > EPS) earlier(f, late); });
@@ -1200,7 +1419,7 @@ function projectRun(plan, marks, now, starts){
   const steps = src.map(st=> ({ ...st, plannedStart: st.start, plannedEnd: st.end, state: 'waiting' }));
   const markOf = st=> marks && marks[st.dish] && marks[st.dish][st.output];
   const startOf = st=> { const a = starts && starts[st.dish] && starts[st.dish][st.output]; return a === undefined || st.end - st.start <= EPS ? undefined : a; };
-  const feedersOf = st=> (st.inputs || []).map(h=> steps.find(p=> p.dish === st.dish && p.output === h)).filter(Boolean);
+  const feedersOf = st=> (st.inputs || []).map(h=> steps.find(p=> p.dish === st.dish && makesHandle(p, h))).filter(Boolean);
   const order = steps.slice().sort((a, b)=> a.plannedStart - b.plannedStart || a.dish - b.dish || a.index - b.index);
   const placed = [];                       // hands-on steps with a place, not yet done: [start, end]
   const fixed = new Set();
@@ -3370,7 +3589,7 @@ if(typeof module !== 'undefined' && module.exports){
     KITCHEN_CORE_VERSION, INGREDIENT_AISLES, INGREDIENT_DICTIONARY,
     splitQty, parseTags, extractStepDuration, parseRecipe,
     withUpdatedHeaderLine, withUpdatedHeaderLines, changedHeaderKeys, splitTimeText, tagsToLine, withUpdatedTitleLine, withUpdatedImageLine,
-    scaleRecipeSyntax, applyAlwaysSwaps, buildRows, computeColumns, prepStepFor, withPrepSteps, computeTimeline, lineUpTimelines, ukDate, formatClock, defaultServeAt, planToServe, clashStartShift, needsHands, handsWindows, projectRun, runStatus, stepTimer, formatCountdown, preheatOf, ovenUse, servingCalls, matchSides, groupedWith, formatMinutesForDisplay, formatDuration,
+    scaleRecipeSyntax, applyAlwaysSwaps, buildRows, computeColumns, unusedSplitParts, prepStepFor, withPrepSteps, computeTimeline, lineUpTimelines, ukDate, formatClock, defaultServeAt, planToServe, clashStartShift, needsHands, handsWindows, projectRun, runStatus, stepTimer, formatCountdown, preheatOf, ovenUse, servingCalls, matchSides, groupedWith, formatMinutesForDisplay, formatDuration,
     parseFraction, normalizeUnit, toBaseUnit, formatShoppingQty, parseIngredientAmount,
     formatAmount, stripPrepWords, stripPrepWordsForCategorizing, categorizeIngredient,
     SHOPPING_CATEGORIES, PREP_WORDS, AGGREGATION_PREP_WORDS,

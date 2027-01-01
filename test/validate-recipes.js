@@ -165,7 +165,8 @@ const VOCAB = loadVocab();
         stageCount: p.stages.length,
         merges,
         columnErrors: cols.errors,
-        rowCount: cols.rows.length,
+        unusedParts: unusedSplitParts(p.stages),
+        rowCount: cols.rows.filter(row => !row.cont).length,
         columnCount: cols.columns.length,
         timelineNull: timeline === null,
         setupCount: p.setup.length,
@@ -195,7 +196,7 @@ const VOCAB = loadVocab();
        then this file kept its own copy of the parser's patterns. Other
        lines it reads past (stray text under a STAGE) are warnings. */
     r.unread.forEach(u => {
-      if(/^(GROUP|STAGE|MERGE)\b/i.test(u.line)) blockers.push(`line silently ignored by the parser: "${u.line.slice(0,72)}"`);
+      if(/^(GROUP|STAGE|MERGE)\b/i.test(u.line) || /^looks like a SPLIT/.test(u.why)) blockers.push(`line silently ignored by the parser: "${u.line.slice(0,72)}"`);
     });
 
     /* Warnings do not hold a recipe back — they are library-quality facts
@@ -223,7 +224,8 @@ const VOCAB = loadVocab();
     if(!r.time) warnings.push('no TIME:');
     if(!r.equipment) warnings.push('no EQUIPMENT: (fine unless it needs size-specific bakeware)');
     if(!r.tags.course) warnings.push('no course= in TAGS:');
-    r.unread.filter(u => !/^(GROUP|STAGE|MERGE)\b/i.test(u.line))
+    r.unusedParts.forEach(h => warnings.push(`"${h}" is made by a SPLIT and no step uses it`));
+    r.unread.filter(u => !/^(GROUP|STAGE|MERGE)\b/i.test(u.line) && !/^looks like a SPLIT/.test(u.why))
       .forEach(u => warnings.push(`line not read: "${u.line.slice(0,64)}" — ${u.why}`));
 
     /* Ingredient lines outside the standard shape (conversion-instructions.md §1,

@@ -65,6 +65,11 @@ The pieces:
 - **`MERGE <handles> -> <new handle>: <label> [<duration>]`** — combines one or more handles into
   a new one. One input just relabels a box (pour, bake, cool), which is how every step after the
   final combine is written.
+- **`SPLIT <handle> -> <part>, <part>: <label> [<duration>]`** — divides one thing, a GROUP or a step's output, into two or more parts
+  that different steps use (1 Jan 2027, #261, `docs/PLAN-SPLIT.md`): `SPLIT eggs -> yolks, whites: separate the eggs [instant]`. It sits in a
+  STAGE like a MERGE, and each part is then a handle, used once by a later stage. Reading and layout only so far: the screens do not yet draw it
+  specially, and the converter does not write it. An ingredient line may begin with the word ("split peas"), so only the full shape is read, and a
+  near miss goes to `unread`.
 - **`STEPS:`** — one-off prep with no ingredient (preheat, line a tin).
 - **`NOTES:` / `VARIATIONS:` / `STORING:` / `FREEZING:` / `TIPS:`** — optional trailing sections.
 - **`TIME:` is free text** (`time_text`), and since 18 Oct 2026 may begin `est.` (`TIME: est. 1 hr 45`): the converter worked
@@ -82,7 +87,8 @@ Two rules that matter more than they look:
 Groups occupy rows in declaration order, so groups destined to merge must be declared next to
 each other. In the example above, `dry` is declared first precisely so that after `wet`+`vanilla`
 become `liquidmix`, `dry` sits immediately above it. Get this wrong and `computeColumns` returns
-an error rather than a diagram.
+an error rather than a diagram. **The exception is a recipe with a SPLIT**, whose rows `planSplitRows` orders itself: as written if
+that works, else the first order that does, or one error if there is none.
 
 **A late addition gets its own group.** Anything added off the heat or at the end is its own
 GROUP merging in at a later stage — never folded into an earlier group with the timing
@@ -191,6 +197,8 @@ household) still signs out. `showView('recipes')` redraws the grid on entry, bec
 | --- | --- |
 | `parseRecipe(text)` | Turns recipe syntax into `{title, source, sourceUrl, servings, groups, stages, notes, unread, ...}`. The single source of truth for the format. `unread` lists the lines it read past (a GROUP with a hyphen, a stray line under a STAGE), shown in the preview since 27 Sep; it changes nothing about what is parsed. |
 | `computeColumns(groups, stages)` | Lays the flow out into rows and columns, returning `errors[]` for unknown handles or non-adjacent merges. A group's colour follows `paletteIndex` and `family` when `withPrepSteps` has split it (#88). A box that brings together two or more step outputs (not raw groups) is marked `merge` (15 Oct 2026), which only the Modernist style draws. A preparation step's output still counts as raw, and the raw set changes only between stages (18 Oct 2026). |
+| `planSplitRows(groups, stages)` | The order of the rows for a recipe with a SPLIT (1 Jan 2027), called by `computeColumns` only when there is one, so every other recipe keeps `buildRows`. A complete search, bounded. A line over several rows carries `span`, and the rows under it are `cont`. In `computeColumns` each part is a box with its `part` name and `splitOf`, the step's own handle, the same on each; in `computeTimeline` the SPLIT is one step with `outputs`. |
+| `unusedSplitParts(stages)` | The parts no later step uses: advice, never an error. |
 | `prepStepFor(line)` | The step an ingredient line's preparation reads as ("2 leeks, thinly sliced" → *Thinly slice the leeks*), from a fixed table, or `null` (#88, 13 Oct 2026). |
 | `withPrepSteps(parsed)` | The recipe as drawn with preparation as steps: groups split in order, a one-input MERGE marked `prep` beside the step before the one that needs it. Used by the two viewers when the device's PREPARATION setting asks; never by the timeline, the preview or the shopping list. |
 | `computeTimeline(groups, stages)` | Derives each step's start/end from stage order plus durations. Returns `null` if no step has a real duration — which is why the timeline strip auto-hides. Each step also carries `inputs` (the handles it waits for) and `handsOff` (23 Oct 2026); nothing in the arithmetic reads them. |
