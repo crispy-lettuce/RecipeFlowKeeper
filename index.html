@@ -1693,7 +1693,7 @@
   @font-face{ font-family:"Archivo"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/archivo-latin-ext.woff2) format("woff2");
     unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 </style>
-<link rel="stylesheet" href="styles/modernist.css?v=2027-01-01.2">
+<link rel="stylesheet" href="styles/modernist.css?v=2027-01-01.3">
 </head>
 <body>
 <div id="loginGate" hidden>
@@ -2569,12 +2569,12 @@ const EXPECTED_CORE_VERSION = '2027-01-01.2';
    each one changed. Every PR the household would notice adds an entry there and sets this to it; core.test.js fails if
    the two differ. KITCHEN_CORE_VERSION above is a different thing, still bumped only when core.js changes: it guards
    the two files arriving from Pages' cache out of step. */
-const APP_VERSION = '2027-01-01.2';
+const APP_VERSION = '2027-01-01.3';
 /* The version of converter/conversion-instructions.md, the file each household loads into its own conversion project in
    the Claude app (issue #127, 12 Oct 2026). A coded change to that file moves its "Version" line and this together, and
    each household is then asked once, until someone in it taps DONE, to reload the file (household_settings
    .converter_ack_version). test/core.test.js fails if the file changes and the two are not moved. */
-const CONVERTER_VERSION = '2026-10-25.1';
+const CONVERTER_VERSION = '2027-01-01.1';
 function coreMismatch(){
   return typeof KITCHEN_CORE_VERSION === 'undefined' || KITCHEN_CORE_VERSION !== EXPECTED_CORE_VERSION;
 }

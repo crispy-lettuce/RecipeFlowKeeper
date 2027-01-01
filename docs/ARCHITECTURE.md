@@ -67,7 +67,7 @@ The pieces:
   final combine is written.
 - **`SPLIT <handle> -> <part>, <part>: <label> [<duration>]`** — divides one thing, a GROUP or a step's output, into two or more parts
   that different steps use (1 Jan 2027, #261, `docs/PLAN-SPLIT.md`): `SPLIT eggs -> yolks, whites: separate the eggs [instant]`. It sits in a
-  STAGE like a MERGE, and each part is then a handle, used once by a later stage. The converter does not write it yet. An ingredient line may begin with the word ("split peas"), so only the full shape is read, and a
+  STAGE like a MERGE, and each part is then a handle, used once by a later stage. The converter writes it (converter version 2027-01-01.1). An ingredient line may begin with the word ("split peas"), so only the full shape is read, and a
   near miss goes to `unread`.
 - **`STEPS:`** — one-off prep with no ingredient (preheat, line a tin).
 - **`NOTES:` / `VARIATIONS:` / `STORING:` / `FREEZING:` / `TIPS:`** — optional trailing sections.

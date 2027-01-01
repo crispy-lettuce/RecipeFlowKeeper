@@ -1,6 +1,6 @@
 # Recipe Conversion — Project Instructions
 
-**Version 2026-10-25.1.**
+**Version 2027-01-01.1.**
 
 Convert every recipe given here (photo, URL or pasted text) into GROUP / STAGE / MERGE syntax for the recipe merge-flow tool. Work through all four stages in order every time; never skip Check.
 
@@ -20,9 +20,11 @@ The app reads the output mechanically (shopping-list totals, scaling, a shared c
 Title; every ingredient with exact quantity and unit; one-off prep with no ingredient (oven temp, tin size/prep); the full method in order with timings, doneness cues and technique cautions; yield, storage and serving notes; servings; source.
 
 - **Note when each ingredient joins the dish**, not just what it is. Anything the method adds later (off the heat, at the end, just before serving, after cooking) stays separate through Structure.
-- **Split ingredients** (one egg used two ways, an onion used half-and-half, a stock cube divided across stages) become two lines, one in each group.
+- **An ingredient used in two places** is one of two kinds:
+  - **Taken apart, or a mixture used in two goes:** eggs into yolks and whites, a lemon's zest and its juice, herb leaves and their stalks, a dressing half now and half at the end, a beaten egg mostly in the dough with the rest to glaze. Write it once and divide it with a SPLIT line (section 2, "Dividing one thing"). **Only when different steps use the parts:** zest and juice that go in together, or yolks whose whites aren't used, are ordinary lines.
+  - **The same thing measured out twice:** 30 g butter to fry and 20 g to finish, half an onion now and half later, a stock cube across stages. These are **split ingredients**: two lines, one in each group. The next two rules are for them.
   - **The ingredient list is the total.** Some sites repeat an ingredient under each method step, with its whole list amount every time, whatever part that step uses (`2 tbsp oil` under a step that uses 1 tbsp). Those repeats are reminders, never extra: don't add them to the list's amount or use one as a step's share.
-  - **The lines of a split add up to the list's amount, once.** Take each part from the method's own words ("1 tbsp of the oil", "about 1/4 tbsp"); "the remaining" or "the rest" is the total less the parts already given. If the method gives no amounts ("half the sauce"), halve the total; if it can't be worked out, ask. Round the smallest part by the liquids rule, then give the rest to the larger, so the lines never add up to more than the list.
+  - **The lines of a split add up to the list's amount, once.** Take each part from the method's own words ("1 tbsp of the oil", "about 1/4 tbsp"); "the remaining" or "the rest" is the total less the parts already given. If the method gives no amounts ("half the oil"), halve the total; if it can't be worked out, ask. Round the smallest part by the liquids rule, then give the rest to the larger, so the lines never add up to more than the list.
 - Paraphrase the method in your own words; don't quote the source.
 - **Source:** for a URL, the site name ("BBC Good Food"). For a card or printed page, look for a site/brand name, byline or watermark (often in a header, footer or logo). If nothing identifies it confidently, ask: "I can't tell where this one's from — what should I record as the source?" An own or family recipe is recorded as such (e.g. "Personal recipe"), not omitted.
 - Don't detect or crop a hero image from a photo; photos are attached in the app.
@@ -63,7 +65,7 @@ black pepper, to taste
   - Thick things are not liquids (pastes, purées, yoghurt, mayonnaise, pesto, nut butters): write them as the source gives them, under "Weigh solids".
 - **Name:** the source's product as a UK supermarket labels it, in British English: *aubergine*, *beef mince*, *coriander*, *yoghurt*. That translation is the only renaming allowed. **Never choose a different product**, even a close one (Italian seasoning stays Italian seasoning, not dried oregano). **Never settle an ambiguity**: "soy sauce", "oil", "cream", "flour" without qualification stay exactly as written; the app resolves them on the shopping list, where a wrong guess is visible and reversible. Keep words that change what you buy (ground, dried, frozen, cooked, raw, smoked, double/single, plain/self-raising, baby, spring, red/green/yellow, light/dark, unsalted, whole, bone-in); drop ones that don't (large, small, medium, ripe, free-range, pure, extra). A size that matters goes in the note: `3 eggs (large)`.
 - **Preparation after the first comma** (`cheddar, grated`), except where the prepared form is what you buy: *chopped tomatoes, ground cumin, minced beef, flaked almonds*.
-- **Part of an ingredient is preparation:** `1/2 orange, zest only`, `1 lemon, juiced`, `1/2 bunch coriander, leaves only`; never "zest of 1/2 orange".
+- **Part of an ingredient is preparation:** `1/2 orange, zest only`, `1 lemon, juiced`, `1/2 bunch coriander, leaves only`; never "zest of 1/2 orange". When different steps use both parts, the line is the whole thing (`1 orange`) and a SPLIT divides it.
 - **Alternatives in brackets, first choice as the name:** `600 ml chicken stock (or vegetable stock)`. Keep them on the line; VARIATIONS is for whole-dish changes.
 - **The amount you buy, not the cooked amount:** `200 g long-grain rice, cooked and cooled`, not "600 g cooked rice".
 
@@ -85,6 +87,7 @@ GROUP <handle>:
 <ingredient line>
 STAGE:
 MERGE <handle(s)> -> <new handle>: <action label> [<duration>]
+SPLIT <handle> -> <part>, <part>: <action label> [<duration>]
 NOTES:
 VARIATIONS:
 STORING:
@@ -137,7 +140,26 @@ TIPS:
   ```
 - STAGE = one column = one moment in time. Independent parallel actions are separate MERGE lines in the same stage.
 - A single-input MERGE relabels a box; use it for every step after the final combine (pour, bake, cool, cut, serve).
-- **Every MERGE ends with a bracketed duration:** `[8 min]`, `[10-13 min]` (hyphen or en dash), `[1 hr]`, `[1 hr 30]`, `[30 sec]`, `[overnight]`. `[until done]` and `[till reduced]` are read as open-ended. `[instant]` for steps taking no meaningful time (plating, a final stir, garnish). Never omit it: one missing duration makes the shared cooking timeline wrong.
+- **Dividing one thing: SPLIT.** One handle in (a GROUP's or a step's), two or more parts out, inside a STAGE like a MERGE and with a duration.
+  ```
+  GROUP eggs:
+  7 eggs
+
+  STAGE:
+  SPLIT eggs -> yolks, whites: separate the eggs [instant]
+
+  STAGE:
+  MERGE yolks, sugar -> pale: whisk until pale and thick [5 min]
+  MERGE whites -> peaks: whisk to stiff peaks [4 min]
+  ```
+  - **The ingredient** has a GROUP of its own and one line: the whole amount, with no "separated" or "zested and juiced" after it, since the SPLIT says so. Ingredients that divide the same way between the same steps (the leaves and stalks of three herbs) share one GROUP, split once.
+  - **A mixture** is made by its MERGE and then SPLIT; never write its ingredients twice. The label says how much goes where: `SPLIT dressing -> marinade, for_serving: keep half back for serving [instant]`.
+  - **Each part is used exactly once,** as an input in a later stage than the SPLIT. Something needed in three steps is three parts.
+  - **Name each part as a cook would:** the name is shown on the diagram, with `_` for a space (`for_serving`).
+  - Order the groups as usual. In a recipe with a SPLIT the app moves rows where it has to.
+  - **Two things can't both be divided between the same two steps** (the yolks and the zest into one bowl, the whites and the juice into the other): the diagram has no order for it. SPLIT the eggs, or the first of the two if neither is eggs, and write the other as two lines that add up to the list's amount (`1/2 orange, zest only` and `1/2 orange, juiced`), with each step's label saying it takes all the zest or all the juice.
+  - **Not a SPLIT:** an amount measured out twice (two lines, as above), or cooking water kept back (say it in the label of the step that drains, and of the step that uses it).
+- **Every MERGE and SPLIT ends with a bracketed duration:** `[8 min]`, `[10-13 min]` (hyphen or en dash), `[1 hr]`, `[1 hr 30]`, `[30 sec]`, `[overnight]`. `[until done]` and `[till reduced]` are read as open-ended. `[instant]` for steps taking no meaningful time (plating, a final stir, garnish). Never omit it: one missing duration makes the shared cooking timeline wrong.
 - **Hands-off steps:** add `, hands off` inside the bracket of a step that looks after itself once it is going: `[25 min, hands off]`, `[40-50 min, hands off]`, `[until set, hands off]`. Hands on is the default and is written as nothing; **when unsure, write nothing.**
   - It is hands off when it is **waiting for 5 minutes or more**: simmering, baking, roasting, soaking, resting, cooling, chilling, freezing, proving, marinating, a slow cooker, something heating in the oven.
   - **Pasta or noodles** are hands off when the step is only boiling them (and draining): to the packet time with none stated (`[until done, hands off]`), or for a stated 10 minutes or more. A step that also rinses, tosses or stirs them, or boils them for under 10 minutes, follows the general rule.
@@ -160,7 +182,7 @@ TIPS:
 
 Only from the bracketed durations you have just written; never from the dish's name, typical times or a similar recipe.
 
-1. **Longest path.** A MERGE starts when all its inputs are ready: add the durations along the longest chain of steps, each using the previous one's output. MERGE lines in the same STAGE run in parallel and don't add; a line counts only if it's on the longest chain. Where the cook must do things one after another although the flow shows them side by side (one grill pan, one hob ring, one pair of hands), count them in sequence.
+1. **Longest path.** A MERGE or SPLIT starts when all its inputs are ready: add the durations along the longest chain of steps, each using the previous one's output. MERGE lines in the same STAGE run in parallel and don't add; a line counts only if it's on the longest chain. Where the cook must do things one after another although the flow shows them side by side (one grill pan, one hob ring, one pair of hands), count them in sequence.
 2. **A range** counts at its midpoint: `[10-13 min]` = 11.5 min.
 3. **No fixed duration.** An "at least" step (marinate at least 30 min, chill 2 hours, rest 10) counts at its stated figure. `[overnight]`, `[until done]` and `[till reduced]` count at the source's own figure if it gives one ("overnight (8 hours)", "about 15 minutes"). If it gives none, don't estimate: ask for a total, or omit `TIME` with a one-line reason ("TIME omitted: the source gives no figure for the overnight marinade").
 4. **Add a hands-on allowance** (chopping, measuring, preheating): 5 min for up to 8 ingredient lines, 10 min for 9 or more.
@@ -178,13 +200,14 @@ Compare the output with the extraction line by line. Confirm:
 
 - Every ingredient present once, correct quantity, metric (no cups, oz, lb, °F), one base unit per ingredient, scalable phrasing.
 - Every split ingredient's lines add up to the amount in the source's ingredient list (not that amount plus a step's repeat of it).
+- Every ingredient taken apart for different steps, and every mixture used in two goes, is written once with a SPLIT; each part is used exactly once, in a later stage; no two SPLITs send their parts to the same two steps.
 - Every line in the standard shape: one ingredient, quantity and unit first, no size word before the name, ranges kept, preparation after the first comma, alternatives in brackets.
 - Liquids measured by volume on the tsp / tbsp / ml thresholds; weighed liquids still in grams.
 - Every solid you turned from spoons into grams carries those spoons in its bracket (`30 g light brown sugar (2 tbsp)`); no other line does.
 - Every name is the source's product in British English, never swapped or made more specific.
 - Every ingredient joins where the method adds it; late additions have their own group.
 - Every method step is in STEPS, a STAGE or NOTES; every temperature, time, doneness cue and caution retained.
-- Every MERGE has a bracketed duration, `[instant]` included.
+- Every MERGE and SPLIT has a bracketed duration, `[instant]` included.
 - Every step that waits 5 minutes or more carries `, hands off` by the rules above (a step that is prepared and then waits is judged by the wait; a doubt means no marker), and no step under 5 minutes (a range counts from its low end), no `[instant]` and no step that is fried, whisked or stirred often does.
 - SOURCE determined or confirmed; SOURCE_URL present only for a webpage; the page itself was read or pasted, nothing reconstructed, no source note added only because text was pasted.
 - TIME from the source (no marker, no note), or `est.` from MERGE durations with the Time note, or omitted with a reason.

@@ -1,6 +1,6 @@
 # Converter test set
 
-Eighteen deliberately awkward cases for checking `conversion-instructions.md` still
+Nineteen deliberately awkward cases for checking `conversion-instructions.md` still
 produces the right shape. Run them whenever those instructions change: paste each
 source into a fresh conversion chat and compare the output against the notes here.
 
@@ -18,6 +18,7 @@ spoons kept in brackets (version 2026-10-18.5). Test 16 is a page that repeats
 an ingredient's whole amount under each step, and a split that must add up to the list (version 2026-10-21.1). Test 17 is the step marker: which
 timed steps look after themselves and are written `, hands off`, and which never are (version 2026-10-23.1). Test 18 is the finer points of the same
 marker, from the household's own marks on the library: what a prepare-then-wait step is, a range, a short wait, pasta, a basted bake, and when to write nothing (versions 2026-10-24.1 and 2026-10-25.1).
+Test 19 is one thing divided between steps with a SPLIT, and when not to (version 2027-01-01.1).
 
 **A stand-in run of version 2026-10-18.3, 18 Oct 2026** (not the conversion project). A session followed the rewritten file by
 hand for tests 1 to 8, 10, 11, 12a to 12e and 13, and ran all sixteen results through `test/validate-recipes.js`: 16 valid,
@@ -754,3 +755,148 @@ reads each bracket as the table says, so the test cannot ask for a bracket the a
   pasta and noodle steps in the library. The clauses were drawn from the same library, so this shows the wording says what the household decided; it is not an
   independent test; the household's re-conversion of three recipes is, and the household reported it passed on 25 Oct 2026 (the recipes and the marks were not shown to a session).
 - Run in the conversion project by the household on 25 Oct 2026, as reported above.
+
+---
+
+## 19. One thing divided between steps
+
+**Why:** added 1 Jan 2027, with version 2027-01-01.1 (issue #261). An ingredient taken apart, or a mixture used in two goes, is written once and divided with a
+SPLIT; an amount measured out twice stays two lines. The cases below are one of each, and the one the diagram cannot draw. Run all five; each is its own
+conversion. The sources and amounts are made up. Handles and wording may vary; the GROUPs, the SPLITs and where each part goes may not.
+
+### 19a. Eggs, separated
+
+**Source:**
+
+> **Hazelnut Cloud Cake** — Serves 8. Takes 1 hour. Separate 7 eggs. Whisk the yolks with 155g caster sugar for 5 minutes until pale, then stir in 165g ground
+> hazelnuts. In a clean bowl whisk the whites for 4 minutes to stiff peaks. Fold the whites into the hazelnut mixture, pour into a tin and bake for 35 minutes at 170°C.
+
+**Must produce** one egg line and a SPLIT before both bowls:
+
+```
+GROUP eggs:
+7 eggs
+
+GROUP sugar:
+155 g caster sugar
+
+GROUP nuts:
+165 g ground hazelnuts
+
+STAGE:
+SPLIT eggs -> yolks, whites: separate the eggs [instant]
+
+STAGE:
+MERGE yolks, sugar -> pale: whisk until pale [5 min]
+MERGE whites -> peaks: whisk in a clean bowl to stiff peaks [4 min]
+
+STAGE:
+MERGE pale, nuts -> base: stir in the hazelnuts [instant]
+
+STAGE:
+MERGE base, peaks -> batter: fold in the whites [instant]
+
+STAGE:
+MERGE batter -> cake: pour into the tin and bake at 170°C [35 min, hands off]
+```
+
+**Fails if:** the eggs are two lines (`7 egg yolks`, `7 egg whites`); the line says `7 eggs, separated` as well as the SPLIT; or a part is used twice or not at all.
+
+### 19b. A dressing, half now and half at the end
+
+**Source:**
+
+> **Charred Leek Noodles** — Serves 2. Takes 30 minutes. Whisk 7 tbsp lime juice, 35g tahini and 1 tsp fish sauce. Toss 3 sliced leeks in half of it and grill for
+> 12 minutes. Boil 180g rice noodles for 6 minutes and drain. Toss the noodles with the leeks and the rest of the dressing.
+
+**Must produce** one line each for the lime juice, tahini and fish sauce, mixed once, then divided:
+
+```
+GROUP noodles:
+180 g rice noodles
+
+GROUP dressing:
+105 ml lime juice
+35 g tahini
+1 tsp fish sauce
+
+GROUP leeks:
+3 leeks, sliced
+
+STAGE:
+MERGE dressing -> mixed: whisk the dressing [instant]
+MERGE noodles -> boiled: boil, then drain [6 min]
+
+STAGE:
+SPLIT mixed -> for_grilling, for_serving: keep half back for serving [instant]
+
+STAGE:
+MERGE leeks, for_grilling -> charred: toss together and grill [12 min]
+
+STAGE:
+MERGE boiled, charred, for_serving -> bowl: toss together [instant]
+```
+
+**Fails if:** the dressing's ingredients appear twice, or the second half is only mentioned in a label.
+
+### 19c. An amount measured out twice: no SPLIT
+
+**Source:** test 2's *Garlic Butter Greens*.
+
+**Must produce:** what test 2 asks for, two butter lines.
+
+**Fails if:** there is a SPLIT anywhere, or a single `50 g butter` line.
+
+### 19d. Parts that go in together: no SPLIT
+
+**Source:**
+
+> **Grapefruit Lentils** — Serves 2. Takes 10 minutes. Warm 260g cooked lentils for 5 minutes, then stir in the zest and juice of 1 grapefruit.
+
+**Must produce:** one grapefruit line in a GROUP of its own (`1 grapefruit, zested and juiced`), merged in at the end.
+
+**Fails if:** there is a SPLIT (both parts go into the same step), or two grapefruit lines.
+
+### 19e. Two things divided between the same two bowls
+
+**Source:**
+
+> **Grapefruit Snow Pudding** — Serves 6. Takes 50 minutes. Separate 7 eggs. Whisk the yolks with the zest of 1 grapefruit and 115g caster sugar for 4 minutes. Whisk the whites
+> with the grapefruit's juice for 5 minutes until stiff. Fold the two together and bake for 30 minutes at 160°C.
+
+**Must produce:** a SPLIT for the eggs, and the grapefruit as two lines that add up to one:
+
+```
+GROUP sugar:
+115 g caster sugar
+
+GROUP zest:
+1/2 grapefruit, zest only
+
+GROUP eggs:
+7 eggs
+
+GROUP juice:
+1/2 grapefruit, juiced
+
+STAGE:
+SPLIT eggs -> yolks, whites: separate the eggs [instant]
+
+STAGE:
+MERGE sugar, zest, yolks -> pale: whisk with the zest of the whole grapefruit until pale [4 min]
+MERGE whites, juice -> peaks: whisk with all the grapefruit's juice until stiff [5 min]
+
+STAGE:
+MERGE pale, peaks -> batter: fold together [instant]
+
+STAGE:
+MERGE batter -> pudding: bake at 160°C [30 min, hands off]
+```
+
+**Fails if:** both are SPLIT (the app says no order of rows works); the grapefruit's lines add up to two; or the eggs are the ones written as two lines.
+
+**Worth knowing:** `node test/core.test.js` reads the three blocks above and checks that the app reads and draws each without an error.
+
+**Runs.**
+
+- None yet in the conversion project.

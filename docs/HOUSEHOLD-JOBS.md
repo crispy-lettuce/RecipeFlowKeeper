@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Sixteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own, Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, Job 24, an ad-hoc entry in the calendar (merge, then try it), and Job 25, one ingredient into two steps (#261); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Sixteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own, Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, Job 24, an ad-hoc entry in the calendar (merge, then try it), and Job 26, the converter writes splits (#261); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -315,61 +315,22 @@ If a step does not do what it says, note which one and what you saw.
 
 ---
 
-## Job 25: one ingredient into two steps (issue #261)
+## Job 26: the converter writes splits (issue #261)
 
-In **Test Kitchen**. Nothing in your own recipes changes, and the converter does not write these yet: it waits on this job.
+1. **Reload the app on every device** you cook from. **You should see:** Settings → HELP shows version 2027-01-01.3, and the **CONVERTER** bar names version 2027-01-01.1.
+2. Press **OPEN THE INSTRUCTIONS ↗** on that bar, download the file, and replace the file in your conversion project with it.
+3. In a fresh chat there, paste the source of **test 19a** from `converter/test-set.md` (Hazelnut Cloud Cake). **You should see:** one `7 eggs` line, and
+   `SPLIT eggs -> yolks, whites: …`. Then 19b to 19e, each in its own chat, against the notes under each.
+4. Paste 19a's result into the app with **PARSE & PREVIEW**. **You should see:** the eggs as one line with two named boxes, and no red message. There is no need to save it.
+5. Press **DONE** on the CONVERTER bar. The other household does steps 1, 2 and 5 for its own project.
 
-1. **Reload the app on every device you cook from**, so each is on version 2027-01-01.2. **You should see:** Settings → HELP shows it. An older copy does not know
-   the new line and would leave it out.
-2. Add a recipe by pasting this, then press **PARSE & PREVIEW**:
-
-   ```
-   TITLE: Split test cake
-   SOURCE: Personal recipe
-   SERVINGS: 4
-   TAGS: course=Baking
-
-   GROUP eggs:
-   7 eggs
-
-   GROUP sugar:
-   150 g caster sugar
-
-   GROUP almonds:
-   150 g ground almonds
-
-   GROUP icing:
-   30 g icing sugar
-
-   STAGE:
-   SPLIT eggs -> yolks, whites: separate the eggs [2 min]
-
-   STAGE:
-   MERGE yolks, sugar -> pale: whisk until pale [5 min]
-   MERGE whites, icing -> peaks: whisk to soft peaks [4 min]
-
-   STAGE:
-   MERGE pale, almonds -> base: stir in the almonds [1 min]
-
-   STAGE:
-   MERGE base, peaks -> batter: fold together and bake [30 min, hands off]
-   ```
-
-   **You should see:** one line for the eggs, as tall as the two boxes beside it, which are headed **YOLKS** and **WHITES**. No red message. Save it.
-3. Open it and tap **whisk until pale**. **You should see:** it ticked, with the sugar, the eggs and both **separate the eggs** boxes; **whisk to soft peaks** and the
-   icing sugar are not.
-4. Press **RESET TICKS**, switch on **COOKING MODE**, show the timeline and press **START COOKING**. **You should see:** one **START** for separating the eggs, on the top of its
-   two boxes. Press it, then **DONE**: both boxes are ticked, and its one bar on the timeline goes grey.
-5. Change **COOK FOR** to 8. **You should see:** 14 eggs. Put it on the Planner and open the shopping list: eggs are there once.
-6. Press **PRINT / A4 PDF** (the preview is enough) and **EXPORT PNG**. **You should see:** the eggs' line and the two named boxes, as on the screen.
-7. Delete the recipe, and take it off the Planner.
-
-If a step does not do what it says, note which one and what you saw.
+If a test does not come out as its notes say, note which one and keep the output.
 
 ---
 
 ## Recently done
 
+- **1 Jan:** you reported Job 25 (one ingredient into two steps, #261, app version 2027-01-01.2) done. That is a report; a session did not see it.
 - **15 Nov:** issues #224 (the test report from Job 2), #237 (a question about adding a step to a recipe, answered on the issue) and #216 (the converter and old BBC Good Food
   recipes, closed as not planned) were closed at your request. Seen by a session: all three read closed on GitHub that day.
 - **12 Nov:** you reported the INSPIRE ME and shortlist changes (Job 10: one button in the shortlist, ADD TO SHORTLIST, ALL TO SHORTLIST) good in the app. That is a report; a session did not see it.

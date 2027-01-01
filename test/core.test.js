@@ -389,7 +389,7 @@ check('index.html is the version at the top of changelog.json', !!appVersion && 
    The file's fingerprint is pinned here against its version: change the file, and this fails until the "Version" line
    in the file and CONVERTER_VERSION in index.html are both moved on, and the new fingerprint (printed below) is put
    here beside the new version. */
-const CONVERTER_PINNED = { version: '2026-10-25.1', sha256: '6acd7940e42f4b5832e77ac15388e3aaa738019a5a17840e36d402b0061b838d' };
+const CONVERTER_PINNED = { version: '2027-01-01.1', sha256: '547c78eaca6ab20772805e2e8a3221b0880da03efe94c6ffc45b6be554b5c820' };
 {
   const convSrc = fs.readFileSync(path.join(ROOT, 'converter', 'conversion-instructions.md'), 'utf8');
   const convSha = require('crypto').createHash('sha256').update(convSrc).digest('hex');
@@ -400,6 +400,15 @@ const CONVERTER_PINNED = { version: '2026-10-25.1', sha256: '6acd7940e42f4b5832e
   check('    and the file has not changed since that version was set (change it, and move the version on)',
         convSha === CONVERTER_PINNED.sha256 && fileVersion === CONVERTER_PINNED.version,
         `file is ${convSha} at version ${fileVersion}; pinned ${CONVERTER_PINNED.sha256} at ${CONVERTER_PINNED.version}`);
+}
+
+/* The converter's test 19 (SPLIT, #261): each block it asks for is one the app reads and draws, so the test set cannot ask for a diagram there is none of. */
+{
+  const set = fs.readFileSync(path.join(ROOT, 'converter', 'test-set.md'), 'utf8');
+  const blocks = [...set.slice(set.indexOf('## 19.')).matchAll(/```\n([\s\S]*?)```/g)].map(m => m[1]);
+  const bad = blocks.map(b => { const p = core.parseRecipe(b); return [...core.computeColumns(p.groups, p.stages).errors, ...p.unread.map(u => u.line), ...core.unusedSplitParts(p.stages),
+    ...p.stages.flat().filter(o => !o.duration).map(o => o.label), ...(p.stages.flat().some(o => o.split) ? [] : ['no SPLIT'])]; }).flat();
+  check('the converter\'s test 19 asks only for splits the app can read and draw', blocks.length === 3 && bad.length === 0, blocks.length + ' blocks; ' + bad.join(' | '));
 }
 
 /* ---- The dictionary's master copy ---- */
