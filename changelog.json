@@ -1,4 +1,9 @@
 [
+  { "version": "2027-01-01.1", "date": "2027-01-01", "issues": [252],
+    "changes": [
+      "After you choose a recipe for a day on the Planner, the search is cleared, so it is empty when you go to choose the next day's. This includes a word you kept with Enter while choosing. Other filters stay as you set them."
+    ]
+  },
   { "version": "2026-12-20.1", "date": "2026-12-20", "issues": [],
     "changes": [
       "Something on the Planner that isn't a recipe (a takeaway, a meal out, added with + ADD → OTHER) now has a bell in front of it, like a recipe's, once Google Calendar is connected. It starts off, crossed through, and the entry is not in the calendar. Tap it to put the entry in the calendar, with a reminder the evening before; tap again to take it out.",

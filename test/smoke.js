@@ -9708,6 +9708,21 @@ const answerAsk = async (p, yes) => {
         && zq_km3.chips.join('|') === 'ZQNUT×' && zq_km3c === 'both,tagged', JSON.stringify([zq_km1.chips, zq_km1c, zq_km2.chips, zq_km2c, zq_km3.chips, zq_km3c]));
   await zq_km.close();
 
+  /* #252: the search that found one day's recipe is gone when the next day is chosen. Typed, and kept with Enter. */
+  const ps = await fsPage({ width: 1389, height: 731 }, 'modernist');
+  await ps.evaluate(zq_kwSeed); await ps.waitForTimeout(200);
+  await ps.evaluate(() => { state.words = ['Zqnut']; });   // kept before choosing: it stays
+  const psChoose = async () => { await ps.evaluate(() => { showView('planner'); renderPlanner(); }); await ps.click('#dayList [data-action="choose"] >> nth=0'); await ps.waitForTimeout(150); };
+  const psLook = () => ps.evaluate(() => ({ box: document.getElementById('searchInput').value, text: state.text, words: state.words.join() }));
+  const psPick = async () => { await ps.click('#recipeGrid .rcard >> nth=0'); await ps.waitForTimeout(250); };
+  await psChoose(); await ps.fill('#searchInput', 'zqn'); await psPick(); await psChoose();
+  const ps1 = await psLook();
+  await ps.fill('#searchInput', 'nut'); await ps.press('#searchInput', 'Enter'); await psPick(); await psChoose();
+  const ps2 = await psLook();
+  check('choosing a recipe for a day empties the search for the next one, typed or kept with Enter, and leaves a word kept before (#252)',
+        [ps1, ps2].every(l => l.box === '' && l.text === '' && l.words === 'Zqnut'), JSON.stringify([ps1, ps2]));
+  await ps.close();
+
   const ft = await fsPage({ width: 1389, height: 731 }, 'modernist', { touch: true });
   const fine = await ft.evaluate(() => matchMedia('(pointer: fine)').matches);
   await ft.tap('#filtersBtn'); await ft.waitForTimeout(350);

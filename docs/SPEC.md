@@ -256,6 +256,7 @@ three more each time (up to 15) and **HIDE**; closed each time the Planner is le
 recipe, **COOKED ✓** (the same log as today's, for that day), and **ADD TO TODAY**, which puts the dish on today at that day's headcount (as to cook, whatever it was) and leaves
 the past day as it was. No ×, CHOOSE A RECIPE, + OTHER, SERVES, calendar or grouping controls, and a selected shortlist item cannot be put on it. The shopping list, the calendar and the
 sidebar's counts read the 14 days from today (`dayList()`) and never the band. Past days' plans are kept in the database (`planner_days` is never pruned). Per day:
+- A pick made while choosing for a day clears the search box and the words kept with Enter during that choosing (issue #252); other filters stay.
 - **CHOOSE A RECIPE** on an empty day, which is one line: its weekday and date side by side, then CHOOSE A RECIPE and + OTHER. On a phone a
   later week with nothing on any day folds to one row, **SHOW N EMPTY DAYS** (this tab only); not this week, nor while a shortlisted dish or
   INSPIRE ME's week is waiting to be put on a day. On a planned day Modernist has one **+ ADD**, which opens where it stands into **A RECIPE** and **OTHER**
