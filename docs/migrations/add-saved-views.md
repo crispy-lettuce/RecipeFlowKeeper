@@ -6,7 +6,7 @@ from the FILTERS sheet, and the list is kept here, one list per household, so ev
 *(A markdown page rather than a `.sql` file because `.gitignore` excludes `*.sql`, on purpose: nothing that looks like a data dump
 may be committed to this public repo. It carries DDL only and no data.)*
 
-**Waiting** to be applied by the household.
+**Applied** by the household (date not recorded). Read back on 1 Jan 2027: the column and its check are there.
 
 ## Who and when
 

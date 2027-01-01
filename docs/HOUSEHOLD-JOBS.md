@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Fifteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own (a database step first), Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, and Job 24, an ad-hoc entry in the calendar (merge, then try it); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Fifteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own, Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, and Job 24, an ad-hoc entry in the calendar (merge, then try it); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -229,8 +229,8 @@ If a step does not do what it says, note which one and what you saw.
 
 ## Job 21: saved views of your own
 
-**A database change first.** In the Supabase dashboard's SQL editor, run the statement in `docs/migrations/add-saved-views.md`, then its two checks;
-the page says what each should show. Then merge the pull request. Do it in your own household: the views you make are the household's, on every device.
+The database change (`docs/migrations/add-saved-views.md`) is done: a session read the column back on 1 Jan 2027. Do it in your own household: the views you make are
+the household's, on every device.
 
 1. **Reload the app** so it is on version 2026-12-15.1. **You should see:** Settings → HELP shows it, and What's new begins "SAVED VIEWS in the menu are now yours to change".
 2. Look at SAVED VIEWS in the menu. **You should see:** the same four as before. Tap **Favourites**. **You should see:** only your ☆ recipes, one chip
