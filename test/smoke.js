@@ -10150,6 +10150,67 @@ const answerAsk = async (p, yes) => {
   await vm.click('#view-viewer .toggle-track'); await vm.waitForTimeout(200);
   await vm.close();
 
+  /* ---- SPLIT on the screen (#261, docs/PLAN-SPLIT.md, 1 Jan 2027) ----
+     Made up, and written so that the rows have to move: the almonds are between the yolks' bowl and the whites'. */
+  {
+  const SPLIT_CAKE = ['TITLE: Test Divided Cake', 'SOURCE: Test Kitchen', 'SERVINGS: 4', '', 'GROUP eggs:', '13 test eggs', '', 'GROUP sugar:', '170 g test sugar', '', 'GROUP almonds:', '130 g test almonds', '',
+    'GROUP icing:', '35 g test icing sugar', '10 g test starch', '', 'STAGE:', 'SPLIT eggs -> egg_yolks, whites: separate them [2 min]', '', 'STAGE:', 'MERGE egg_yolks, sugar -> pale: whisk [5 min]', '',
+    'STAGE:', 'MERGE pale, almonds -> base: stir [1 min]', 'MERGE whites, icing -> peaks: whip [4 min]', '', 'STAGE:', 'MERGE base, peaks -> cake: fold and bake [30 min, hands off]'].join('\n');
+  const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  sp.__label = 'viewer, split';
+  await sp.clock.setFixedTime(FIXTURE_NOW);
+  await sp.goto('file://' + path.join(__dirname, 'app-under-test.html'));
+  await sp.waitForTimeout(1200);
+  await sp.evaluate(sx => { const R = (id, title, syntax) => ({ id, title, source: 'Test Kitchen', time: '45 min', servings: 4, tags: { course: 'Baking', keywords: [] }, history: [], syntax });
+    loadRecipes().push(R('split-cake', 'Test Divided Cake', sx), R('split-other', 'Test Plain Side', 'TITLE: Test Plain Side\nSERVINGS: 4\n\nGROUP eggs:\n1 test leek\n\nSTAGE:\nMERGE eggs -> egg_yolks: fry [5 min]'));
+    openRecipe('split-cake'); }, SPLIT_CAKE);
+  await sp.waitForTimeout(300);
+  const splitLook = (pg, root) => pg.evaluate(root => { const m = document.querySelector(root), R = el => el.getBoundingClientRect(), t = el => el.textContent.replace(/\s+/g, ' ').trim();
+    const egg = [...m.querySelectorAll('.ing-cell')].find(c => /eggs/.test(c.textContent)), parts = [...m.querySelectorAll('.box-cell[data-part]:not(.passthrough)')];
+    return { lines: m.querySelectorAll('.ing-cell').length, eggSpan: egg.rowSpan, covers: parts.length === 2 && Math.abs(R(egg).top - Math.min(...parts.map(p => R(p).top))) < 1 && Math.abs(R(egg).bottom - Math.max(...parts.map(p => R(p).bottom))) < 1,
+      names: parts.map(p => t(p.querySelector('.box-part'))), caps: getComputedStyle(parts[0].querySelector('.box-part')).textTransform, handles: parts.map(p => p.dataset.handle),
+      waits: [...m.querySelectorAll('.box-cell.passthrough[data-part]')].map(c => (c.querySelector('.box-part') || {}).textContent + '|' + t(c.querySelector('.carried-label'))),
+      laneEnds: [...m.querySelectorAll('.ing-cell.lane-end')].map(c => t(c)), noEnd: [...m.querySelectorAll('.ing-cell:not(.lane-end)')].map(c => t(c)),
+      ticked: (m.querySelector('.recipe-ticked') || {}).textContent, done: [...m.querySelectorAll('.done')].map(c => c.dataset.part || c.dataset.handle || t(c)).sort(),
+      starts: [...m.querySelectorAll('.box-run')].filter(r => r.textContent.trim()).map(r => r.closest('td').dataset.handle + ':' + t(r)), errors: m.querySelectorAll('.errors').length }; }, root);
+  const s0 = await splitLook(sp, '#flowMount');
+  check('a divided ingredient is one line as tall as its parts, each part a box headed by its name, and the name again where it waits',
+        s0.errors === 0 && s0.lines === 5 && s0.eggSpan === 2 && s0.covers && s0.names.slice().sort().join() === 'egg yolks,whites' && s0.caps === 'uppercase' && s0.waits.join() === 'whites|Still going: separate them', JSON.stringify(s0));
+  check('    the lanes\' rules follow the rows as they are drawn, not as the groups were written', s0.noEnd.length === 2 && s0.noEnd.some(x => /starch|icing/.test(x)) && s0.laneEnds.length === 3, JSON.stringify([s0.laneEnds, s0.noEnd]));
+  check('    the two boxes are one step: one handle, and counted once ("0 / 10")', s0.handles.join() === 'egg_yolks,egg_yolks' && s0.ticked === '0 / 10 TICKED', JSON.stringify([s0.handles, s0.ticked]));
+  const tap = async sel => { await sp.click('#flowMount ' + sel); await sp.waitForTimeout(100); return splitLook(sp, '#flowMount'); };
+  const s1 = await tap('.box-cell[data-handle="pale"]');
+  check('    ticking a step on one side ticks the division and the ingredient, and nothing on the other side',
+        s1.done.join() === ['13test eggs', '170 gtest sugar', 'egg_yolks', 'pale', 'whites'].sort().join() && s1.ticked === '4 / 10 TICKED', JSON.stringify([s1.done, s1.ticked]));
+  const bar = () => sp.evaluate(() => [...document.querySelectorAll('#view-viewer .timeline-lane-abs[data-handle="egg_yolks"]')].map(b => b.classList.contains('ticked')));
+  const b1 = await bar(), s2 = await tap('.box-cell[data-part="whites"]:not(.passthrough)'), b2 = await bar();
+  check('    un-ticking either part un-ticks both, and its one bar on the timeline follows', b1.join() === 'true' && b2.join() === 'false' && !s2.done.includes('whites') && !s2.done.includes('egg_yolks') && s2.done.includes('pale'), JSON.stringify([b1, b2, s2.done]));
+  const s3 = await tap('.box-cell[data-handle="base"]');
+  check('    and a later step ticks it again', s3.done.includes('whites') && s3.done.includes('egg_yolks') && !s3.done.includes('peaks'), JSON.stringify(s3.done));
+  await sp.evaluate(() => { clearViewerTicks('split-cake'); openRecipe('split-cake'); document.querySelector('#view-viewer [data-cook-toggle]').click(); }); await sp.waitForTimeout(200);
+  const s4 = await splitLook(sp, '#flowMount');
+  await sp.click('#flowMount .box-cell[data-handle="egg_yolks"] [data-step-start]'); await sp.waitForTimeout(150);
+  const s5 = await splitLook(sp, '#flowMount');
+  await sp.click('#flowMount .box-cell[data-handle="egg_yolks"] [data-step-done]'); await sp.waitForTimeout(150);
+  const s6 = await splitLook(sp, '#flowMount'), cookMarks = await sp.evaluate(() => Object.keys(state.cook.marks['split-cake']));
+  check('    while cooking it has one START, on the top box, and DONE ticks both', s4.starts.filter(x => /^egg_yolks:START$/.test(x)).length === 1 && s5.starts.filter(x => /^egg_yolks:STARTED.*DONE$/.test(x)).length === 1 && s5.done.length === 0 &&
+        s6.done.includes('whites') && s6.done.includes('egg_yolks') && !s6.starts.some(x => /^egg_yolks/.test(x)) && cookMarks.join() === 'egg_yolks', JSON.stringify([s4.starts, s5.starts, s6.done, cookMarks]));
+  await sp.evaluate(() => { cache.groups.push({ id: 'split-g', dateIso: todayStr(), recipeIds: ['split-cake', 'split-other'], name: '' }); openGroup('split-g'); }); await sp.waitForTimeout(300);
+  await sp.click('#view-group-viewer .stacked-recipe[data-recipe-id="split-cake"] .box-cell[data-handle="peaks"]'); await sp.waitForTimeout(100);
+  const g1 = await splitLook(sp, '.stacked-recipe[data-recipe-id="split-cake"]'), gOther = await sp.evaluate(() => document.querySelectorAll('.stacked-recipe[data-recipe-id="split-other"] .done').length);
+  check('    the Group Viewer draws and ticks it the same, and leaves a dish with the same handles alone', g1.eggSpan === 2 && g1.covers && g1.done.includes('egg_yolks') && !g1.done.includes('pale') && gOther === 0, JSON.stringify([g1.done, gOther]));
+  /* The Add form: a part no step takes is advice, and so is a division that cannot be drawn; neither holds the recipe back. */
+  const added = text => sp.evaluate(text => { document.getElementById('importInput').value = text; document.getElementById('parseBtn').click();
+    return { unused: [...document.querySelectorAll('#addUnread h4')].map(h => h.textContent).join(), said: document.getElementById('addUnread').textContent, held: bulkItem({ text, line: 1 }, 1).held, warn: bulkItem({ text, line: 1 }, 1).warn.join(),
+      errors: [...document.querySelectorAll('#view-add .errors p, #view-import .errors p, .errors p')].map(p => p.textContent) }; }, text);
+  const a1 = await added(SPLIT_CAKE.replace('MERGE whites, icing ->', 'MERGE icing ->')), a2 = await added(SPLIT_CAKE);
+  check('    the preview names a part no step uses, as advice, and says nothing when every part is used',
+        /A PART NO STEP USES — SAVING IS STILL FINE/.test(a1.unused) && /whites/.test(a1.said) && /no step uses whites/.test(a1.warn) && a1.held.length === 0 && a2.unused === '' && !/no step uses/.test(a2.warn), JSON.stringify([a1, a2]));
+  const a3 = await added('TITLE: Test Two Bowls\nSOURCE: Test Kitchen\nSERVINGS: 2\n\nGROUP e:\n13 test eggs\n\nGROUP l:\n3 test lemons\n\nSTAGE:\nSPLIT e -> y, w: separate [instant]\nSPLIT l -> z, j: zest and juice [instant]\n\nSTAGE:\nMERGE y, z -> a: whisk [instant]\nMERGE w, j -> b: whip [instant]\n\nSTAGE:\nMERGE a, b -> c: fold [instant]');
+  check('    and a division that cannot be drawn is one plain message', new Set(a3.errors).size === 1 && /"e" and "l"/.test(a3.errors[0]) && /separate ingredient lines/.test(a3.errors[0]), JSON.stringify(a3.errors));
+  await sp.close();
+  }
+
   /* ---- Modernist, step 5: the Planner and the shortlist ----
      A made-up fortnight: two grouped dishes today (one cooked, one for six), a pre-made dish tomorrow, a day away, and three
      more ideas on the shortlist. Each button's 44px is measured by pointing at it, as the pills are drawn about 28px. */

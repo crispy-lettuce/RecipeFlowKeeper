@@ -59,7 +59,8 @@ READ BY CHAT.
    was closed and deleted on 25 Oct: it is at commit `9851f20` (`git show 9851f20:docs/PLAN-RUN-SHEET.md`), which is what the code comments citing its sections mean.
    The timers rehearsal lives on as a standing check, `docs/TEST-PLAN.md` section H.
 2. **Open issues** (read 1 Jan 2027). **#261**: splitting one ingredient into two or more flows (separated eggs, an orange's zest and juice) and mixtures. Planned
-   in `docs/PLAN-SPLIT.md`, which has the order of work; its first step, reading the line and laying out the rows, is in `core.js` and changes nothing for a recipe without one.
+   in `docs/PLAN-SPLIT.md`, which has the order of work; reading the line, laying out the rows and the screen are built (app version 2027-01-01.2); next is the tablet check, Job 25,
+   then the converter.
    **#252** is fixed in app version 2027-01-01.1. Built and closed, with tablet checks still on the job list: the Planner's previous days (#223, Job 7), the Planner on a slow start
    (#240, Job 13), shopping extras (#241, Jobs 14 to 16; `docs/PLAN-SHOPPING-EXTRAS.md` stays until they are reported) and logging a missed meal (#249, Job 18). Renaming the
    repository (left over from #199) is not started and waits on the household's answers. Plans of closed work are in history: `git show 40e461d:docs/PLAN-COOK-AHEAD-AND-REPORTS.md`
