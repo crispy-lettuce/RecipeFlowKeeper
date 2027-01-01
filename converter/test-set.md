@@ -899,4 +899,4 @@ MERGE batter -> pudding: bake at 160°C [30 min, hands off]
 
 **Runs.**
 
-- None yet in the conversion project.
+- 1 Jan 2027, converter 2027-01-01.1, in the household's conversion project: 19a to 19e passed. A session read the five outputs, which the app's parser read and drew without errors.

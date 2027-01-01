@@ -60,7 +60,7 @@ READ BY CHAT.
    The timers rehearsal lives on as a standing check, `docs/TEST-PLAN.md` section H.
 2. **Open issues** (read 1 Jan 2027). **#261**: splitting one ingredient into two or more flows (separated eggs, an orange's zest and juice) and mixtures. Planned
    in `docs/PLAN-SPLIT.md`, which has the order of work; reading the line, laying out the rows and the screen are built (app version 2027-01-01.2); the household reported the tablet check done that day, and the
-   converter writes it (converter version 2027-01-01.1). The household's own recipes that needed it were rewritten the same day. Next: Job 26, loading the converter, and the other
+   converter writes it (converter version 2027-01-01.1). The household's own recipes that needed it were rewritten the same day. The converter tests passed that day too. Next: the other
    households' recipes, which are theirs to agree.
    **#252** is fixed in app version 2027-01-01.1. Built and closed, with tablet checks still on the job list: the Planner's previous days (#223, Job 7), the Planner on a slow start
    (#240, Job 13), shopping extras (#241, Jobs 14 to 16; `docs/PLAN-SHOPPING-EXTRAS.md` stays until they are reported) and logging a missed meal (#249, Job 18). Renaming the
