@@ -630,6 +630,100 @@ check('adjacent rows merge without an error', core.computeColumns(parsed.groups,
   const o1 = ord('MERGE b -> a: Stir [5 min]', 'MERGE a, C -> D: Join [5 min]'), o2 = ord('MERGE a, C -> D: Join [5 min]', 'MERGE b -> a: Stir [5 min]');
   check('    the order of two lines within one stage does not change which boxes are merges', o1 === o2 && o1 === '0:[]', JSON.stringify({ o1, o2 }));
 }
+/* ---- SPLIT (issue #261, docs/PLAN-SPLIT.md, 1 Jan 2027) ---- Made-up recipes. */
+{
+  const at = (...stages) => '\n\n' + stages.map(st => 'STAGE:\n' + st).join('\n\n');
+  const cakeText = 'GROUP choc:\n180 g dark chocolate\n110 g unsalted butter\n\nGROUP eggs:\n5 eggs (medium)\n\nGROUP sugar_a:\n90 g caster sugar\n\n' +
+    'GROUP vanilla:\n7 tsp vanilla extract\n\nGROUP almonds:\n120 g ground almonds\n\nGROUP sugar_b:\n65 g caster sugar' +
+    at('MERGE choc -> melted: melt [5 min]\nSPLIT eggs -> egg_yolks, whites: separate the eggs [1 min]', 'MERGE egg_yolks, sugar_a -> yolkmix: whisk [5 min]',
+       'MERGE melted, yolkmix, vanilla -> batter: stir [2 min]', 'MERGE batter, almonds -> base: fold [1 min]\nMERGE whites, sugar_b -> meringue: whip [6 min]',
+       'MERGE base, meringue -> cake: fold together [3 min]');
+  const lay = t => { const p = core.parseRecipe(t); return { p, ...core.computeColumns(p.groups, p.stages) }; };
+  /* Every column fills every row once: what the table needs, whatever the order. */
+  const whole = c => c.columns.every(col => { let row = 0; return col.every(b => { const ok = b.rowStart === row && b.rowSpan > 0; row += b.rowSpan; return ok; }) && row === c.rows.length; });
+  const names = c => c.rows.map(r => r.cont ? '^' : (r.qty + ' ' + r.rest).trim()).join(' | ');
+  const cake = lay(cakeText), split = cake.p.stages[0][1];
+  check('SPLIT is read as one step with one input and a part for each output',
+        split.split === true && split.inputs.join() === 'eggs' && split.outputs.join() === 'egg_yolks,whites' && split.output === 'egg_yolks' &&
+        split.label === 'separate the eggs' && split.duration.min === 1 && cake.p.unread.length === 0, JSON.stringify(split));
+  check('    the eggs are one line over two rows, and the rows are ordered so each part is beside the step that uses it',
+        cake.errors.length === 0 && whole(cake) && cake.rows.filter(r => /eggs/.test(r.rest)).length === 1 && cake.rows.find(r => /eggs/.test(r.rest)).span === 2 &&
+        cake.rows.filter(r => r.cont).length === 1, cake.errors.join(' | ') + ' ' + names(cake));
+  const parts = cake.columns[0].filter(b => b.splitOf);
+  check('    each part is its own box, named as a cook would read it, and the two say they are one step',
+        parts.length === 2 && parts.map(b => b.part).sort().join() === 'egg yolks,whites' && parts.every(b => b.splitOf === 'egg_yolks' && b.rowSpan === 1), JSON.stringify(parts));
+  check('    a part still waiting for its step keeps its name', cake.columns[1].some(b => b.passthrough && b.part === 'whites' && b.splitOf === 'egg_yolks'), JSON.stringify(cake.columns[1]));
+
+  const inOrder = lay('GROUP a:\n1 apple\n\nGROUP b:\n2 pears\n\nGROUP c:\n3 figs' + at('SPLIT b -> x, y: divide [instant]', 'MERGE a, x -> one: stir [instant]\nMERGE y, c -> two: stir [instant]', 'MERGE one, two -> all: stir [instant]'));
+  const swapped = lay('GROUP a:\n1 apple\n\nGROUP b:\n2 pears\n\nGROUP c:\n3 figs' + at('SPLIT b -> x, y: divide [instant]', 'MERGE a, y -> one: stir [instant]\nMERGE x, c -> two: stir [instant]', 'MERGE one, two -> all: stir [instant]'));
+  check('    an order that works as written is kept, and the parts turn round before any ingredient moves',
+        [inOrder, swapped].every(c => c.errors.length === 0 && names(c) === '1 apple | 2 pears | ^ | 3 figs') &&
+        swapped.columns[0].filter(b => b.splitOf).map(b => b.outputHandle).join() === 'y,x', names(inOrder) + ' / ' + names(swapped));
+
+  const sauce = lay('GROUP noodles:\n300 g rice noodles\n\nGROUP dressing:\n7 tbsp lime juice\n2 tbsp fish sauce\n20 g palm sugar\n\nGROUP prawns:\n350 g prawns' +
+    at('MERGE dressing -> mixed: whisk [2 min]', 'SPLIT mixed -> marinade, for_serving: halve [instant]', 'MERGE prawns, marinade -> coated: toss [20 min]', 'MERGE noodles, for_serving, coated -> bowl: toss [instant]'));
+  check('    a mixture divides across the rows it already has', sauce.errors.length === 0 && whole(sauce) && !sauce.rows.some(r => r.cont) &&
+        sauce.columns[1].filter(b => b.splitOf).map(b => b.rowSpan).sort().join() === '1,2', sauce.errors.join(' | ') + ' ' + names(sauce));
+  const thin = lay('GROUP d:\n1 quince\n\nGROUP e:\n2 figs' + at('MERGE d -> beaten: beat [instant]', 'SPLIT beaten -> wash, rest: divide [instant]', 'MERGE wash, e -> f: brush [instant]', 'MERGE f, rest -> g: brush again [instant]'));
+  check('    a mixture of one line gets a second row to divide across', thin.errors.length === 0 && whole(thin) && thin.rows[0].span === 2 && thin.rows.length === 3, names(thin));
+  /* The hardest shape in the library: a lemon whose juice goes into a dressing that is itself divided, and whose zest meets one half of it. */
+  const nested = lay('GROUP veg:\n500 g courgettes\n\nGROUP lemon:\n1 lemon\n\nGROUP oil:\n55 ml olive oil\n\nGROUP grain:\n200 g bulgur' +
+    at('SPLIT lemon -> zest, juice: zest and juice [instant]\nMERGE grain -> soaked: soak [10 min]', 'MERGE juice, oil -> dressing: whisk [instant]', 'SPLIT dressing -> now, later: halve [instant]',
+       'MERGE soaked, zest, now -> dressed: toss [instant]', 'MERGE dressed, veg -> plate: top [instant]', 'MERGE plate, later -> served: drizzle [instant]'));
+  check('    a part that goes into a mixture which is then divided itself is laid out', nested.errors.length === 0 && whole(nested), nested.errors.join(' | ') + ' ' + names(nested));
+  const twice = lay('GROUP g:\n1 cabbage\n\nGROUP h:\n1 leek' + at('SPLIT g -> a, b, c: divide [instant]', 'SPLIT b -> d, e: divide again [instant]', 'MERGE a, d -> x: stir [instant]\nMERGE e, c -> y: stir [instant]', 'MERGE x, y, h -> z: stir [instant]'));
+  check('    a part divided again gets the rows it needs', twice.errors.length === 0 && whole(twice), twice.errors.join(' | ') + ' ' + names(twice));
+
+  const again = lay('GROUP g:\n1 leek\n\nGROUP h:\n2 figs' + at('MERGE g -> m: fry [instant]', 'SPLIT m -> p, q: divide [instant]', 'SPLIT p -> a, b, c: divide again [instant]', 'MERGE a, b, c -> r: stir [instant]', 'MERGE r, q, h -> z: stir [instant]'));
+  check('    and so does half of a one-line mixture, divided in three', again.errors.length === 0 && whole(again) && again.columns[2].filter(b => b.splitOf === 'a').length === 3, again.errors.join(' | ') + ' ' + names(again));
+
+  const bowls = (zest, juice) => lay('GROUP eggs:\n13 eggs\n\nGROUP lemon:\n1 lemon\n\nGROUP s:\n90 g sugar\n\nGROUP t:\n60 g sugar' +
+    at('SPLIT eggs -> yolks, whites: separate [instant]\nSPLIT lemon -> zest, juice: zest and juice [instant]', `MERGE yolks, ${zest}s -> a: whisk [instant]\nMERGE whites, ${juice}t -> b: whip [instant]`,
+       `MERGE a, b${zest && juice ? '' : ', zest, juice'} -> c: fold [instant]`));
+  const cannot = bowls('zest, ', 'juice, ');
+  check('two things each divided between the same two bowls cannot be drawn, and one message says so and what to do',
+        cannot.errors.length === 1 && /"eggs" and "lemon"/.test(cannot.errors[0]) && /separate ingredient lines/.test(cannot.errors[0]) && bowls('', '').errors.length === 0,
+        cannot.errors.join(' | '));
+  check('a part used twice, or used in the stage that makes it, is an error',
+        /already-used handle "x"/.test(lay('GROUP a:\n1 fig' + at('SPLIT a -> x, y: divide [instant]', 'MERGE x -> b: stir [instant]', 'MERGE x, y -> c: stir [instant]')).errors.join()) &&
+        /"x"/.test(lay('GROUP a:\n1 fig' + at('SPLIT a -> x, y: divide [instant]\nMERGE x -> b: stir [instant]')).errors.join()));
+  check('    and so is one name for two parts', /"x" is already the name/.test(lay('GROUP a:\n1 fig' + at('SPLIT a -> x, x: divide [instant]')).errors.join()));
+  check('    a part no step uses is named, as advice and not an error',
+        core.unusedSplitParts(core.parseRecipe('GROUP a:\n1 fig' + at('SPLIT a -> x, y: divide [instant]', 'MERGE x -> b: stir [instant]')).stages).join() === 'y' && core.unusedSplitParts(cake.p.stages).length === 0);
+
+  const many = 'abcdefghijklm'.split('').map(x => 'p' + x), began = Date.now();
+  const hard = lay('GROUP a:\n1 fig\n\nGROUP b:\n1 pear' + at('MERGE a -> m: stir [instant]', `SPLIT m -> ${many.join(', ')}: divide [instant]`, `MERGE ${many.slice(0, 6).join(', ')}, b -> c: stir [instant]\nMERGE ${many.slice(6).join(', ')} -> d: stir [instant]`, 'MERGE c, d -> e: stir [instant]'));
+  const stuck = lay('GROUP a:\n1 fig\n\nGROUP b:\n1 pear\n\nGROUP e:\n1 plum\n\nGROUP f:\n1 lime' + at('MERGE a -> m: stir [instant]', `SPLIT m -> ${many.join(', ')}: divide [instant]`, 'MERGE pa, b -> c: stir [instant]\nMERGE pb, e -> d: stir [instant]\nMERGE pc, f -> g: stir [instant]'));
+  check('a SPLIT into very many parts is drawn or refused, and never hangs the page', Date.now() - began < 5000 && [hard, stuck].every(c => c.errors.length === 1 || (!c.errors.length && whole(c))), (Date.now() - began) + ' ms ' + hard.errors.join() + ' / ' + stuck.errors.join());
+
+  const reads = t => { const p = core.parseRecipe(t); return { items: p.groups[0].items, unread: p.unread.map(u => u.line) }; };
+  const peas = reads('GROUP a:\nsplit peas, to serve\nSplit red lentils, rinsed\n');
+  check('an ingredient whose name begins with "split" is still an ingredient', peas.items.length === 2 && peas.unread.length === 0, JSON.stringify(peas));
+  check('    a SPLIT written wrongly is reported, not lost',
+        ['SPLIT a → x, y: divide', 'SPLIT a -> x: divide', 'SPLIT a-b -> x, y: divide', 'SPLIT a: divide'].every(l => reads('GROUP a:\n1 fig\n' + l).unread[0] === l && /SPLIT/.test(core.parseRecipe('GROUP a:\n1 fig\n' + l).unread[0].why)));
+
+  /* A SPLIT straight after the lines, with no STAGE: between, ends the GROUP everywhere the text is walked. */
+  const tight = 'GROUP eggs:\n13 eggs\nSPLIT eggs -> yolks, whites: separate the eggs [instant]\n3 figs';
+  check('scaling counts the one line, and a SPLIT ends the GROUP', core.scaleRecipeSyntax(tight, 2).split('\n').join('|') === 'GROUP eggs:|26 eggs|SPLIT eggs -> yolks, whites: separate the eggs [instant]|3 figs', core.scaleRecipeSyntax(tight, 2));
+  const swappedText = core.applyAlwaysSwaps(tight, [{ original: 'eggs', replacement: 'duck eggs' }]).syntax;
+  check('    an ALWAYS USE swap changes the line and the words of the SPLIT, never its names', /^13 duck eggs$/m.test(swappedText) && /^SPLIT eggs -> yolks, whites: separate the duck eggs \[instant\]$/m.test(swappedText), swappedText);
+  const bought = core.aggregateShoppingLines(cake.p.groups.flatMap(g => g.items).map(raw => ({ recipeTitle: 'R', raw })), null);
+  check('    the shopping list counts the eggs once', bought.filter(i => /egg/.test(i.key)).map(i => i.key + ' ' + i.qtyText).join() === 'egg 5', bought.map(i => i.key + ' ' + i.qtyText).join());
+
+  const tl = core.computeTimeline(cake.p.groups, cake.p.stages), step = h => tl.steps.find(s => s.output === h);
+  check('a SPLIT is one step of the timeline, and every part waits for it',
+        tl.steps.length === 7 && step('egg_yolks').end === 1 && step('yolkmix').start === 1 && step('meringue').start === 1, JSON.stringify(tl.steps.map(s => [s.output, s.start, s.end])));
+  const plan = core.planToServe([tl], 600, {}), ran = core.projectRun(plan, {}, plan.startAt + 30, { 0: { egg_yolks: plan.startAt + 30 } }), run = h => ran.steps.find(s => s.output === h);
+  check('    while cooking, a step fed by the second part does not start before the SPLIT is done', run('egg_yolks').end === plan.startAt + 31 && run('meringue').start >= plan.startAt + 31, JSON.stringify([run('egg_yolks').end, run('meringue').start]));
+  const busy = core.parseRecipe('GROUP a:\n1 fig\n\nGROUP b:\n1 pear' + at('SPLIT a -> x, y: divide [10 min]\nMERGE b -> c: bake [30 min, hands off]', 'MERGE y -> d: chop [10 min]\nMERGE x -> e: grate [10 min]', 'MERGE c, d, e -> f: stir [instant]'));
+  const clear = core.planToServe([core.computeTimeline(busy.groups, busy.stages)], 600, { avoidClash: true }), made = h => clear.steps.find(s => s.output === h);
+  check('    AVOID THE CLASH moves the SPLIT earlier with whichever part was moved', clear.cleared && made('x').end <= Math.min(made('d').start, made('e').start) + 1e-9, JSON.stringify(clear.steps.map(s => [s.output, s.start, s.end])));
+
+  const prep = core.parseRecipe('GROUP o:\n7 oranges, zested and juiced\n\nGROUP v:\n2 leeks, sliced' + at('SPLIT o -> zest, juice: zest and juice [instant]', 'MERGE zest, v -> a: stir [2 min]', 'MERGE a, juice -> b: stir [instant]'));
+  const drawn = core.withPrepSteps(prep), dl = core.computeColumns(drawn.groups, drawn.stages);
+  check('PREPARATION as steps leaves what feeds a SPLIT alone, and still draws the rest',
+        dl.errors.length === 0 && drawn.groups.some(g => g.handle === 'o') && drawn.stages.flat().filter(o => o.prep).map(o => o.label).join() === 'Slice the leeks', JSON.stringify(drawn.groups.map(g => g.handle)) + dl.errors.join());
+}
 /* F41 (October review): each used to be laid out silently. */
 const colErrs = t => { const p = core.parseRecipe(t); return core.computeColumns(p.groups, p.stages).errors; };
 const twiceGroup = colErrs('GROUP a:\n1 x\n\nGROUP a:\n1 y\n\nSTAGE:\nMERGE a -> b: Join [instant]');
