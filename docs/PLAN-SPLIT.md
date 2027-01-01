@@ -29,7 +29,7 @@ the shopping list and scaling count it once. `docs/ARCHITECTURE.md` §2 has the 
 
 1. **Reading and layout** (`core.js`): the line, the order of the rows, the timeline, scaling, swaps, `test/validate-recipes.js`. Merged 1 Jan 2027 (#263).
 2. **The screen** (`index.html`): the ingredient as one cell across its rows, part names, ticking, cooking mode's START and DONE, the Group Viewer, print and
-   PNG, the preview's messages; `help.html`, `docs/SPEC.md`, `changelog.json`. Built in app version 2027-01-01.2.
-3. **A tablet check in Test Kitchen**, Job 25 in `docs/HOUSEHOLD-JOBS.md`. Every device reloads first: an older copy of the app does not know the line.
-4. **The converter**: instructions, test set and version together. Not before step 3 passes.
+   PNG, the preview's messages; `help.html`, `docs/SPEC.md`, `changelog.json`. Merged 1 Jan 2027 (#264), app version 2027-01-01.2.
+3. **A tablet check in Test Kitchen**: reported done by the household on 1 Jan 2027. Every device reloads first: an older copy of the app does not know the line.
+4. **The converter**: instructions, test set and version together. Written, converter version 2027-01-01.1; the household loads it and runs test 19 (Job 26).
 5. **Recipes already in the library**, one at a time by `CLAUDE.md`'s procedure for recipe text, the first alone. Each household agrees its own.

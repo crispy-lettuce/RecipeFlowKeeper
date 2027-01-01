@@ -1,4 +1,10 @@
 [
+  { "version": "2027-01-01.3", "date": "2027-01-01", "issues": [261],
+    "changes": [
+      "The recipe converter now writes one line for an ingredient that is taken apart for different steps, such as eggs into yolks and whites, and for a dressing or sauce used in two goes. Until now it wrote two lines.",
+      "The CONVERTER bar asks you to load the new instructions into your conversion project. Reload the app on every device first. Recipes you already have are not changed."
+    ]
+  },
   { "version": "2027-01-01.2", "date": "2027-01-01", "issues": [261],
     "changes": [
       "A recipe can now divide one ingredient, or a mixture, between different steps: eggs into yolks and whites, an orange into zest and juice, a dressing half now and half later. The ingredient is one line on the left, with a named box for each part, and the shopping list and COOK FOR count it once.",

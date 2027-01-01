@@ -92,7 +92,8 @@ MERGE cooked, finish -> dish: stir in the lemon and serve [instant]
 - **Dividing one thing** (1 Jan 2027, #261): `SPLIT eggs -> yolks, whites: separate the eggs [instant]`, in a STAGE. One GROUP or one step's output
   becomes two or more parts, each used once by a later stage. The ingredient is written once, so shopping and scaling count it once. The app orders
   the rows of such a recipe itself (as written if that works); where no order can work the preview says so in one message. The preview also names a part no step
-  uses. Both are advice and a save is never blocked. The converter does not write it yet.
+  uses. Both are advice and a save is never blocked. The converter writes it for an ingredient taken apart between steps and for
+  a mixture used in two goes; the same thing measured out twice stays two lines.
 - **Courses** are a tag, `course=Breakfast | Main | Side | Dessert | Drink | Bread | Baking | Snack`. Side matters (§5.4).
 - **Time.** `TIME:` is free text; one beginning `est.` was worked out by the converter from the steps, and shows **EST.**
 - **Ingredient lines** have a standard shape (quantity, unit, name, then a comma and preparation), in British English and

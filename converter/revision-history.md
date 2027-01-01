@@ -4,6 +4,19 @@ What changed in `conversion-instructions.md`, and why, newest first. Until 18 Oc
 file, so every conversion read them; they say nothing a conversion needs, so they live here, for reference. **This file is
 not loaded into the conversion project.** Each household loads `conversion-instructions.md` alone.
 
+## Revision note (1 Jan 2027, version 2027-01-01.1: one thing divided with a SPLIT)
+
+Asked for by the household (issue #261). The app can draw one line that branches into parts for different steps; the converter still wrote two.
+
+- **"Split ingredients" is now two kinds.** An ingredient taken apart (yolks and whites, zest and juice, leaves and stalks) or a mixture used in two goes is written
+  once and divided with a SPLIT. The same thing measured out twice stays two lines that add up to the list, as before. Parts that go into the same step, or a part whose other
+  half is not used, are ordinary lines.
+- **"Dividing one thing: SPLIT" added to the flow rules,** with the shape, the thing's own GROUP, naming the parts, and each part used once. Two things divided between the
+  same two steps cannot both be drawn, so one of them keeps its two lines. Cooking water kept back stays in the label.
+- **A SPLIT has a duration and counts in TIME** like a MERGE. One line added to Check.
+- **Test 19 added.** `test/core.test.js` lays its blocks out with the app's own code.
+- **Reload the app first, then this file into the conversion project:** an app older than 2027-01-01.2 does not know the line. Recipes already in the library are not changed.
+
 ## Revision note (25 Oct 2026, version 2026-10-25.1: pasta on its own, and a basted bake)
 
 Raised by issue #207: a blind reading of the 2026-10-24.1 wording over the library's 297 timed steps matched the household's marks on 287 (an earlier note here and in Test 18 said 288; a noodle
