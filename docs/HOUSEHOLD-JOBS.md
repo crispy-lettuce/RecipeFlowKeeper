@@ -13,7 +13,7 @@ they're reported passed.** The standing regression pass for a session is `docs/T
 
 ## At a glance
 
-**Sixteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241),, Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own, Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, Job 24, an ad-hoc entry in the calendar (merge, then try it), and Job 26, the converter writes splits (#261); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
+**Fifteen jobs are waiting:** Job 7, the Planner's previous days (#223), Job 11, the tidier Planner, Job 12, INSPIRE ME's FUTURE WEEK, Job 13, the Planner on a slow start (#240), Job 14, adding your own items to the shopping list, Job 15, REGULARS, Job 16, the remembered aisle (all #241), Job 17, installing the app on the tablet, Job 18, logging a missed meal (#249), Job 19, one look and the design review's fixes, Job 20, the flow table in lanes, Job 21, saved views of your own, Job 22, the ⇄ SWAP marker on a recipe, Job 23, ALWAYS USE swaps, and Job 24, an ad-hoc entry in the calendar (merge, then try it); a few minutes each on the tablet. Job 16's database step is done; merge its pull request and try it. Job 14's database step is done; merge its pull request and try it.
 What to build next is your choice; `docs/STATUS.md` §3 lists what is open.
 
 ---
@@ -315,21 +315,10 @@ If a step does not do what it says, note which one and what you saw.
 
 ---
 
-## Job 26: the converter writes splits (issue #261)
-
-1. **Reload the app on every device** you cook from. **You should see:** Settings → HELP shows version 2027-01-01.3, and the **CONVERTER** bar names version 2027-01-01.1.
-2. Press **OPEN THE INSTRUCTIONS ↗** on that bar, download the file, and replace the file in your conversion project with it.
-3. In a fresh chat there, paste the source of **test 19a** from `converter/test-set.md` (Hazelnut Cloud Cake). **You should see:** one `7 eggs` line, and
-   `SPLIT eggs -> yolks, whites: …`. Then 19b to 19e, each in its own chat, against the notes under each.
-4. Paste 19a's result into the app with **PARSE & PREVIEW**. **You should see:** the eggs as one line with two named boxes, and no red message. There is no need to save it.
-5. Press **DONE** on the CONVERTER bar. The other household does steps 1, 2 and 5 for its own project.
-
-If a test does not come out as its notes say, note which one and keep the output.
-
----
-
 ## Recently done
 
+- **1 Jan:** you reported Job 26 (the converter writes splits, #261, converter 2027-01-01.1) passed, with the preview of 19a and DONE on the CONVERTER bar. A session read the output
+  of tests 19a to 19e, which met their notes, and did not see the tablet. The other household still has to load the new converter file into its own project: the CONVERTER bar asks it to.
 - **1 Jan:** you reported Job 25 (one ingredient into two steps, #261, app version 2027-01-01.2) done. That is a report; a session did not see it.
 - **15 Nov:** issues #224 (the test report from Job 2), #237 (a question about adding a step to a recipe, answered on the issue) and #216 (the converter and old BBC Good Food
   recipes, closed as not planned) were closed at your request. Seen by a session: all three read closed on GitHub that day.
